@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.9",
+      "data": "2026-12-23",
+      "itens": [
+        "Validações para o administrador maior em Configurações › Usuários (vínculo, nome e onde serve)"
+      ]
+    },
+    {
       "versao": "1.8",
       "data": "2026-12-23",
       "itens": [

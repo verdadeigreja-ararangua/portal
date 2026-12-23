@@ -350,7 +350,7 @@
   if (/[?&]previa=primeiroacesso/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { abrePrimeiroAcesso(true); }); }
   if (/[?&]previa=pessoa/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { telaPessoa({ nome: 'Ana Paula Souza', tipoPortal: 'membro', dataVisita: '2025-03-02', batismo: true, escalada: { batismo: true }, hub: 'Hub Mulheres' }); }); }
   /* ---------- sessão e papel ---------- */
-  var sessaoP = null, papel = null, usuario = null, meuId = null;
+  var sessaoP = null, papel = null, usuario = null, meuId = null, souMaior = false;
   function pronto() {
     if (sessaoP) return sessaoP;
     if (/[?&]previa=/.test(location.search)) return (sessaoP = new Promise(function () {}));
@@ -364,13 +364,13 @@
           var jaFoi = false;
           if (guardado && guardado.u === s.user.id && guardado.p === 'pessoa') { papel = 'pessoa'; jaFoi = true; telaPessoa(); }
           else if (guardado && guardado.u === s.user.id && guardado.p && 'e' in guardado) { papel = guardado.p; meuId = guardado.e || null; esconde(); poeSair(); jaFoi = true; resolve(s); previaAuto(); }
-          sb.from('usuarios').select('papel,equipe_id').eq('igreja_id', CFG.igreja).eq('user_id', s.user.id).maybeSingle().then(function (q) {
+          sb.from('usuarios').select('papel,equipe_id,maior').eq('igreja_id', CFG.igreja).eq('user_id', s.user.id).maybeSingle().then(function (q) {
             if (q.error && jaFoi) return;
             if (q.error || !q.data) { try { localStorage.removeItem('pv-papel'); } catch (e) {} if (jaFoi) { window.pvLimpaAparelho().then(function () { location.reload(); }); return; } if (s.user.is_anonymous) { ACESSO.emailGoogle = ''; telaCelular(); } else semAcesso(s.user.email); return; }
             if (q.data.papel === 'pessoa') { try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: 'pessoa', e: null })); } catch (e) {} if (!jaFoi) telaPessoa(); return; }
             try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: q.data.papel, e: q.data.equipe_id || null })); } catch (e) {}
-            if (jaFoi) { if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
-            papel = q.data.papel; meuId = q.data.equipe_id || null; esconde(); poeSair(); resolve(s); previaAuto();
+            if (jaFoi) { souMaior = !!q.data.maior; if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
+            papel = q.data.papel; meuId = q.data.equipe_id || null; souMaior = !!q.data.maior; esconde(); poeSair(); resolve(s); previaAuto();
           });
         });
       }
@@ -622,6 +622,24 @@
     var el = document.getElementById('pvConv'); if (el) el.outerHTML = window.pvConvites();
   }
   var PAP = { admin: 'Administrador', editor: 'Editor', leitor: 'Só leitura' };
+  var TIPOV = { vinculo: 'Vínculo com a igreja', nome: 'Mudança de nome', servico: 'Onde serve' };
+  function descVal(v) {
+    var d = v.dados || {};
+    if (v.tipo === 'vinculo') return 'Declarou: ' + (d.valor || '') + (d.desde ? ' · desde ' + d.desde : '') + (d.obs ? ' · ' + d.obs : '');
+    if (v.tipo === 'nome') return 'De "' + (d.de || '') + '" para "' + (d.para || '') + '"';
+    if (v.tipo === 'servico') {
+      var t = []; (d.naoConfere || []).forEach(function (s) { t.push('Não confere: ' + (s.tipo === 'time' ? s.ministerio + ' · Time ' + s.time + ' · ' + s.turno : s.tipo === 'lider' ? 'Líder de ' + s.ministerio + ' · ' + s.turno : s.ministerio)); });
+      if (d.novoMinisterio) t.push('Quer servir em: ' + d.novoMinisterio); if (d.obs) t.push('Obs.: ' + d.obs); return t.join(' · ');
+    }
+    return JSON.stringify(d);
+  }
+  function cardValidacoes() {
+    var L = []; mapa('validacoes').forEach(function (v, id) { if (v && v.status === 'pendente') L.push([id, v]); });
+    L.sort(function (a, b) { return String(a[1].em || '').localeCompare(String(b[1].em || '')); });
+    return '<section class="card" id="pvVal" style="margin-top:12px"><header><h3>Validações (administrador maior)</h3><span class="count">' + L.length + '</span></header><div class="body">' +
+      (L.length ? L.map(function (x) { var v = x[1]; return '<div class="pr" style="flex-wrap:wrap;gap:8px"><span class="nm" style="flex:1 1 260px">' + escH(v.nome || '') + ' · <b>' + escH(TIPOV[v.tipo] || v.tipo) + '</b><small>' + escH(descVal(v)) + '</small></span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input class="inp" placeholder="Motivo (se recusar)" data-motivo="' + escH(x[0]) + '" style="min-height:32px;width:170px"><button type="button" class="btn sm" data-pvx="valnao" data-id="' + escH(x[0]) + '">Recusar</button><button type="button" class="btn sm pri" data-pvx="valsim" data-id="' + escH(x[0]) + '">Validar</button></span></div>'; }).join('')
+        : '<p class="small muted" style="margin:8px 0">Nada para validar agora.</p>') + (L.some(function (x) { return x[1].tipo === 'servico'; }) ? '<p class="tiny muted" style="margin:8px 0 0">Depois de validar "Onde serve", ajuste a pessoa no RH e na escala.</p>' : '') + '</div></section>';
+  }
   function cardConferir() {
     var L = []; mapa('conferir').forEach(function (v, id) { L.push([id, v || {}]); });
     L.sort(function (a, b) { return String(b[1].em || '').localeCompare(String(a[1].em || '')); });
@@ -641,7 +659,7 @@
   window.pvConvites = function () {
     var eu = usuario ? escH(usuario.email) : '';
     var topo = '<p class="small muted" style="margin:14px 0 0">Você entrou como <b>' + eu + '</b> · <button type="button" class="lnk" data-pvx="sair">Sair</button></p>';
-    var conf = papel === 'editor' || papel === 'admin' ? cardConferir() : '';
+    var conf = (souMaior ? cardValidacoes() : '') + (papel === 'editor' || papel === 'admin' ? cardConferir() : '');
     if (papel !== 'admin') return '<div id="pvConv">' + topo + conf + '</div>';
     if (conv === null) { setTimeout(carregaConv, 0); return '<div id="pvConv">' + topo + '<p class="small muted">Carregando a lista de acesso…</p></div>'; }
     return '<div id="pvConv">' + topo + conf + '<section class="card" style="margin-top:12px"><header><h3>Lista de acesso (entrar com Google)</h3><span class="count">' + conv.length + '</span></header><div class="body">' +
@@ -668,6 +686,15 @@
     var b = ev.target.closest && ev.target.closest('[data-pvx]'); if (!b) return; ev.preventDefault(); ev.stopImmediatePropagation();
     if (b.dataset.pvx === 'sair') { user.sair(); return; }
     if (window.pvCliqueAtu && window.pvCliqueAtu(b)) return;
+    if (b.dataset.pvx === 'valsim' || b.dataset.pvx === 'valnao') {
+      var ok = b.dataset.pvx === 'valsim', idv = b.dataset.id, mi = document.querySelector('[data-motivo="' + idv + '"]'), mot = mi ? mi.value.trim() : '';
+      if (!ok && !mot) { alertaPv('Escreva o motivo para recusar.'); if (mi) mi.focus(); return; }
+      b.disabled = true;
+      var rv = await sb.rpc('validacao_decidir', { p_id: idv, p_ok: ok, p_motivo: mot });
+      if (rv.error) { b.disabled = false; alertaPv('Não consegui registrar.'); return; }
+      var vv = mapa('validacoes').get(idv); if (vv) vv.status = ok ? 'aprovado' : 'recusado';
+      alertaPv(ok ? 'Validado' : 'Recusado'); var elv = document.getElementById('pvConv'); if (elv) elv.outerHTML = window.pvConvites(); return;
+    }
     if (b.dataset.pvx === 'conferido') {
       b.disabled = true;
       var rc = await sb.from('docs').delete().eq('igreja_id', CFG.igreja).eq('colecao', 'conferir').eq('id', b.dataset.id);
@@ -686,7 +713,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.8';
+  var PV_VERSAO = '1.9';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
@@ -697,7 +724,7 @@
     }).join('');
   }
   /* Card "Novidades e versão" em Configurações */
-  function eMaiorLocal() { return !!(usuario && String(usuario.email || '').toLowerCase() === 'eveline.faveri@verdadeigreja.com'); }
+  function eMaiorLocal() { return souMaior; }
   function previaAuto() {
     if (papel === 'pessoa' || previaAuto.feito) return; previaAuto.feito = true;
     sb.rpc('meu_perfil').then(function (r) { if (!r.error && r.data && r.data.pessoa && !r.data.pessoa.cadastroCompletoEm) { WZ = { demo: false, p: r.data, i: 0, novos: [], remover: [] }; setTimeout(passoWZ, 600); } });
