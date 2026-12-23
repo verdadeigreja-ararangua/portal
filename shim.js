@@ -25,6 +25,9 @@
     '#pvLogin .lado ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:15px;color:#d4d4d8}#pvLogin .lado li{display:flex;gap:10px;align-items:center}#pvLogin .lado li:before{content:"";width:8px;height:8px;border-radius:50%;background:#ffdd32;flex:none}',
     '#pvLogin .lado .rod2{font-size:12px;color:#8f8f98}',
     '#pvLogin .lado .tit{font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#fff}#pvLogin .vers{margin:0;border-left:3px solid #ffdd32;padding:4px 0 4px 18px}#pvLogin .vers p{font-size:clamp(20px,2vw,28px);line-height:1.35;font-weight:500;color:#fff;margin:0}#pvLogin .vers cite{display:block;margin-top:12px;font-style:normal;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#ffdd32}',
+    '#pvLogin .fld{display:block;font-size:13px;font-weight:600;color:#3f3f46;margin:0 0 12px}#pvLogin .fld input{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:46px;border:1px solid #d4d4d8;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;font-weight:400;color:#0b0b0c;background:#fff}#pvLogin .fld input:focus{outline:2px solid #0b0b0c;outline-offset:1px}',
+    '#pvLogin .opc{display:flex;gap:10px;align-items:center;border:1px solid #e1e1e4;border-radius:10px;padding:12px;margin:0 0 8px;font-size:15px;cursor:pointer;color:#0b0b0c}#pvLogin .opc input{width:18px;height:18px;accent-color:#0b0b0c}#pvLogin .lnk2{background:none;border:0;padding:0;margin:14px 0 0;color:#0b0b0c;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}',
+    '#pvLogin .passos{list-style:none;margin:6px 0 18px;padding:0;display:grid;gap:8px}#pvLogin .passos li{display:flex;gap:10px;align-items:center;font-size:15px;color:#3f3f46}#pvLogin .passos .ok{width:22px;height:22px;border-radius:50%;background:#ffdd32;color:#0b0b0c;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}#pvLogin .passos .no{width:20px;height:20px;border-radius:50%;border:1.5px solid #c4c4cc;flex:none}',
     '#pvLogin .card p.fam{color:#3f3f46;font-size:16px;margin:0 0 10px}#pvLogin .card p.fam2{color:#0b0b0c;font-size:16px;margin:0 0 24px}',
     '#pvLogin .main{display:grid;place-items:center;padding:32px 20px;overflow:auto}',
     '#pvLogin .card{width:min(440px,100%);background:#fff;border:1px solid #e1e1e4;border-radius:18px;padding:32px 28px;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
@@ -70,21 +73,117 @@
   function esconde() { var d = document.getElementById('pvLogin'); if (d) d.remove(); }
   var G = '<span class="gi"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.5 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span>';
   function pedeLogin(msg) {
-    var d = tela('<span class="chip">' + saud() + '!</span><h1>Entrar no Portal</h1><p class="fam">Não somos apenas um local para você frequentar, mas uma família para pertencer.</p><p class="fam2">Venha fazer parte da família <b>Verdade Igreja</b>.</p><button class="gbtn" id="pvG">' + G + 'Entrar com Google</button><div class="er">' + (msg || '') + '</div><p class="rod">Ainda não tem acesso? Peça ao administrador do Portal para liberar o seu e-mail.</p>');
+    var d = tela('<span class="chip">' + saud() + '!</span><h1>Entrar no Portal</h1><p class="fam">Não somos apenas um local para você frequentar, mas uma família para pertencer.</p><p class="fam2">Venha fazer parte da família <b>Verdade Igreja</b>.</p><button class="gbtn" id="pvG">' + G + 'Entrar com Google</button><button class="sec" id="pvCel">Não tenho Gmail</button><div class="er">' + (msg || '') + '</div><p class="rod">Primeira vez? Toque em "Não tenho Gmail" ou entre com o Google e faça o seu cadastro.</p>');
+    d.querySelector('#pvCel').onclick = function () { telaCelular(); };
     d.querySelector('#pvG').onclick = function () {
       this.disabled = true;
       sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } })
         .then(function (r) { if (r.error) { d.querySelector('.er').textContent = 'Não consegui abrir o login do Google. Tente de novo.'; d.querySelector('#pvG').disabled = false; } });
     };
   }
-  function semAcesso(email) {
-    var d = tela('<span class="chip">Quase lá</span><h1>Acesso ainda não liberado</h1><p>Você entrou como <b>' + String(email || '').replace(/[<>&"]/g, '') + '</b>, mas este e-mail ainda não está na lista de acesso. Peça ao administrador para liberar em Configurações › Usuários.</p><button class="gbtn" id="pvT">Tentar de novo</button><button class="sec" id="pvS">Entrar com outra conta</button>');
-    d.querySelector('#pvT').onclick = function () { location.reload(); };
-    d.querySelector('#pvS').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+  function semAcesso(email) { telaCelular('', email); }
+  function escT(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var ACESSO = { cel: '', nasc: '', emailGoogle: '' };
+  function garanteSessao() {
+    return sb.auth.getSession().then(function (r) {
+      if (r.data && r.data.session) return r.data.session;
+      return sb.auth.signInAnonymously().then(function (x) { if (x.error) throw x.error; return x.data.session; });
+    });
+  }
+  function erroEm(d, t) { var e = d.querySelector('.er'); if (e) e.textContent = t || ''; }
+  function telaCelular(msg, emailGoogle) {
+    if (emailGoogle) ACESSO.emailGoogle = emailGoogle;
+    var topo = ACESSO.emailGoogle ? '<p>Você entrou como <b>' + escT(ACESSO.emailGoogle) + '</b>. Agora vamos encontrar o seu cadastro na igreja.</p>' : '<p>Sem problema! Use o seu celular e a sua data de nascimento.</p>';
+    var d = tela('<span class="chip">Você já faz parte?</span><h1>Encontrar meu cadastro</h1>' + topo +
+      '<form id="pvCelF"><label class="fld">Celular (com DDD)<input name="cel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="(48) 99999-9999" value="' + escT(ACESSO.cel) + '"></label>' +
+      '<label class="fld">Data de nascimento<input name="nasc" type="date" required value="' + escT(ACESSO.nasc) + '"></label>' +
+      '<button class="gbtn" type="submit">Continuar</button></form><div class="er">' + escT(msg || '') + '</div>' +
+      '<button type="button" class="lnk2" id="pvVolta">' + (ACESSO.emailGoogle ? 'Entrar com outra conta' : 'Voltar') + '</button>');
+    d.querySelector('#pvVolta').onclick = function () { ACESSO.emailGoogle = ''; sb.auth.signOut().then(function () { pedeLogin(); }); };
+    d.querySelector('#pvCelF').onsubmit = function (ev) {
+      ev.preventDefault();
+      var f = new FormData(this); ACESSO.cel = String(f.get('cel') || '').trim(); ACESSO.nasc = String(f.get('nasc') || '');
+      if (ACESSO.cel.replace(/\D/g, '').length < 10) { erroEm(d, 'Digite o celular com DDD.'); return; }
+      if (!ACESSO.nasc) { erroEm(d, 'Escolha a data de nascimento.'); return; }
+      var bt = this.querySelector('button'); bt.disabled = true; erroEm(d, '');
+      garanteSessao().then(function () { return sb.rpc('acesso_procurar', { p_cel: ACESSO.cel }); }).then(function (r) {
+        bt.disabled = false;
+        if (r.error) { erroEm(d, 'Não consegui procurar agora. Tente de novo.'); return; }
+        if (!r.data || !r.data.length) telaCadastro('Não encontramos esse celular. Faça o seu cadastro rapidinho:'); else telaEscolher(r.data);
+      }).catch(function () { bt.disabled = false; erroEm(d, 'Não consegui conectar. Verifique a internet e tente de novo.'); });
+    };
+  }
+  function telaEscolher(lista, msg) {
+    var d = tela('<span class="chip">Encontramos</span><h1>É você?</h1><p>Escolha o seu nome' + (ACESSO.emailGoogle ? '.' : ' e informe o e-mail que você usa.') + '</p><form id="pvEscF">' +
+      lista.map(function (p, i) { return '<label class="opc"><input type="radio" name="p" value="' + escT(p.pessoa_id) + '"' + (lista.length === 1 || i === 0 ? ' checked' : '') + '>' + escT(p.nome) + '</label>'; }).join('') +
+      (ACESSO.emailGoogle ? '' : '<label class="fld" style="margin-top:14px">Seu e-mail<input name="email" type="email" inputmode="email" autocomplete="email" required placeholder="nome@exemplo.com"></label>') +
+      '<button class="gbtn" type="submit">Sou eu, entrar</button></form><div class="er">' + escT(msg || '') + '</div>' +
+      '<button type="button" class="lnk2" id="pvNao">Não sou nenhum desses</button>');
+    d.querySelector('#pvNao').onclick = function () { telaCadastro(); };
+    d.querySelector('#pvEscF').onsubmit = function (ev) {
+      ev.preventDefault();
+      var f = new FormData(this), pid = String(f.get('p') || ''), em = ACESSO.emailGoogle || String(f.get('email') || '').trim();
+      if (!pid) { erroEm(d, 'Escolha o seu nome.'); return; }
+      if (!/^\S+@\S+\.\S+$/.test(em)) { erroEm(d, 'Digite um e-mail válido.'); return; }
+      var bt = this.querySelector('button'); bt.disabled = true; erroEm(d, '');
+      sb.rpc('acesso_entrar', { p_pessoa: pid, p_cel: ACESSO.cel, p_nasc: ACESSO.nasc, p_email: em }).then(function (r) {
+        bt.disabled = false;
+        if (r.error) { erroEm(d, 'Não consegui entrar agora. Tente de novo.'); return; }
+        if (r.data === 'ok') { try { localStorage.removeItem('pv-papel'); } catch (e) {} location.reload(); return; }
+        if (r.data === 'nasc_errado') { telaCelular('A data de nascimento não confere com o cadastro. Confira e tente de novo.'); return; }
+        if (r.data === 'use_google') { sb.auth.signOut().then(function () { pedeLogin('Você faz parte da liderança: entre com a sua conta Google.'); }); return; }
+        erroEm(d, 'Não encontramos esse cadastro. Confira o celular.');
+      });
+    };
+  }
+  function telaCadastro(msg) {
+    var d = tela('<span class="chip">Primeiro acesso</span><h1>Fazer meu cadastro</h1><p>' + escT(msg || 'Leva menos de um minuto.') + '</p><form id="pvCadF">' +
+      '<label class="fld">Nome completo<input name="nome" required autocomplete="name" placeholder="Nome e sobrenome"></label>' +
+      '<label class="fld">Celular (com DDD)<input name="cel" type="tel" inputmode="tel" required value="' + escT(ACESSO.cel) + '"></label>' +
+      '<label class="fld">Data de nascimento<input name="nasc" type="date" required value="' + escT(ACESSO.nasc) + '"></label>' +
+      (ACESSO.emailGoogle ? '' : '<label class="fld">Seu e-mail<input name="email" type="email" inputmode="email" required autocomplete="email" placeholder="nome@exemplo.com"></label>') +
+      '<button class="gbtn" type="submit">Cadastrar e entrar</button></form><div class="er"></div><button type="button" class="lnk2" id="pvVolta">Voltar</button>');
+    d.querySelector('#pvVolta').onclick = function () { telaCelular(); };
+    d.querySelector('#pvCadF').onsubmit = function (ev) {
+      ev.preventDefault();
+      var f = new FormData(this), nome = String(f.get('nome') || '').trim().replace(/\s+/g, ' '), em = ACESSO.emailGoogle || String(f.get('email') || '').trim();
+      ACESSO.cel = String(f.get('cel') || '').trim(); ACESSO.nasc = String(f.get('nasc') || '');
+      if (nome.indexOf(' ') < 0) { erroEm(d, 'Digite o nome completo (nome e sobrenome).'); return; }
+      if (ACESSO.cel.replace(/\D/g, '').length < 10) { erroEm(d, 'Digite o celular com DDD.'); return; }
+      if (!ACESSO.nasc) { erroEm(d, 'Escolha a data de nascimento.'); return; }
+      if (!/^\S+@\S+\.\S+$/.test(em)) { erroEm(d, 'Digite um e-mail válido.'); return; }
+      var bt = this.querySelector('button'); bt.disabled = true; erroEm(d, '');
+      garanteSessao().then(function () { return sb.rpc('acesso_cadastrar', { p_nome: nome, p_cel: ACESSO.cel, p_nasc: ACESSO.nasc, p_email: em }); }).then(function (r) {
+        bt.disabled = false;
+        if (r.error) { erroEm(d, /nome_incompleto/.test(r.error.message) ? 'Digite o nome completo.' : /celular/.test(r.error.message) ? 'Confira o celular.' : 'Não consegui cadastrar agora. Tente de novo.'); return; }
+        try { localStorage.removeItem('pv-papel'); } catch (e) {} location.reload();
+      }).catch(function () { bt.disabled = false; erroEm(d, 'Não consegui conectar. Verifique a internet e tente de novo.'); });
+    };
+  }
+  var PASSOS_P = [['Primeira visita', function (p) { return !!p.dataVisita; }], ['Fundamento', function (p) { return !!(p.fundamento || (p.escalada || {}).fundamento || p.fundConcluido); }],
+    ['Batismo', function (p) { return !!(p.batismo || (p.escalada || {}).batismo); }], ['Identidade', function (p) { return !!(p.identidade || (p.escalada || {}).identidade); }],
+    ['NT', function (p) { return !!(p.nt || (p.escalada || {}).nt); }], ['DCH', function (p) { return !!(p.dch || (p.escalada || {}).dch); }],
+    ['História da Igreja', function (p) { return !!(p.historiaigreja || (p.escalada || {}).historiaigreja); }], ['Hub', function (p) { return !!p.hub; }], ['Servindo', function (p) { return !!p.ministerio; }]];
+  var TIPOS = { visitante: 'Visitante', frequentador: 'Frequentador', membro: 'Membro', pastor: 'Pastor' };
+  function telaPessoa(dados) {
+    function mostra(p) {
+      if (!p) { telaCelular('Não encontramos o seu cadastro. Tente de novo.'); return; }
+      var d = tela('<span class="chip">' + escT(TIPOS[p.tipoPortal] || 'Visitante') + '</span><h1>Olá, ' + escT(String(p.nome || '').split(' ')[0]) + '!</h1><p>Que bom ter você na família <b>Verdade Igreja</b>. Este é o seu caminho:</p>' +
+        '<ul class="passos">' + PASSOS_P.map(function (x) { var ok = x[1](p); return '<li>' + (ok ? '<span class="ok">✓</span>' : '<span class="no"></span>') + escT(x[0]) + '</li>'; }).join('') + '</ul>' +
+        '<p class="rod" style="margin-top:0">Em breve você vai poder marcar aqui os passos que já fez e acompanhar cursos, escala e agenda.</p><button class="sec" id="pvSairP">Sair</button>');
+      d.querySelector('#pvSairP').onclick = function () { user.sair(); };
+    }
+    if (dados) { mostra(dados); return; }
+    tela('<h1>Carregando…</h1>');
+    sb.rpc('meus_dados').then(function (r) { mostra(r.error ? null : r.data); });
   }
 
   if (/[?&]previa=login/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { pedeLogin(); }); }
   if (/[?&]previa=semacesso/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { semAcesso('exemplo@gmail.com'); }); }
+  if (/[?&]previa=celular/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { telaCelular(); }); }
+  if (/[?&]previa=escolher/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { telaEscolher([{ pessoa_id: 'x', nome: 'Ana P.' }, { pessoa_id: 'y', nome: 'João P.' }]); }); }
+  if (/[?&]previa=cadastro/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { telaCadastro(); }); }
+  if (/[?&]previa=pessoa/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { telaPessoa({ nome: 'Ana Paula Souza', tipoPortal: 'membro', dataVisita: '2025-03-02', batismo: true, escalada: { batismo: true }, hub: 'Hub Mulheres' }); }); }
   /* ---------- sessão e papel ---------- */
   var sessaoP = null, papel = null, usuario = null, meuId = null;
   function pronto() {
@@ -98,10 +197,12 @@
           usuario = s.user;
           var guardado = null; try { guardado = JSON.parse(localStorage.getItem('pv-papel') || 'null'); } catch (e) {}
           var jaFoi = false;
-          if (guardado && guardado.u === s.user.id && guardado.p && 'e' in guardado) { papel = guardado.p; meuId = guardado.e || null; esconde(); poeSair(); jaFoi = true; resolve(s); }
+          if (guardado && guardado.u === s.user.id && guardado.p === 'pessoa') { papel = 'pessoa'; jaFoi = true; telaPessoa(); }
+          else if (guardado && guardado.u === s.user.id && guardado.p && 'e' in guardado) { papel = guardado.p; meuId = guardado.e || null; esconde(); poeSair(); jaFoi = true; resolve(s); }
           sb.from('usuarios').select('papel,equipe_id').eq('igreja_id', CFG.igreja).eq('user_id', s.user.id).maybeSingle().then(function (q) {
             if (q.error && jaFoi) return;
-            if (q.error || !q.data) { try { localStorage.removeItem('pv-papel'); } catch (e) {} if (jaFoi) { window.pvLimpaAparelho().then(function () { location.reload(); }); return; } semAcesso(s.user.email); return; }
+            if (q.error || !q.data) { try { localStorage.removeItem('pv-papel'); } catch (e) {} if (jaFoi) { window.pvLimpaAparelho().then(function () { location.reload(); }); return; } if (s.user.is_anonymous) { ACESSO.emailGoogle = ''; telaCelular(); } else semAcesso(s.user.email); return; }
+            if (q.data.papel === 'pessoa') { try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: 'pessoa', e: null })); } catch (e) {} if (!jaFoi) telaPessoa(); return; }
             try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: q.data.papel, e: q.data.equipe_id || null })); } catch (e) {}
             if (jaFoi) { if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
             papel = q.data.papel; meuId = q.data.equipe_id || null; esconde(); poeSair(); resolve(s);
@@ -356,6 +457,15 @@
     var el = document.getElementById('pvConv'); if (el) el.outerHTML = window.pvConvites();
   }
   var PAP = { admin: 'Administrador', editor: 'Editor', leitor: 'Só leitura' };
+  function cardConferir() {
+    var L = []; mapa('conferir').forEach(function (v, id) { L.push([id, v || {}]); });
+    L.sort(function (a, b) { return String(b[1].em || '').localeCompare(String(a[1].em || '')); });
+    var fmt = function (t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})T?(\d{2}:\d{2})?/); return m ? m[3] + '/' + m[2] + (m[4] ? ' ' + m[4] : '') : ''; };
+    return '<section class="card" id="pvConf" style="margin-top:12px"><header><h3>Conferir primeiros acessos</h3><span class="count">' + L.length + '</span></header><div class="body">' +
+      (L.length ? '<p class="small muted" style="margin:8px 0 10px">Pessoas que entraram pelo celular sem data de nascimento no cadastro, ou que se cadastraram pelo Portal. Confira e marque como conferido.</p>' +
+        L.map(function (x) { var v = x[1]; return '<div class="pr"><span class="nm">' + escH(v.nome || 'Sem nome') + '<small>' + escH(v.email || 'sem e-mail') + ' · ' + escH(fmt(v.em)) + ' · ' + escH(v.motivo || '') + '</small></span><button type="button" class="btn sm" data-pvx="conferido" data-id="' + escH(x[0]) + '">Conferido</button></div>'; }).join('')
+        : '<p class="small muted" style="margin:8px 0">Nada para conferir agora.</p>') + '</div></section>';
+  }
   function nomeEquipe(id) { var v = mapa('equipe').get(id); return (v && v.nome) || 'cadastro removido'; }
   function opcEquipe() {
     var usados = new Set((conv || []).map(function (c) { return c.equipe_id; }).filter(Boolean));
@@ -366,9 +476,10 @@
   window.pvConvites = function () {
     var eu = usuario ? escH(usuario.email) : '';
     var topo = '<p class="small muted" style="margin:14px 0 0">Você entrou como <b>' + eu + '</b> · <button type="button" class="lnk" data-pvx="sair">Sair</button></p>';
-    if (papel !== 'admin') return '<div id="pvConv">' + topo + '</div>';
+    var conf = papel === 'editor' || papel === 'admin' ? cardConferir() : '';
+    if (papel !== 'admin') return '<div id="pvConv">' + topo + conf + '</div>';
     if (conv === null) { setTimeout(carregaConv, 0); return '<div id="pvConv">' + topo + '<p class="small muted">Carregando a lista de acesso…</p></div>'; }
-    return '<div id="pvConv">' + topo + '<section class="card" style="margin-top:12px"><header><h3>Lista de acesso (entrar com Google)</h3><span class="count">' + conv.length + '</span></header><div class="body">' +
+    return '<div id="pvConv">' + topo + conf + '<section class="card" style="margin-top:12px"><header><h3>Lista de acesso (entrar com Google)</h3><span class="count">' + conv.length + '</span></header><div class="body">' +
       '<p class="small muted" style="margin:8px 0 10px">Só entra no Portal quem estiver nesta lista. A pessoa usa a conta Google desse e-mail.</p>' +
       '<form id="pvConvF" class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" name="email" type="email" required placeholder="e-mail da pessoa" style="flex:2 1 220px"><input class="inp" name="nome" placeholder="nome completo" style="flex:2 1 200px"><select class="inp" name="papel" style="flex:1 1 140px"><option value="editor">Editor</option><option value="leitor">Só leitura</option><option value="admin">Administrador</option></select><select class="inp" name="equipe" style="flex:2 1 220px" aria-label="Cadastro da equipe">' + opcEquipe() + '</select><button class="btn pri">Liberar acesso</button></form>' +
       '<p class="tiny muted" style="margin:6px 0 10px">Se a pessoa já tem cadastro na equipe, escolha o nome dela para não criar outro. Para ligar alguém que já está na lista, preencha o mesmo e-mail de novo e escolha o cadastro.</p>' +
@@ -392,6 +503,12 @@
     var b = ev.target.closest && ev.target.closest('[data-pvx]'); if (!b) return; ev.preventDefault(); ev.stopImmediatePropagation();
     if (b.dataset.pvx === 'sair') { user.sair(); return; }
     if (window.pvCliqueAtu && window.pvCliqueAtu(b)) return;
+    if (b.dataset.pvx === 'conferido') {
+      b.disabled = true;
+      var rc = await sb.from('docs').delete().eq('igreja_id', CFG.igreja).eq('colecao', 'conferir').eq('id', b.dataset.id);
+      if (rc.error) { b.disabled = false; alertaPv('Não consegui marcar.'); return; }
+      mapa('conferir').delete(b.dataset.id); idbGrava(); var el = document.getElementById('pvConv'); if (el) el.outerHTML = window.pvConvites(); return;
+    }
     if (b.dataset.pvx === 'tirar') {
       if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Confirmar?'; setTimeout(function () { if (b.isConnected) { b.classList.remove('arm'); b.textContent = 'Tirar acesso'; } }, 4000); return; }
       var em = b.dataset.email;
@@ -404,7 +521,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.5';
+  var PV_VERSAO = '1.6';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

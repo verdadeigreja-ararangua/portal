@@ -1,6 +1,16 @@
 {
   "versoes": [
     {
+      "versao": "1.6",
+      "data": "2026-12-23",
+      "itens": [
+        "Entrada para toda a igreja: Google ou, sem Gmail, celular e data de nascimento",
+        "Primeiro acesso com cadastro básico (Visitante)",
+        "Tela inicial da pessoa com o seu caminho na igreja",
+        "Lista Conferir primeiros acessos em Configurações › Usuários"
+      ]
+    },
+    {
       "versao": "1.5",
       "data": "2026-12-23",
       "itens": [
