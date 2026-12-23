@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.11",
+      "data": "2026-12-23",
+      "itens": [
+        "Nova etapa Sua Escalada no primeiro acesso: marcar os passos já feitos, com validação e trava depois de validado",
+        "Quem já concluiu o primeiro acesso confirma só a Escalada"
+      ]
+    },
+    {
       "versao": "1.10",
       "data": "2026-12-23",
       "itens": [

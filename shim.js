@@ -168,20 +168,22 @@
   /* ---------- primeiro acesso completo (atualização de cadastro) ---------- */
   var GRAUS = ['Pai', 'Mãe', 'Filho(a)', 'Esposo(a)', 'Namorado(a)', 'Irmão(ã)', 'Avô(ó)', 'Neto(a)', 'Tio(a)', 'Sobrinho(a)', 'Primo(a)', 'Padrasto / Madrasta', 'Enteado(a)', 'Sogro(a)', 'Genro / Nora', 'Cunhado(a)', 'Outro'];
   var VINCULOS = ['Visitante', 'Frequentador', 'Membro', 'Pastor(a)'];
+  var ESCALADA = [['fundamento', 'Classe Fundamento'], ['vocenaverdade', 'Você na Verdade'], ['batismo', 'Batismo'], ['imersao', 'Imersão'], ['identidade', 'Identidade'], ['nt', 'NT'], ['dch', 'DCH'], ['historiaigreja', 'História da Igreja'], ['inspiracao', 'Inspiração'], ['semlimites', 'Sem Limites'], ['rendicao', 'Rendição']];
   var WZ = null;
   function demoPerfil() {
-    return { id: 'demo', pessoa: { nome: 'Eveline Faveri', celular: '(48) 99999-0000', email: 'eveline.faveri@verdadeigreja.com', nasc: '', sexo: 'F', estadoCivil: 'Casada' },
+    return { id: 'demo', pessoa: { nome: 'Eveline Faveri', celular: '(48) 99999-0000', email: 'eveline.faveri@verdadeigreja.com', nasc: '', sexo: 'F', estadoCivil: 'Casada', escalada: { fundamento: 'sim', batismo: 'sim' }, escaladaValidada: { fundamento: '2026-12-20' } },
       privado: {}, familia: [{ id: 'f1', paraNome: 'Exemplo de Esposo', grau: 'Esposo(a)', moraJunto: true, status: 'confirmado' }],
       pedidos: [{ id: 'p1', deNome: 'Exemplo de Filha', grau: 'Mãe' }], validacoes: [],
       servico: [{ tipo: 'ministerio', base: 'Celebração', ministerio: 'Boas Vindas', situacao: 'Ativo' }, { tipo: 'time', ministerio: 'Recepção', funcao: 'Recepção', time: 3, turno: 'Noite' }, { tipo: 'lider', ministerio: 'Boas Vindas', turno: 'Manhã' }],
       ministerios: ['Áudio', 'Boas Vindas', 'Conexão', 'Intercessão', 'Louvor', 'Mídia', 'Play 5 Noite', 'Recepção'] };
   }
-  function abrePrimeiroAcesso(demo) {
+  function soEscalada() { return PASSOS_WZ.filter(function (x) { return x.id === 'escalada' || x.id === 'fim'; }); }
+  function abrePrimeiroAcesso(demo, modo) {
     if (demo) { WZ = { demo: true, p: demoPerfil(), i: 0, novos: [], remover: [] }; passoWZ(); return; }
     tela('<h1>Carregando…</h1>');
     sb.rpc('meu_perfil').then(function (r) {
       if (r.error || !r.data) { telaPessoa(); return; }
-      WZ = { demo: false, p: r.data, i: 0, novos: [], remover: [] }; passoWZ();
+      WZ = { demo: false, p: r.data, i: 0, novos: [], remover: [], lista: modo === 'escalada' ? soEscalada() : null }; passoWZ();
     });
   }
   window.pvPreviaPrimeiroAcesso = function () { abrePrimeiroAcesso(true); };
@@ -196,7 +198,7 @@
   var PASSOS_WZ = [
     { id: 'inicio', titulo: 'Atualize o seu cadastro', html: function (p) {
         return '<p>Olá, <b>' + escT(String(p.pessoa.nome || '').split(' ')[0]) + '</b>! Para fazer parte do Portal, precisamos que você confira e complete o seu cadastro. Leva uns 5 minutos.</p>' +
-          '<ul class="passos" style="grid-template-columns:1fr"><li><span class="no"></span>Dados pessoais</li><li><span class="no"></span>Documentos (opcional)</li><li><span class="no"></span>Endereço</li><li><span class="no"></span>Na igreja</li><li><span class="no"></span>Família na igreja</li><li><span class="no"></span>Onde serve</li></ul>'; },
+          '<ul class="passos" style="grid-template-columns:1fr"><li><span class="no"></span>Dados pessoais</li><li><span class="no"></span>Documentos (opcional)</li><li><span class="no"></span>Endereço</li><li><span class="no"></span>Na igreja</li><li><span class="no"></span>Sua Escalada</li><li><span class="no"></span>Família na igreja</li><li><span class="no"></span>Onde serve</li></ul>'; },
       salvar: function () { return Promise.resolve(); } },
     { id: 'pessoais', titulo: 'Dados pessoais', html: function (p) { var x = p.pessoa;
         return campo('Nome completo', 'nome', x.nome, 'required autocomplete="name"') + campo('Celular (com DDD)', 'celular', x.celular, 'type="tel" required') + campo('E-mail', 'email', x.email, 'type="email" required') +
@@ -242,6 +244,20 @@
           aviso('A sua resposta vai para validação da administração. Depois de validada, ela não pode mais ser alterada por aqui.') + (pend ? '<p class="rod" style="margin:0">Você já enviou: <b>' + escT(pend.dados.valor) + '</b> (aguardando validação).</p>' : ''); },
       salvar: function (f) { if (WZ.p.pessoa.vinculoValidadoEm) return Promise.resolve(); if (!f.get('valor')) return Promise.reject('Escolha uma opção.');
         return salvaWZ('vinculo', { valor: f.get('valor'), desde: f.get('desde'), obs: f.get('obs') }); } },
+    { id: 'escalada', titulo: 'Sua Escalada', html: function (p) {
+        var x = p.pessoa || {}, esc = x.escalada || {}, val = x.escaladaValidada || {}, pend = ((p.validacoes || []).filter(function (v) { return v.tipo === 'escalada' && v.status === 'pendente'; })[0] || {}).dados || {}, pm = {};
+        (pend.marcados || []).forEach(function (m) { pm[m.k] = m; });
+        return '<p>Marque os passos da Escalada que você <b>já fez</b>. Eles vão para validação da administração e, depois de validados, não podem mais ser alterados.</p>' +
+          ESCALADA.map(function (e) {
+            var k = e[0], feito = esc[k] && esc[k] !== 'nao' && esc[k] !== false, ok = !!val[k], pe = pm[k];
+            if (ok) return '<div class="opc" style="cursor:default"><span class="ok" style="width:22px;height:22px;border-radius:50%;background:#ffdd32;display:grid;place-items:center;font-weight:700;font-size:13px">✓</span><span style="flex:1">' + escT(e[1]) + '</span><span class="rod" style="margin:0">validado</span></div>';
+            return '<label class="opc" style="flex-wrap:wrap"><input type="checkbox" name="e_' + k + '"' + (feito || pe ? ' checked' : '') + '><span style="flex:1">' + escT(e[1]) + (pe ? ' <span class="rod" style="margin:0">(aguardando validação)</span>' : '') + '</span><input name="a_' + k + '" inputmode="numeric" maxlength="4" placeholder="ano" value="' + escT(pe && pe.ano || (/^\d{4}$/.test(String(esc[k] || '')) ? esc[k] : '')) + '" style="width:70px;min-height:34px;border:1px solid #d4d4d8;border-radius:8px;padding:0 8px;font:inherit;font-size:15px"></label>';
+          }).join('') +
+          '<label class="fld" style="margin-top:10px">Observação (opcional)<input name="eobs" placeholder="Ex.: fiz o Fundamento em outra igreja"></label>'; },
+      salvar: function (f) {
+        var val = (WZ.p.pessoa || {}).escaladaValidada || {}, marc = [];
+        ESCALADA.forEach(function (e) { if (!val[e[0]] && f.get('e_' + e[0])) marc.push({ k: e[0], nome: e[1], ano: String(f.get('a_' + e[0]) || '').trim() }); });
+        return salvaWZ('escalada', { marcados: marc, obs: String(f.get('eobs') || '').trim() }); } },
     { id: 'familia', titulo: 'Família na igreja', html: function (p) {
         var ped = (p.pedidos || []).map(function (x) { return '<div class="opc" style="cursor:default;flex-wrap:wrap"><span style="flex:1"><b>' + escT(x.deNome) + '</b> disse que você é ' + escT(x.grau || 'familiar') + ' dela(e).</span><span style="display:flex;gap:6px"><button type="button" class="sec" style="width:auto;min-height:36px;margin:0;padding:0 12px" data-fam="nao" data-id="' + escT(x.id) + '">Não</button><button type="button" class="gbtn" style="width:auto;min-height:36px;padding:0 14px;font-size:14px" data-fam="sim" data-id="' + escT(x.id) + '">Confirmar</button></span></div>'; }).join('');
         var lista = (p.familia || []).filter(function (x) { return WZ.remover.indexOf(x.id) < 0; }).map(function (x) { return '<div class="opc" style="cursor:default"><span style="flex:1"><b>' + escT(x.paraNome) + '</b><br><span class="rod" style="margin:0">' + escT(x.grau) + ' · ' + (x.moraJunto ? 'mora junto' : 'não mora junto') + ' · ' + escT({ confirmado: 'confirmado', aguardando: 'aguardando confirmação', aguardando_cadastro: 'aguardando o cadastro dela(e) no Portal', sem_cadastro: 'aguardando o cadastro dela(e) no Portal', recusado: 'não confirmado' }[x.status] || '') + '</span></span><button type="button" class="lnk2" style="margin:0" data-famrem="' + escT(x.id) + '">Tirar</button></div>'; }).join('') +
@@ -307,8 +323,8 @@
       salvar: function () { return salvaWZ('concluir', {}); } }
   ];
   function passoWZ(msg) {
-    var P = PASSOS_WZ[WZ.i], n = PASSOS_WZ.length, ult = WZ.i === n - 1;
-    var barra = '<div style="display:flex;gap:4px;margin:0 0 14px">' + PASSOS_WZ.map(function (x, j) { return '<span style="flex:1;height:4px;border-radius:4px;background:' + (j <= WZ.i ? '#0b0b0c' : '#e1e1e4') + '"></span>'; }).join('') + '</div>';
+    var LST = WZ.lista || PASSOS_WZ, P = LST[WZ.i], n = LST.length, ult = WZ.i === n - 1;
+    var barra = '<div style="display:flex;gap:4px;margin:0 0 14px">' + LST.map(function (x, j) { return '<span style="flex:1;height:4px;border-radius:4px;background:' + (j <= WZ.i ? '#0b0b0c' : '#e1e1e4') + '"></span>'; }).join('') + '</div>';
     var d = tela((WZ.demo ? '<div style="background:#ffdd32;color:#0b0b0c;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;margin:0 0 12px">Prévia do primeiro acesso · nada é salvo</div>' : '') + barra +
       '<span class="chip">Etapa ' + (WZ.i + 1) + ' de ' + n + '</span><h1>' + escT(P.titulo) + '</h1><form id="wzF" novalidate>' + P.html(WZ.p) +
       '<button class="gbtn" type="submit" style="margin-top:6px">' + (WZ.i === 0 ? 'Começar' : ult ? (WZ.demo ? 'Fechar prévia' : 'Entrar no Portal') : 'Salvar e continuar') + '</button></form><div class="er">' + escT(msg || '') + '</div>' +
@@ -340,7 +356,7 @@
     }
     if (dados) { mostra(dados); return; }
     tela('<h1>Carregando…</h1>');
-    sb.rpc('meus_dados').then(function (r) { var p = r.error ? null : r.data; if (p && !p.cadastroCompletoEm && !telaPessoa.jaTentou) { telaPessoa.jaTentou = true; abrePrimeiroAcesso(false); return; } mostra(p); });
+    sb.rpc('meus_dados').then(function (r) { var p = r.error ? null : r.data; if (p && (!p.cadastroCompletoEm || !p.escaladaConferidaEm) && !telaPessoa.jaTentou) { telaPessoa.jaTentou = true; abrePrimeiroAcesso(false, p.cadastroCompletoEm ? 'escalada' : ''); return; } mostra(p); });
   }
 
   if (/[?&]previa=login/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { pedeLogin(); }); }
@@ -623,11 +639,12 @@
     var el = document.getElementById('pvConv'); if (el) el.outerHTML = window.pvConvites();
   }
   var PAP = { admin: 'Administrador', editor: 'Editor', leitor: 'Só leitura' };
-  var TIPOV = { vinculo: 'Vínculo com a igreja', nome: 'Mudança de nome', servico: 'Onde serve' };
+  var TIPOV = { vinculo: 'Vínculo com a igreja', nome: 'Mudança de nome', servico: 'Onde serve', escalada: 'Escalada' };
   function descVal(v) {
     var d = v.dados || {};
     if (v.tipo === 'vinculo') return 'Declarou: ' + (d.valor || '') + (d.desde ? ' · desde ' + d.desde : '') + (d.obs ? ' · ' + d.obs : '');
     if (v.tipo === 'nome') return 'De "' + (d.de || '') + '" para "' + (d.para || '') + '"';
+    if (v.tipo === 'escalada') return 'Já fez: ' + (d.marcados || []).map(function (m) { return m.nome + (m.ano ? ' (' + m.ano + ')' : ''); }).join(', ') + (d.obs ? ' · Obs.: ' + d.obs : '');
     if (v.tipo === 'servico') {
       var t = []; (d.naoConfere || []).forEach(function (s) { t.push('Não confere: ' + (s.tipo === 'responsavelArea' ? 'Responsável pela base ' + s.area : s.tipo === 'liderMin' ? 'Líder de ' + s.ministerio : s.tipo === 'time' ? s.ministerio + ' · Time ' + s.time + ' · ' + s.turno : s.tipo === 'lider' ? 'Líder de ' + s.ministerio + ' · ' + s.turno : s.ministerio)); });
       if (d.novoMinisterio) t.push('Quer servir em: ' + d.novoMinisterio); if (d.obs) t.push('Obs.: ' + d.obs); return t.join(' · ');
@@ -714,7 +731,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.10';
+  var PV_VERSAO = '1.11';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
@@ -728,7 +745,7 @@
   function eMaiorLocal() { return souMaior; }
   function previaAuto() {
     if (papel === 'pessoa' || previaAuto.feito) return; previaAuto.feito = true;
-    sb.rpc('meu_perfil').then(function (r) { if (!r.error && r.data && r.data.pessoa && !r.data.pessoa.cadastroCompletoEm) { WZ = { demo: false, p: r.data, i: 0, novos: [], remover: [] }; setTimeout(passoWZ, 600); } });
+    sb.rpc('meu_perfil').then(function (r) { if (!r.error && r.data && r.data.pessoa && (!r.data.pessoa.cadastroCompletoEm || !r.data.pessoa.escaladaConferidaEm)) { WZ = { demo: false, p: r.data, i: 0, novos: [], remover: [], lista: r.data.pessoa.cadastroCompletoEm ? soEscalada() : null }; setTimeout(passoWZ, 600); } });
   }
   window.pvNovidades = function () {
     if (!novs) pegaNovidades().then(function () { var d = document.getElementById('pvNov'); if (d) d.outerHTML = window.pvNovidades(); });
