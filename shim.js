@@ -16,19 +16,43 @@
 
   /* ---------- tela de entrada ---------- */
   var css = document.createElement('style');
-  css.textContent = '#pvLogin{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0b0b0c;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px}#pvLogin .bx{width:min(380px,100%);text-align:center}#pvLogin h1{font-size:26px;margin:18px 0 6px}#pvLogin p{color:#b4b4bb;margin:0 0 22px;line-height:1.45}#pvLogin button{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:14px;background:#fff;color:#0b0b0c;font-size:16px;font-weight:600;cursor:pointer}#pvLogin button.sec{background:transparent;color:#fff;border:1px solid #3a3a40;margin-top:10px}#pvLogin .lg{width:64px;height:64px;border-radius:16px;background:#ffdd32;display:grid;place-items:center;margin:0 auto;font-weight:800;font-size:28px;color:#0b0b0c}#pvLogin .er{color:#ff8a80;margin-top:14px;font-size:14px;min-height:20px}#asBtn[hidden],#asDlg[hidden]{display:none!important}';
+  css.textContent = [
+    '#pvLogin{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(260px,32%) 1fr;font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f2f2f3;color:#0b0b0c}',
+    '@media (prefers-color-scheme:dark){#pvLogin{background:#0d0d0f;color:#f4f4f5}#pvLogin .card{background:#17171a;border-color:#2f2f35}#pvLogin .card p,#pvLogin .rod{color:#a1a1aa}#pvLogin .gbtn{background:#f4f4f5;color:#0b0b0c}#pvLogin .sec{color:#f4f4f5;border-color:#2f2f35}}',
+    '#pvLogin .lado{background:#0b0b0c;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:40px 36px}',
+    '#pvLogin .lado .logo{width:190px;color:#fff}#pvLogin .lado .logo svg{display:block;width:100%;height:auto}',
+    '#pvLogin .lado .tit{font-size:15px;color:#b4b4bb;margin:14px 0 0}',
+    '#pvLogin .lado ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:15px;color:#d4d4d8}#pvLogin .lado li{display:flex;gap:10px;align-items:center}#pvLogin .lado li:before{content:"";width:8px;height:8px;border-radius:50%;background:#ffdd32;flex:none}',
+    '#pvLogin .lado .rod2{font-size:12px;color:#8f8f98}',
+    '#pvLogin .main{display:grid;place-items:center;padding:32px 20px;overflow:auto}',
+    '#pvLogin .card{width:min(440px,100%);background:#fff;border:1px solid #e1e1e4;border-radius:18px;padding:32px 28px;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
+    '#pvLogin h1{font-size:28px;line-height:1.15;margin:0 0 8px;font-weight:600}#pvLogin .card p{color:#5e5e66;margin:0 0 22px;line-height:1.5;font-size:15px}',
+    '#pvLogin .gbtn{display:flex;gap:12px;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:12px;background:#0b0b0c;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}#pvLogin .gbtn .gi{width:26px;height:26px;border-radius:50%;background:#fff;display:grid;place-items:center}',
+    '#pvLogin .gbtn:disabled{opacity:.6}#pvLogin .sec{display:block;width:100%;min-height:48px;margin-top:10px;border:1px solid #e1e1e4;border-radius:12px;background:transparent;color:#0b0b0c;font:inherit;font-weight:600;cursor:pointer}',
+    '#pvLogin .er{color:#b3261e;margin-top:14px;font-size:14px;min-height:20px}#pvLogin .rod{font-size:13px;color:#5e5e66;margin:18px 0 0;line-height:1.45}',
+    '#pvLogin .chip{display:inline-block;background:#ffdd32;color:#0b0b0c;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;margin-bottom:14px}',
+    '@media (max-width:820px){#pvLogin{grid-template-columns:1fr;grid-template-rows:auto 1fr}#pvLogin .lado{padding:18px 20px;flex-direction:row;align-items:center}#pvLogin .lado .logo{width:120px}#pvLogin .lado ul,#pvLogin .lado .rod2{display:none}#pvLogin .lado .tit{margin:0 0 0 auto;font-size:13px}#pvLogin .main{place-items:start center;padding-top:28px}#pvLogin .card{padding:26px 20px}#pvLogin h1{font-size:24px}}',
+    '@media (min-width:1600px){#pvLogin .card{width:480px;padding:40px 36px}#pvLogin h1{font-size:32px}}',
+    '#asBtn[hidden],#asDlg[hidden]{display:none!important}'
+  ].join('');
   document.head.appendChild(css);
+  var LOGO = '<span style="font-weight:800;font-size:28px;letter-spacing:.08em">VERDADE</span>';
+  function logo() { var l = document.querySelector('.side .logo .full'); return l ? l.innerHTML.replace(/id="([^"]+)"/g, 'id="pv$1"').replace(/url\(#([^)]+)\)/g, 'url(#pv$1)').replace(/(xlink:)?href="#([^"]+)"/g, function (m, x, id) { return (x || '') + 'href="#pv' + id + '"'; }) : LOGO; }
+  function saud() { var h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
   function tela(html) {
     var d = document.getElementById('pvLogin');
     if (!d) { d = document.createElement('div'); d.id = 'pvLogin'; (document.body || document.documentElement).appendChild(d); }
-    d.innerHTML = '<div class="bx"><div class="lg">V</div>' + html + '</div>';
+    d.innerHTML = '<aside class="lado"><div><div class="logo">' + logo() + '</div><p class="tit">Portal da liderança</p></div>' +
+      '<ul><li>Conexão, Boas Vindas e Integra</li><li>Hubs, ministérios e voluntários</li><li>Escala, agenda e aniversários</li><li>Cada pessoa com um único cadastro</li></ul>' +
+      '<p class="rod2">' + CFG.nome + '</p></aside><main class="main"><div class="card">' + html + '</div></main>';
     d.hidden = false;
+    if (!document.querySelector('.side .logo .full')) document.addEventListener('DOMContentLoaded', function () { var l = d.querySelector('.lado .logo'); if (l) l.innerHTML = logo(); }, { once: true });
     return d;
   }
   function esconde() { var d = document.getElementById('pvLogin'); if (d) d.remove(); }
-  var G = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.5 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+  var G = '<span class="gi"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.5 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span>';
   function pedeLogin(msg) {
-    var d = tela('<h1>Portal da liderança</h1><p>' + CFG.nome + '</p><button id="pvG">' + G + 'Entrar com Google</button><div class="er">' + (msg || '') + '</div>');
+    var d = tela('<span class="chip">' + saud() + '!</span><h1>Entrar no Portal</h1><p>Use a sua conta Google. Só entra quem está na lista de acesso da igreja.</p><button class="gbtn" id="pvG">' + G + 'Entrar com Google</button><div class="er">' + (msg || '') + '</div><p class="rod">Ainda não tem acesso? Peça ao administrador do Portal para liberar o seu e-mail.</p>');
     d.querySelector('#pvG').onclick = function () {
       this.disabled = true;
       sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } })
@@ -36,15 +60,18 @@
     };
   }
   function semAcesso(email) {
-    var d = tela('<h1>Acesso ainda não liberado</h1><p>Você entrou como <b>' + String(email || '').replace(/[<>&"]/g, '') + '</b>, mas este e-mail ainda não está na equipe do Portal. Peça ao administrador para liberar seu acesso em Configurações › Usuários.</p><button id="pvT">Tentar de novo</button><button class="sec" id="pvS">Entrar com outra conta</button>');
+    var d = tela('<span class="chip">Quase lá</span><h1>Acesso ainda não liberado</h1><p>Você entrou como <b>' + String(email || '').replace(/[<>&"]/g, '') + '</b>, mas este e-mail ainda não está na lista de acesso. Peça ao administrador para liberar em Configurações › Usuários.</p><button class="gbtn" id="pvT">Tentar de novo</button><button class="sec" id="pvS">Entrar com outra conta</button>');
     d.querySelector('#pvT').onclick = function () { location.reload(); };
     d.querySelector('#pvS').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
   }
 
+  if (/[?&]previa=login/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { pedeLogin(); }); }
+  if (/[?&]previa=semacesso/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { semAcesso('exemplo@gmail.com'); }); }
   /* ---------- sessão e papel ---------- */
   var sessaoP = null, papel = null, usuario = null;
   function pronto() {
     if (sessaoP) return sessaoP;
+    if (/[?&]previa=/.test(location.search)) return (sessaoP = new Promise(function () {}));
     sessaoP = new Promise(function (resolve) {
       function tenta() {
         sb.auth.getSession().then(function (r) {
