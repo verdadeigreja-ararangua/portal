@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.12",
+      "data": "2026-12-23",
+      "itens": [
+        "Na ficha da pessoa, a aba Família agora se chama Família na igreja"
+      ]
+    },
+    {
       "versao": "1.11",
       "data": "2026-12-23",
       "itens": [

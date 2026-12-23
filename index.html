@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=15"></script>
+<script src="shim.js?v=16"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1631,7 +1631,7 @@ function mDrawer(cod){const m=mIdx().cod.get(cod);if(!m)return '<div class="sec"
  const li=(arr,f)=>arr.length?`<ul class="plan">${arr.map(f).join('')}</ul>`:'<p class="none">Nada.</p>';
  const vk=vincK(m.tipo),lid=o.lidHub.size||o.lidMin.size||o.lidEq.size,cam=pmCam(m,o),prox=cam.find(x=>!x[1]),fa=pmFalta(m,o),pc=pmPct(m,o);
  const tab=['tl','dados','arrol','fam','serve','docs'].includes(S.mTab)?S.mTab:'tl';
- const tabs=[['tl','Linha do tempo'],['dados','Dados'],['arrol','Arrolamentos'],['fam','Família'],['serve','Onde serve'],['docs','Documentos <b class="dn">'+(m.docs||[]).length+'</b>']];
+ const tabs=[['tl','Linha do tempo'],['dados','Dados'],['arrol','Arrolamentos'],['fam','Família na igreja'],['serve','Onde serve'],['docs','Documentos <b class="dn">'+(m.docs||[]).length+'</b>']];
  const fam=m.fam||{},arrs=[...(m.arrol||[])].map((a,i)=>({...a,i})).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
  let body='';
  if(tab==='docs')body=mDocs(m);
