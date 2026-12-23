@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.10",
+      "data": "2026-12-23",
+      "itens": [
+        "Membros do Eklesia são reconhecidos no primeiro acesso e na família (sem duplicar)",
+        "Onde serve mostra também quem é responsável pela base e líder de ministério"
+      ]
+    },
+    {
       "versao": "1.9",
       "data": "2026-12-23",
       "itens": [

@@ -291,8 +291,9 @@
         if (!WZ.novos.length && !WZ.remover.length) return Promise.resolve();
         return salvaWZ('familia', { novos: WZ.novos, remover: WZ.remover }).then(function () { WZ.novos = []; WZ.remover = []; }); } },
     { id: 'servico', titulo: 'Onde você serve', html: function (p) {
+        if (!p.servicoAgrupado) { var g = {}, out = []; (p.servico || []).forEach(function (x) { if (x.tipo === 'responsavel') { var k = x.area || 'Ministérios'; if (!g[k]) { g[k] = { tipo: 'responsavelArea', area: k, ministerios: [] }; out.unshift(g[k]); } g[k].ministerios.push(x.ministerio); } else out.push(x); }); p.servico = out; p.servicoAgrupado = true; }
         var it = (p.servico || []).map(function (s, i) {
-          var t = s.tipo === 'time' ? escT(s.ministerio) + ' · Time ' + escT(s.time) + ' · ' + escT(s.turno) + (s.funcao ? ' · ' + escT(s.funcao) : '') : s.tipo === 'lider' ? 'Líder de ' + escT(s.ministerio) + ' · ' + escT(s.turno) : escT(s.ministerio) + (s.base ? ' · ' + escT(s.base) : '') + (s.situacao ? ' · ' + escT(s.situacao) : '');
+          var t = s.tipo === 'responsavelArea' ? 'Responsável pela base <b>' + escT(s.area) + '</b><br><span class="rod" style="margin:0">' + escT(s.ministerios.join(', ')) + '</span>' : s.tipo === 'liderMin' ? 'Líder de ' + escT(s.ministerio) + (s.area ? ' · ' + escT(s.area) : '') : s.tipo === 'time' ? escT(s.ministerio) + ' · Time ' + escT(s.time) + ' · ' + escT(s.turno) + (s.funcao ? ' · ' + escT(s.funcao) : '') : s.tipo === 'lider' ? 'Líder de ' + escT(s.ministerio) + ' · ' + escT(s.turno) : escT(s.ministerio) + (s.base ? ' · ' + escT(s.base) : '') + (s.situacao ? ' · ' + escT(s.situacao) : '');
           return '<div class="opc" style="cursor:default;flex-wrap:wrap"><span style="flex:1">' + t + '</span><span style="display:flex;gap:10px"><label style="display:flex;gap:4px;align-items:center"><input type="radio" name="s' + i + '" value="1" checked>Certo</label><label style="display:flex;gap:4px;align-items:center"><input type="radio" name="s' + i + '" value="0">Não</label></span></div>'; }).join('');
         return (it ? '<p>É isso que o Portal tem sobre onde você serve. Confira:</p>' + it : '<p>Não encontramos você em nenhum ministério ou time no Portal.</p>') +
           selecao('Quer servir em outro ministério?', 'novoMin', p.ministerios || [], '', 'Não, por enquanto') +
@@ -628,7 +629,7 @@
     if (v.tipo === 'vinculo') return 'Declarou: ' + (d.valor || '') + (d.desde ? ' · desde ' + d.desde : '') + (d.obs ? ' · ' + d.obs : '');
     if (v.tipo === 'nome') return 'De "' + (d.de || '') + '" para "' + (d.para || '') + '"';
     if (v.tipo === 'servico') {
-      var t = []; (d.naoConfere || []).forEach(function (s) { t.push('Não confere: ' + (s.tipo === 'time' ? s.ministerio + ' · Time ' + s.time + ' · ' + s.turno : s.tipo === 'lider' ? 'Líder de ' + s.ministerio + ' · ' + s.turno : s.ministerio)); });
+      var t = []; (d.naoConfere || []).forEach(function (s) { t.push('Não confere: ' + (s.tipo === 'responsavelArea' ? 'Responsável pela base ' + s.area : s.tipo === 'liderMin' ? 'Líder de ' + s.ministerio : s.tipo === 'time' ? s.ministerio + ' · Time ' + s.time + ' · ' + s.turno : s.tipo === 'lider' ? 'Líder de ' + s.ministerio + ' · ' + s.turno : s.ministerio)); });
       if (d.novoMinisterio) t.push('Quer servir em: ' + d.novoMinisterio); if (d.obs) t.push('Obs.: ' + d.obs); return t.join(' · ');
     }
     return JSON.stringify(d);
@@ -713,7 +714,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.9';
+  var PV_VERSAO = '1.10';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
