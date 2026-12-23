@@ -49,6 +49,22 @@
     if (!document.querySelector('.side .logo .full')) document.addEventListener('DOMContentLoaded', function () { var l = d.querySelector('.lado .logo'); if (l) l.innerHTML = logo(); }, { once: true });
     return d;
   }
+  function poeSair() {
+    function po() {
+      var me = document.getElementById('meBox');
+      if (!me || document.getElementById('pvSair')) return;
+      var st = document.createElement('style');
+      st.textContent = '.meb.pvsair{min-height:40px;justify-content:center;gap:8px;background:transparent;color:#d4d4d8;font-size:14px;margin-top:6px}.meb.pvsair:hover{background:#1b1b1f;color:#fff}.meb.pvsair svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
+      document.head.appendChild(st);
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'pvSair'; b.className = 'meb pvsair';
+      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>Sair da conta';
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (confirmaSair()) user.sair(); });
+      me.insertAdjacentElement('afterend', b);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', po); else po();
+  }
+  function confirmaSair() { return true; }
   function esconde() { var d = document.getElementById('pvLogin'); if (d) d.remove(); }
   var G = '<span class="gi"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.5 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span>';
   function pedeLogin(msg) {
@@ -80,7 +96,7 @@
           usuario = s.user;
           sb.from('usuarios').select('papel').eq('igreja_id', CFG.igreja).eq('user_id', s.user.id).maybeSingle().then(function (q) {
             if (q.error || !q.data) { semAcesso(s.user.email); return; }
-            papel = q.data.papel; esconde(); resolve(s);
+            papel = q.data.papel; esconde(); poeSair(); resolve(s);
           });
         });
       }
