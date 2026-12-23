@@ -24,6 +24,9 @@
     '#pvLogin .lado .tit{font-size:15px;color:#b4b4bb;margin:14px 0 0}',
     '#pvLogin .lado ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:15px;color:#d4d4d8}#pvLogin .lado li{display:flex;gap:10px;align-items:center}#pvLogin .lado li:before{content:"";width:8px;height:8px;border-radius:50%;background:#ffdd32;flex:none}',
     '#pvLogin .lado .rod2{font-size:12px;color:#8f8f98}',
+    '#pvLogin .lado .tit{font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#fff}#pvLogin .vers{margin:0;border-left:3px solid #ffdd32;padding:4px 0 4px 18px}#pvLogin .vers p{font-size:clamp(20px,2vw,28px);line-height:1.35;font-weight:500;color:#fff;margin:0}#pvLogin .vers cite{display:block;margin-top:12px;font-style:normal;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#ffdd32}',
+    '#pvLogin .card p.fam{color:#3f3f46;font-size:16px;margin:0 0 10px}#pvLogin .card p.fam2{color:#0b0b0c;font-size:16px;margin:0 0 24px}',
+    '@media (prefers-color-scheme:dark){#pvLogin .card p.fam{color:#d4d4d8}#pvLogin .card p.fam2{color:#f4f4f5}}',
     '#pvLogin .main{display:grid;place-items:center;padding:32px 20px;overflow:auto}',
     '#pvLogin .card{width:min(440px,100%);background:#fff;border:1px solid #e1e1e4;border-radius:18px;padding:32px 28px;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
     '#pvLogin h1{font-size:28px;line-height:1.15;margin:0 0 8px;font-weight:600}#pvLogin .card p{color:#5e5e66;margin:0 0 22px;line-height:1.5;font-size:15px}',
@@ -31,7 +34,7 @@
     '#pvLogin .gbtn:disabled{opacity:.6}#pvLogin .sec{display:block;width:100%;min-height:48px;margin-top:10px;border:1px solid #e1e1e4;border-radius:12px;background:transparent;color:#0b0b0c;font:inherit;font-weight:600;cursor:pointer}',
     '#pvLogin .er{color:#b3261e;margin-top:14px;font-size:14px;min-height:20px}#pvLogin .rod{font-size:13px;color:#5e5e66;margin:18px 0 0;line-height:1.45}',
     '#pvLogin .chip{display:inline-block;background:#ffdd32;color:#0b0b0c;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;margin-bottom:14px}',
-    '@media (max-width:820px){#pvLogin{grid-template-columns:1fr;grid-template-rows:auto 1fr}#pvLogin .lado{padding:18px 20px;flex-direction:row;align-items:center}#pvLogin .lado .logo{width:120px}#pvLogin .lado ul,#pvLogin .lado .rod2{display:none}#pvLogin .lado .tit{margin:0 0 0 auto;font-size:13px}#pvLogin .main{place-items:start center;padding-top:28px}#pvLogin .card{padding:26px 20px}#pvLogin h1{font-size:24px}}',
+    '@media (max-width:820px){#pvLogin{grid-template-columns:1fr;grid-template-rows:auto 1fr}#pvLogin .lado{padding:18px 20px;flex-direction:row;align-items:center}#pvLogin .lado .logo{width:120px}#pvLogin .lado ul,#pvLogin .lado .vers,#pvLogin .lado .rod2{display:none}#pvLogin .lado .tit{margin:0 0 0 auto;font-size:13px}#pvLogin .main{place-items:start center;padding-top:28px}#pvLogin .card{padding:26px 20px}#pvLogin h1{font-size:24px}}',
     '@media (min-width:1600px){#pvLogin .card{width:480px;padding:40px 36px}#pvLogin h1{font-size:32px}}',
     '#asBtn[hidden],#asDlg[hidden]{display:none!important}'
   ].join('');
@@ -42,8 +45,8 @@
   function tela(html) {
     var d = document.getElementById('pvLogin');
     if (!d) { d = document.createElement('div'); d.id = 'pvLogin'; (document.body || document.documentElement).appendChild(d); }
-    d.innerHTML = '<aside class="lado"><div><div class="logo">' + logo() + '</div><p class="tit">Portal da liderança</p></div>' +
-      '<ul><li>Conexão, Boas Vindas e Integra</li><li>Hubs, ministérios e voluntários</li><li>Escala, agenda e aniversários</li><li>Cada pessoa com um único cadastro</li></ul>' +
+    d.innerHTML = '<aside class="lado"><div><div class="logo">' + logo() + '</div><p class="tit">Verdade Igreja</p></div>' +
+      '<blockquote class="vers"><p>“E vocês conhecerão a verdade, e a verdade os libertará.”</p><cite>João 8.32 · NVT</cite></blockquote>' +
       '<p class="rod2">' + CFG.nome + '</p></aside><main class="main"><div class="card">' + html + '</div></main>';
     d.hidden = false;
     if (!document.querySelector('.side .logo .full')) document.addEventListener('DOMContentLoaded', function () { var l = d.querySelector('.lado .logo'); if (l) l.innerHTML = logo(); }, { once: true });
@@ -68,7 +71,7 @@
   function esconde() { var d = document.getElementById('pvLogin'); if (d) d.remove(); }
   var G = '<span class="gi"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.5 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span>';
   function pedeLogin(msg) {
-    var d = tela('<span class="chip">' + saud() + '!</span><h1>Entrar no Portal</h1><p>Use a sua conta Google. Só entra quem está na lista de acesso da igreja.</p><button class="gbtn" id="pvG">' + G + 'Entrar com Google</button><div class="er">' + (msg || '') + '</div><p class="rod">Ainda não tem acesso? Peça ao administrador do Portal para liberar o seu e-mail.</p>');
+    var d = tela('<span class="chip">' + saud() + '!</span><h1>Entrar no Portal</h1><p class="fam">Não somos apenas um local para você frequentar, mas uma família para pertencer.</p><p class="fam2">Venha fazer parte da família <b>Verdade Igreja</b>.</p><button class="gbtn" id="pvG">' + G + 'Entrar com Google</button><div class="er">' + (msg || '') + '</div><p class="rod">Ainda não tem acesso? Peça ao administrador do Portal para liberar o seu e-mail.</p>');
     d.querySelector('#pvG').onclick = function () {
       this.disabled = true;
       sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } })
@@ -389,7 +392,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.1';
+  var PV_VERSAO = '1.2';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
