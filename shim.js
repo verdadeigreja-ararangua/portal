@@ -196,7 +196,7 @@
   var PASSOS_WZ = [
     { id: 'inicio', titulo: 'Atualize o seu cadastro', html: function (p) {
         return '<p>Olá, <b>' + escT(String(p.pessoa.nome || '').split(' ')[0]) + '</b>! Para fazer parte do Portal, precisamos que você confira e complete o seu cadastro. Leva uns 5 minutos.</p>' +
-          '<ul class="passos" style="grid-template-columns:1fr"><li><span class="no"></span>Dados pessoais</li><li><span class="no"></span>Documentos (opcional)</li><li><span class="no"></span>Endereço</li><li><span class="no"></span>Na igreja</li><li><span class="no"></span>Família</li><li><span class="no"></span>Onde serve</li></ul>'; },
+          '<ul class="passos" style="grid-template-columns:1fr"><li><span class="no"></span>Dados pessoais</li><li><span class="no"></span>Documentos (opcional)</li><li><span class="no"></span>Endereço</li><li><span class="no"></span>Na igreja</li><li><span class="no"></span>Família na igreja</li><li><span class="no"></span>Onde serve</li></ul>'; },
       salvar: function () { return Promise.resolve(); } },
     { id: 'pessoais', titulo: 'Dados pessoais', html: function (p) { var x = p.pessoa;
         return campo('Nome completo', 'nome', x.nome, 'required autocomplete="name"') + campo('Celular (com DDD)', 'celular', x.celular, 'type="tel" required') + campo('E-mail', 'email', x.email, 'type="email" required') +
@@ -242,14 +242,14 @@
           aviso('A sua resposta vai para validação da administração. Depois de validada, ela não pode mais ser alterada por aqui.') + (pend ? '<p class="rod" style="margin:0">Você já enviou: <b>' + escT(pend.dados.valor) + '</b> (aguardando validação).</p>' : ''); },
       salvar: function (f) { if (WZ.p.pessoa.vinculoValidadoEm) return Promise.resolve(); if (!f.get('valor')) return Promise.reject('Escolha uma opção.');
         return salvaWZ('vinculo', { valor: f.get('valor'), desde: f.get('desde'), obs: f.get('obs') }); } },
-    { id: 'familia', titulo: 'Família', html: function (p) {
+    { id: 'familia', titulo: 'Família na igreja', html: function (p) {
         var ped = (p.pedidos || []).map(function (x) { return '<div class="opc" style="cursor:default;flex-wrap:wrap"><span style="flex:1"><b>' + escT(x.deNome) + '</b> disse que você é ' + escT(x.grau || 'familiar') + ' dela(e).</span><span style="display:flex;gap:6px"><button type="button" class="sec" style="width:auto;min-height:36px;margin:0;padding:0 12px" data-fam="nao" data-id="' + escT(x.id) + '">Não</button><button type="button" class="gbtn" style="width:auto;min-height:36px;padding:0 14px;font-size:14px" data-fam="sim" data-id="' + escT(x.id) + '">Confirmar</button></span></div>'; }).join('');
-        var lista = (p.familia || []).filter(function (x) { return WZ.remover.indexOf(x.id) < 0; }).map(function (x) { return '<div class="opc" style="cursor:default"><span style="flex:1"><b>' + escT(x.paraNome) + '</b><br><span class="rod" style="margin:0">' + escT(x.grau) + ' · ' + (x.moraJunto ? 'mora junto' : 'não mora junto') + ' · ' + escT({ confirmado: 'confirmado', aguardando: 'aguardando confirmação', sem_cadastro: 'sem cadastro', recusado: 'não confirmado' }[x.status] || '') + '</span></span><button type="button" class="lnk2" style="margin:0" data-famrem="' + escT(x.id) + '">Tirar</button></div>'; }).join('') +
-          WZ.novos.map(function (x, i) { return '<div class="opc" style="cursor:default"><span style="flex:1"><b>' + escT(x.nome) + '</b><br><span class="rod" style="margin:0">' + escT(x.grau) + ' · ' + (x.moraJunto ? 'mora junto' : 'não mora junto') + ' · novo</span></span><button type="button" class="lnk2" style="margin:0" data-famnovo="' + i + '">Tirar</button></div>'; }).join('');
-        return (ped ? '<p><b>Confirme os seus familiares:</b></p>' + ped : '') + '<p><b>Sua família</b></p>' + (lista || '<p class="rod" style="margin:0 0 12px">Nenhum familiar ainda.</p>') +
+        var lista = (p.familia || []).filter(function (x) { return WZ.remover.indexOf(x.id) < 0; }).map(function (x) { return '<div class="opc" style="cursor:default"><span style="flex:1"><b>' + escT(x.paraNome) + '</b><br><span class="rod" style="margin:0">' + escT(x.grau) + ' · ' + (x.moraJunto ? 'mora junto' : 'não mora junto') + ' · ' + escT({ confirmado: 'confirmado', aguardando: 'aguardando confirmação', aguardando_cadastro: 'aguardando o cadastro dela(e) no Portal', sem_cadastro: 'aguardando o cadastro dela(e) no Portal', recusado: 'não confirmado' }[x.status] || '') + '</span></span><button type="button" class="lnk2" style="margin:0" data-famrem="' + escT(x.id) + '">Tirar</button></div>'; }).join('') +
+          WZ.novos.map(function (x, i) { return '<div class="opc" style="cursor:default"><span style="flex:1"><b>' + escT(x.nome) + '</b><br><span class="rod" style="margin:0">' + escT(x.grau) + ' · ' + (x.moraJunto ? 'mora junto' : 'não mora junto') + ' · ' + (x.para ? 'novo' : 'aguardando o cadastro dela(e) no Portal') + '</span></span><button type="button" class="lnk2" style="margin:0" data-famnovo="' + i + '">Tirar</button></div>'; }).join('');
+        return '<p>Cadastre só os familiares que <b>frequentam a Verdade Igreja</b>.</p>' + (ped ? '<p><b>Confirme os seus familiares:</b></p>' + ped : '') + '<p><b>Sua família na igreja</b></p>' + (lista || '<p class="rod" style="margin:0 0 12px">Nenhum familiar ainda.</p>') +
           '<div style="border:1px dashed #c4c4cc;border-radius:12px;padding:12px;margin:8px 0 12px" id="wzFamAdd"><p style="margin:0 0 8px"><b>Adicionar familiar</b></p>' +
           campo('Celular do familiar', 'fcel', '', 'type="tel" id="wzFcel" placeholder="(48) 99999-9999"') + '<button type="button" class="sec" id="wzFbusca" style="margin:0 0 10px">Procurar</button><div id="wzFres"></div></div>' +
-          '<label class="opc"><input type="checkbox" name="semfam"' + ((p.familia || []).length || WZ.novos.length ? '' : '') + '>Não quero cadastrar familiares agora</label>'; },
+          '<label class="opc"><input type="checkbox" name="semfam">Não tenho familiares que frequentam a igreja</label>'; },
       depois: function (d) {
         d.querySelectorAll('[data-fam]').forEach(function (b) { b.onclick = function () {
           var ok = b.dataset.fam === 'sim', id = b.dataset.id;
@@ -266,7 +266,7 @@
             '<button type="button" class="gbtn" id="wzFadd" style="margin-top:6px">Adicionar à família</button>';
           res.querySelector('#wzFadd').onclick = function () {
             var grau = res.querySelector('#wzFgrau').value, mora = res.querySelector('input[name=fmora]:checked'), nome = pessoa ? pessoa.nome : String((res.querySelector('#wzFnome') || {}).value || '').trim();
-            if (!nome) { erroEm(d, 'Digite o nome do familiar.'); return; }
+            if (!nome || nome.indexOf(' ') < 0) { erroEm(d, 'Digite o nome completo do familiar (nome e sobrenome).'); return; }
             if (!grau) { erroEm(d, 'Escolha o grau de parentesco.'); return; }
             if (!mora) { erroEm(d, 'Responda se mora junto.'); return; }
             WZ.novos.push({ para: pessoa ? pessoa.pessoa_id : '', nome: nome, tel: d.querySelector('#wzFcel').value, grau: grau, moraJunto: mora.value === '1' }); passoWZ();
@@ -276,7 +276,7 @@
           var cel = d.querySelector('#wzFcel').value; erroEm(d, '');
           if (cel.replace(/\D/g, '').length < 10) { erroEm(d, 'Digite o celular do familiar com DDD.'); return; }
           var mostra = function (lista) {
-            if (!lista.length) { formFam(null); res.insertAdjacentHTML('afterbegin', '<p class="rod" style="margin:0 0 8px">Não encontramos ninguém com esse celular. Você pode adicionar só o nome.</p>'); return; }
+            if (!lista.length) { formFam(null); res.insertAdjacentHTML('afterbegin', '<p class="rod" style="margin:0 0 8px">Essa pessoa ainda não está no Portal. Digite o nome completo: quando ela se cadastrar, já aparece ligada a você.</p>'); return; }
             res.innerHTML = '<p style="margin:0 0 8px">É esta pessoa?</p>' + lista.map(function (x, i) { return '<button type="button" class="sec" style="margin:0 0 6px;text-align:left;padding:0 12px" data-fpick="' + i + '">' + escT(x.nome) + '</button>'; }).join('') + '<button type="button" class="lnk2" style="margin:4px 0 0" id="wzFnenhum">Não é nenhuma destas</button>';
             res.querySelectorAll('[data-fpick]').forEach(function (b) { b.onclick = function () { formFam(lista[+b.dataset.fpick]); }; });
             res.querySelector('#wzFnenhum').onclick = function () { formFam(null); };
@@ -287,7 +287,7 @@
       },
       salvar: function (f) {
         var tem = (WZ.p.familia || []).length - WZ.remover.length + WZ.novos.length;
-        if (!tem && !f.get('semfam')) return Promise.reject('Adicione um familiar ou marque que não quer cadastrar agora.');
+        if (!tem && !f.get('semfam')) return Promise.reject('Adicione um familiar ou marque que não tem familiares na igreja.');
         if (!WZ.novos.length && !WZ.remover.length) return Promise.resolve();
         return salvaWZ('familia', { novos: WZ.novos, remover: WZ.remover }).then(function () { WZ.novos = []; WZ.remover = []; }); } },
     { id: 'servico', titulo: 'Onde você serve', html: function (p) {
@@ -686,7 +686,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.7';
+  var PV_VERSAO = '1.8';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
@@ -698,7 +698,10 @@
   }
   /* Card "Novidades e versão" em Configurações */
   function eMaiorLocal() { return !!(usuario && String(usuario.email || '').toLowerCase() === 'eveline.faveri@verdadeigreja.com'); }
-  function previaAuto() { try { if (eMaiorLocal() && localStorage.getItem('pv-previa-pa') !== PV_VERSAO) { localStorage.setItem('pv-previa-pa', PV_VERSAO); setTimeout(function () { abrePrimeiroAcesso(true); }, 1200); } } catch (e) {} }
+  function previaAuto() {
+    if (papel === 'pessoa' || previaAuto.feito) return; previaAuto.feito = true;
+    sb.rpc('meu_perfil').then(function (r) { if (!r.error && r.data && r.data.pessoa && !r.data.pessoa.cadastroCompletoEm) { WZ = { demo: false, p: r.data, i: 0, novos: [], remover: [] }; setTimeout(passoWZ, 600); } });
+  }
   window.pvNovidades = function () {
     if (!novs) pegaNovidades().then(function () { var d = document.getElementById('pvNov'); if (d) d.outerHTML = window.pvNovidades(); });
     var ult = novs && novs.versoes && novs.versoes[0] && novs.versoes[0].versao;

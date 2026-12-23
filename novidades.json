@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.8",
+      "data": "2026-12-23",
+      "itens": [
+        "Primeiro acesso completo valendo para todos, inclusive a equipe",
+        "Família na igreja: só quem frequenta; quem ainda não está no Portal fica aguardando e é ligado quando se cadastrar"
+      ]
+    },
+    {
       "versao": "1.7",
       "data": "2026-12-23",
       "itens": [
