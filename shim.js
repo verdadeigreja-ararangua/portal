@@ -86,7 +86,7 @@
   if (/[?&]previa=login/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { pedeLogin(); }); }
   if (/[?&]previa=semacesso/.test(location.search)) { window.addEventListener('DOMContentLoaded', function () { semAcesso('exemplo@gmail.com'); }); }
   /* ---------- sessão e papel ---------- */
-  var sessaoP = null, papel = null, usuario = null;
+  var sessaoP = null, papel = null, usuario = null, meuId = null;
   function pronto() {
     if (sessaoP) return sessaoP;
     if (/[?&]previa=/.test(location.search)) return (sessaoP = new Promise(function () {}));
@@ -98,13 +98,13 @@
           usuario = s.user;
           var guardado = null; try { guardado = JSON.parse(localStorage.getItem('pv-papel') || 'null'); } catch (e) {}
           var jaFoi = false;
-          if (guardado && guardado.u === s.user.id && guardado.p) { papel = guardado.p; esconde(); poeSair(); jaFoi = true; resolve(s); }
-          sb.from('usuarios').select('papel').eq('igreja_id', CFG.igreja).eq('user_id', s.user.id).maybeSingle().then(function (q) {
+          if (guardado && guardado.u === s.user.id && guardado.p && 'e' in guardado) { papel = guardado.p; meuId = guardado.e || null; esconde(); poeSair(); jaFoi = true; resolve(s); }
+          sb.from('usuarios').select('papel,equipe_id').eq('igreja_id', CFG.igreja).eq('user_id', s.user.id).maybeSingle().then(function (q) {
             if (q.error && jaFoi) return;
             if (q.error || !q.data) { try { localStorage.removeItem('pv-papel'); } catch (e) {} if (jaFoi) { window.pvLimpaAparelho().then(function () { location.reload(); }); return; } semAcesso(s.user.email); return; }
-            try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: q.data.papel })); } catch (e) {}
-            if (jaFoi) { if (q.data.papel !== papel) location.reload(); return; }
-            papel = q.data.papel; esconde(); poeSair(); resolve(s);
+            try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: q.data.papel, e: q.data.equipe_id || null })); } catch (e) {}
+            if (jaFoi) { if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
+            papel = q.data.papel; meuId = q.data.equipe_id || null; esconde(); poeSair(); resolve(s);
           });
         });
       }
@@ -274,7 +274,7 @@
 
   /* ---------- quem está logado ---------- */
   var user = {
-    id: async function () { return usuario && usuario.id; },
+    id: async function () { return meuId || (usuario && usuario.id); },
     canEdit: async function () { return papel === 'admin'; },
     name: async function () { var m = (usuario && usuario.user_metadata) || {}; return m.full_name || m.name || ''; },
     email: async function () { return usuario && usuario.email; },
@@ -351,11 +351,18 @@
   function escH(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   async function carregaConv() {
     if (convCarregando) return; convCarregando = true;
-    var r = await sb.from('convites').select('email,papel,nome,criado_em').eq('igreja_id', CFG.igreja).order('email');
+    var r = await sb.from('convites').select('email,papel,nome,criado_em,equipe_id').eq('igreja_id', CFG.igreja).order('email');
     conv = r.error ? [] : r.data; convCarregando = false;
     var el = document.getElementById('pvConv'); if (el) el.outerHTML = window.pvConvites();
   }
   var PAP = { admin: 'Administrador', editor: 'Editor', leitor: 'Só leitura' };
+  function nomeEquipe(id) { var v = mapa('equipe').get(id); return (v && v.nome) || 'cadastro removido'; }
+  function opcEquipe() {
+    var usados = new Set((conv || []).map(function (c) { return c.equipe_id; }).filter(Boolean));
+    var L = []; mapa('equipe').forEach(function (v, id) { if (!usados.has(id)) L.push([id, (v && v.nome) || id]); });
+    L.sort(function (a, b) { return a[1].localeCompare(b[1], 'pt'); });
+    return '<option value="">Cadastro da equipe: pessoa nova</option>' + L.map(function (x) { return '<option value="' + escH(x[0]) + '">' + escH(x[1]) + '</option>'; }).join('');
+  }
   window.pvConvites = function () {
     var eu = usuario ? escH(usuario.email) : '';
     var topo = '<p class="small muted" style="margin:14px 0 0">Você entrou como <b>' + eu + '</b> · <button type="button" class="lnk" data-pvx="sair">Sair</button></p>';
@@ -363,15 +370,21 @@
     if (conv === null) { setTimeout(carregaConv, 0); return '<div id="pvConv">' + topo + '<p class="small muted">Carregando a lista de acesso…</p></div>'; }
     return '<div id="pvConv">' + topo + '<section class="card" style="margin-top:12px"><header><h3>Lista de acesso (entrar com Google)</h3><span class="count">' + conv.length + '</span></header><div class="body">' +
       '<p class="small muted" style="margin:8px 0 10px">Só entra no Portal quem estiver nesta lista. A pessoa usa a conta Google desse e-mail.</p>' +
-      '<form id="pvConvF" class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" name="email" type="email" required placeholder="e-mail da pessoa" style="flex:2 1 220px"><input class="inp" name="nome" placeholder="nome completo" style="flex:2 1 200px"><select class="inp" name="papel" style="flex:1 1 140px"><option value="editor">Editor</option><option value="leitor">Só leitura</option><option value="admin">Administrador</option></select><button class="btn pri">Liberar acesso</button></form>' +
-      conv.map(function (c) { return '<div class="pr"><span class="nm">' + escH(c.nome || c.email) + '<small>' + escH(c.email) + ' · ' + (PAP[c.papel] || c.papel) + '</small></span>' + (usuario && c.email === String(usuario.email).toLowerCase() ? '<span class="tiny muted">você</span>' : '<button type="button" class="btn sm" data-pvx="tirar" data-email="' + escH(c.email) + '">Tirar acesso</button>') + '</div>'; }).join('') +
+      '<form id="pvConvF" class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" name="email" type="email" required placeholder="e-mail da pessoa" style="flex:2 1 220px"><input class="inp" name="nome" placeholder="nome completo" style="flex:2 1 200px"><select class="inp" name="papel" style="flex:1 1 140px"><option value="editor">Editor</option><option value="leitor">Só leitura</option><option value="admin">Administrador</option></select><select class="inp" name="equipe" style="flex:2 1 220px" aria-label="Cadastro da equipe">' + opcEquipe() + '</select><button class="btn pri">Liberar acesso</button></form>' +
+      '<p class="tiny muted" style="margin:6px 0 10px">Se a pessoa já tem cadastro na equipe, escolha o nome dela para não criar outro. Para ligar alguém que já está na lista, preencha o mesmo e-mail de novo e escolha o cadastro.</p>' +
+      conv.map(function (c) { return '<div class="pr"><span class="nm">' + escH(c.nome || c.email) + '<small>' + escH(c.email) + ' · ' + (PAP[c.papel] || c.papel) + (c.equipe_id ? ' · ligado a ' + escH(nomeEquipe(c.equipe_id)) : ' · <span style="color:#b45309">sem cadastro ligado</span>') + '</small></span>' + (usuario && c.email === String(usuario.email).toLowerCase() ? '<span class="tiny muted">você</span>' : '<button type="button" class="btn sm" data-pvx="tirar" data-email="' + escH(c.email) + '">Tirar acesso</button>') + '</div>'; }).join('') +
       '</div></section></div>';
   };
   document.addEventListener('submit', async function (ev) {
     if (!ev.target || ev.target.id !== 'pvConvF') return; ev.preventDefault(); ev.stopImmediatePropagation();
     var fd = new FormData(ev.target), email = String(fd.get('email') || '').trim().toLowerCase();
     if (!email) return;
-    var r = await sb.from('convites').upsert({ igreja_id: CFG.igreja, email: email, papel: String(fd.get('papel') || 'editor'), nome: String(fd.get('nome') || '').trim() || null });
+    var eqId = String(fd.get('equipe') || '') || null, nm = String(fd.get('nome') || '').trim() || (eqId ? nomeEquipe(eqId) : '') || null;
+    var reg = { igreja_id: CFG.igreja, email: email, papel: String(fd.get('papel') || 'editor'), nome: nm };
+    var ant = (conv || []).filter(function (c) { return c.email === email; })[0];
+    if (eqId || !ant) reg.equipe_id = eqId; else reg.equipe_id = ant.equipe_id || null;
+    var r = await sb.from('convites').upsert(reg);
+    if (!r.error && eqId) { var v = mapa('equipe').get(eqId); if (v && !v.email) try { await sb.rpc('doc_atualizar', { p_igreja: CFG.igreja, p_colecao: 'equipe', p_id: eqId, p_patch: { email: email } }); } catch (e) {} }
     if (r.error) { alertaPv('Não consegui liberar: ' + r.error.message); return; }
     alertaPv('Acesso liberado para ' + email); carregaConv();
   }, true);
@@ -391,7 +404,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.4';
+  var PV_VERSAO = '1.5';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

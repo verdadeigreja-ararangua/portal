@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.5",
+      "data": "2026-12-23",
+      "itens": [
+        "Usuários não duplicam mais: cada conta Google fica ligada ao cadastro da pessoa na equipe",
+        "Na Lista de acesso, escolha o cadastro da equipe de cada e-mail"
+      ]
+    },
+    {
       "versao": "1.4",
       "data": "2026-12-23",
       "itens": [
