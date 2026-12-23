@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.4",
+      "data": "2026-12-23",
+      "itens": [
+        "Tela de entrada legível no celular com modo escuro",
+        "Ícone do app com a logo da igreja"
+      ]
+    },
+    {
       "versao": "1.3",
       "data": "2026-12-23",
       "itens": [

@@ -18,7 +18,7 @@
   var css = document.createElement('style');
   css.textContent = [
     '#pvLogin{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(260px,32%) 1fr;font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f2f2f3;color:#0b0b0c}',
-    '@media (prefers-color-scheme:dark){#pvLogin{background:#0d0d0f;color:#f4f4f5}#pvLogin .card{background:#17171a;border-color:#2f2f35}#pvLogin .card p,#pvLogin .rod{color:#a1a1aa}#pvLogin .gbtn{background:#f4f4f5;color:#0b0b0c}#pvLogin .sec{color:#f4f4f5;border-color:#2f2f35}}',
+    '@media (prefers-color-scheme:dark){#pvLogin{background:#0d0d0f}}',
     '#pvLogin .lado{background:#0b0b0c;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:40px 36px}',
     '#pvLogin .lado .logo{width:190px;color:#fff}#pvLogin .lado .logo svg{display:block;width:100%;height:auto}',
     '#pvLogin .lado .tit{font-size:15px;color:#b4b4bb;margin:14px 0 0}',
@@ -26,7 +26,6 @@
     '#pvLogin .lado .rod2{font-size:12px;color:#8f8f98}',
     '#pvLogin .lado .tit{font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#fff}#pvLogin .vers{margin:0;border-left:3px solid #ffdd32;padding:4px 0 4px 18px}#pvLogin .vers p{font-size:clamp(20px,2vw,28px);line-height:1.35;font-weight:500;color:#fff;margin:0}#pvLogin .vers cite{display:block;margin-top:12px;font-style:normal;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#ffdd32}',
     '#pvLogin .card p.fam{color:#3f3f46;font-size:16px;margin:0 0 10px}#pvLogin .card p.fam2{color:#0b0b0c;font-size:16px;margin:0 0 24px}',
-    '@media (prefers-color-scheme:dark){#pvLogin .card p.fam{color:#d4d4d8}#pvLogin .card p.fam2{color:#f4f4f5}}',
     '#pvLogin .main{display:grid;place-items:center;padding:32px 20px;overflow:auto}',
     '#pvLogin .card{width:min(440px,100%);background:#fff;border:1px solid #e1e1e4;border-radius:18px;padding:32px 28px;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
     '#pvLogin h1{font-size:28px;line-height:1.15;margin:0 0 8px;font-weight:600}#pvLogin .card p{color:#5e5e66;margin:0 0 22px;line-height:1.5;font-size:15px}',
@@ -45,7 +44,7 @@
   function tela(html) {
     var d = document.getElementById('pvLogin');
     if (!d) { d = document.createElement('div'); d.id = 'pvLogin'; (document.body || document.documentElement).appendChild(d); }
-    d.innerHTML = '<aside class="lado"><div><div class="logo">' + logo() + '</div><p class="tit">Verdade Igreja</p></div>' +
+    d.innerHTML = '<aside class="lado"><div><div class="logo">' + logo() + '</div></div>' +
       '<blockquote class="vers"><p>“E vocês conhecerão a verdade, e a verdade os libertará.”</p><cite>João 8.32 · NVT</cite></blockquote>' +
       '<p class="rod2">' + CFG.nome + '</p></aside><main class="main"><div class="card">' + html + '</div></main>';
     d.hidden = false;
@@ -392,7 +391,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.3';
+  var PV_VERSAO = '1.4';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
