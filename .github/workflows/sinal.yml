@@ -1,0 +1,22 @@
+{
+  "name": "Sinal de vida do banco",
+  "on": {
+    "schedule": [
+      {
+        "cron": "17 9 * * *"
+      }
+    ],
+    "workflow_dispatch": {}
+  },
+  "jobs": {
+    "sinal": {
+      "runs-on": "ubuntu-latest",
+      "steps": [
+        {
+          "name": "Consulta o banco (evita a pausa do Supabase gratis)",
+          "run": "curl -sS -f -X POST https://ehpfbeexjupomuckbwna.supabase.co/rest/v1/rpc/sinal -H \"apikey: sb_publishable_NYNFt-6m3oPeIx-j8ibdmg_IKB9T5yF\" -H \"Content-Type: application/json\" -d '{\"p_origem\":\"github-actions\"}'"
+        }
+      ]
+    }
+  }
+}
