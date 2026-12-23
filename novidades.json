@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.13",
+      "data": "2026-12-23",
+      "itens": [
+        "Arrolamento e vínculo só mudam pelo administrador maior",
+        "Mudanças automáticas: visitante que se envolve (Hub, Fundamento, ministério, evento) vira frequentador; presença no batismo vira membro na hora"
+      ]
+    },
+    {
       "versao": "1.12",
       "data": "2026-12-23",
       "itens": [

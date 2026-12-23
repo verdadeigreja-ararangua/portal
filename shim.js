@@ -386,8 +386,8 @@
             if (q.error || !q.data) { try { localStorage.removeItem('pv-papel'); } catch (e) {} if (jaFoi) { window.pvLimpaAparelho().then(function () { location.reload(); }); return; } if (s.user.is_anonymous) { ACESSO.emailGoogle = ''; telaCelular(); } else semAcesso(s.user.email); return; }
             if (q.data.papel === 'pessoa') { try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: 'pessoa', e: null })); } catch (e) {} if (!jaFoi) telaPessoa(); return; }
             try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: q.data.papel, e: q.data.equipe_id || null })); } catch (e) {}
-            if (jaFoi) { souMaior = !!q.data.maior; if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
-            papel = q.data.papel; meuId = q.data.equipe_id || null; souMaior = !!q.data.maior; esconde(); poeSair(); resolve(s); previaAuto();
+            if (jaFoi) { souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
+            papel = q.data.papel; meuId = q.data.equipe_id || null; souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; esconde(); poeSair(); resolve(s); previaAuto();
           });
         });
       }
@@ -731,7 +731,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.12';
+  var PV_VERSAO = '1.13';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
