@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.3",
+      "data": "2026-12-23",
+      "itens": [
+        "O aviso de nova atualização também aparece na tela de entrada"
+      ]
+    },
+    {
       "versao": "1.2",
       "data": "2026-12-23",
       "itens": [

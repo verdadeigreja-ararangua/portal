@@ -392,7 +392,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.2';
+  var PV_VERSAO = '1.3';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
@@ -423,7 +423,7 @@
     pegaNovidades().then(function (j) {
       var ult = j && j.versoes && j.versoes[0];
       var d = document.createElement('div'); d.id = 'pvAtu';
-      d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:#0b0b0c;color:#fff;border-radius:16px;padding:14px 16px;z-index:9997;box-shadow:0 10px 30px rgba(0,0,0,.35);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif';
+      d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:#0b0b0c;color:#fff;border-radius:16px;padding:14px 16px;z-index:10001;box-shadow:0 10px 30px rgba(0,0,0,.35);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif';
       d.innerHTML = '<div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#ffd60a;color:#0b0b0c;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap">Novo</span><div style="flex:1"><b>Nova atualização do Portal' + (ult ? ' · versão ' + escH(ult.versao) : '') + '</b>' +
         (ult && ult.itens ? '<ul style="margin:6px 0 0;padding-left:18px;color:#d4d4d8">' + ult.itens.slice(0, 4).map(function (t) { return '<li>' + escH(t) + '</li>'; }).join('') + '</ul>' : '') +
         '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" data-pvx="depois" style="background:transparent;color:#d4d4d8;border:1px solid #3f3f46;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer">Depois</button><button type="button" data-pvx="atualizar" style="background:#ffd60a;color:#0b0b0c;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer">Atualizar agora</button></div></div></div>';
