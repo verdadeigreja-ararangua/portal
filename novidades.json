@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.7",
+      "data": "2026-12-23",
+      "itens": [
+        "Prévia das telas do novo primeiro acesso (dados pessoais, documentos, endereço com CEP, na igreja, família e onde serve)"
+      ]
+    },
+    {
       "versao": "1.6",
       "data": "2026-12-23",
       "itens": [
