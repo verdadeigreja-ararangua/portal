@@ -10,9 +10,9 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=4"></script>
+<script src="shim.js?v=5"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: acolhedor e prático — ferramenta de cuidado usada toda semana pelos voluntários
@@ -1204,7 +1204,7 @@ function atividade(){
   return L.filter(x=>!S.fAtiv||x.por===S.fAtiv).sort((x,y)=>String(y.d).localeCompare(String(x.d))).slice(0,80);
 }
 function vConfig(){
-  return `<h1>Configurações</h1><p class="muted" style="margin:6px 0 0">Equipe que usa o portal, responsável de cada mês e Classe Fundamento. Hubs e ministérios ficam nas abas deles.</p>`+vConfigGeral();
+  return `<h1>Configurações</h1><p class="muted" style="margin:6px 0 0">Equipe que usa o portal, responsável de cada mês e Classe Fundamento. Hubs e ministérios ficam nas abas deles.</p>`+(window.pvNovidades?window.pvNovidades():'')+vConfigGeral();
 }
 /* HUBS: nome completo da coordenação/supervisão e líderes ligados ao cadastro (15/12) */
 const COORDN={'Bruna':['Bruna da Silva Rodrigues'],'Greice':['Greice Kelly Kila'],'Daniel e Maiara':['Daniel Macan Mota','Mayara Motta dos Santos'],'Sabrina e Clovis':['Sabrina Fernandes','João Clóvis Oliveira Júnior'],'Samuel e Dody':['Samuel Duarte Nunes','Rosileia Bitencourt Martins (Dody)'],'Bruna Tatielle':['Bruna Tatielle dos Santos Silveira'],'Giane':['Giane Catarina Darabas de Freitas'],'Daiane e Cristiano':['Daiane Chaves Prates Maciel','Cristiano Rodrigues Maciel'],'Cicero e Vitoria':['Cícero Rubert Frigo','Vitória Faveri Frigo'],'Dauro e Grace':['Dauro José Soares Vieira','Grace Maciel Vieira'],'Gelson e Michele':['Gelson Costa Teixeira','Michele Costa Teixeira'],'Mita e Ana':['Edimilson Cardoso de Souza (Mita)','Ana Meire Honório Gonçalves'],'Amanda e Cassio':['Amanda dos Reis de Freitas','Cássio Silva de Freitas'],'Joice e Caleb':['Joice Caroline de Oliveira Buffleben','Caleb da Silva Buffleben'],'Maykon e Lais':['Maykon Miranda Cruz da Costa','Lais da Rocha de Souza Miranda'],'Roger e Graci':['Roger Griebeler','Graciele Nunes Dutra Griebeler (Graci)'],'Ana Clara':['Ana Clara Pereira Lúcio'],'Patrik':['Patrik dos Santos Silveira'],'Rian Luis':['Rian Luis Boeira da Rocha']};

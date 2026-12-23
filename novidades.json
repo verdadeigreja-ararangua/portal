@@ -1,0 +1,24 @@
+{
+  "versoes": [
+    {
+      "versao": "1.1",
+      "data": "2026-12-23",
+      "itens": [
+        "Nova tela de entrada, no mesmo visual do Portal",
+        "Botão Sair da conta junto do seu nome no menu",
+        "Abre mais rápido no celular: os dados ficam guardados no aparelho e só o que mudou é baixado",
+        "Aviso de nova atualização: cada aparelho atualiza quando você tocar em Atualizar agora",
+        "Novidades e número da versão em Configurações"
+      ]
+    },
+    {
+      "versao": "1.0",
+      "data": "2026-12-23",
+      "itens": [
+        "Portal no servidor próprio da igreja, com entrada pela conta Google",
+        "Lista de acesso: só entra quem o administrador liberar",
+        "Pode ser instalado no celular como app (Adicionar à tela inicial)"
+      ]
+    }
+  ]
+}
