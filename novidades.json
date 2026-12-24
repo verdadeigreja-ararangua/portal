@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.31",
+      "data": "2026-12-24",
+      "itens": [
+        "Mensagens pelo próprio app (no Início e na tela do voluntário), no lugar do WhatsApp",
+        "Lembretes automáticos da escala: segunda o voluntário; terça o líder do time e do ministério; quarta a sábado o líder da base; sexta e sábado a administradora maior"
+      ]
+    },
+    {
       "versao": "1.30",
       "data": "2026-12-24",
       "itens": [

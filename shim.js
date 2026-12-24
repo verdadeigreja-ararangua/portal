@@ -300,6 +300,38 @@
     var p1 = document.getElementById('pvMinhaEscP'); if (p1) p1.innerHTML = h;
     var p2 = document.getElementById('pvMinhaEsc'); if (p2) p2.innerHTML = '<header><h3>Minha escala</h3></header><div class="body" style="padding:4px 18px 16px">' + h.replace('<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>', '') + '</div>';
   }, true);
+  /* ---------- Mensagens dentro do app ---------- */
+  var msgsL = null, avisouMsg = false;
+  function msgsHtml(L, cardMode) {
+    if (!L || !L.length) return cardMode ? '' : '';
+    var nl = L.filter(function (m) { return !m.lida_em; }).length;
+    var it = L.slice(0, 15).map(function (m) {
+      return '<div style="border-top:1px solid #e6e6ea;padding:8px 0' + (m.lida_em ? ';opacity:.6' : '') + '"><b>' + escT(m.titulo) + '</b><div style="font-size:13px;color:#6b6b70">' + escT(m.de_nome || 'Portal') + ' · ' + escT(fmtD(m.criado_em)) + '</div><div style="white-space:pre-wrap;margin-top:4px">' + escT(m.texto) + '</div>' +
+        (m.lida_em ? '' : '<button type="button" class="pvMsgLida" data-id="' + m.id + '" style="margin-top:6px;border:1px solid #d4d4d8;background:#fff;border-radius:8px;padding:2px 10px;font:inherit;font-size:13px">Marcar como lida</button>') + '</div>';
+    }).join('');
+    return (cardMode ? '' : '<h2 style="font-size:18px;margin:18px 0 6px">Mensagens' + (nl ? ' (' + nl + ' nova' + (nl > 1 ? 's' : '') + ')' : '') + '</h2>') + it;
+  }
+  function carregaMsgs() {
+    return sb.from('mensagens').select('id,titulo,texto,de_nome,criado_em,lida_em').eq('igreja_id', CFG.igreja).order('criado_em', { ascending: false }).limit(40).then(function (r) {
+      msgsL = (r && r.data) || [];
+      var nl = msgsL.filter(function (m) { return !m.lida_em; }).length;
+      if (nl && !avisouMsg) { avisouMsg = true; alertaPv(nl + (nl > 1 ? ' mensagens novas' : ' mensagem nova') + ' no Portal'); }
+      var c = document.getElementById('pvMsgs'); if (c) { var h = msgsHtml(msgsL, true); c.style.display = h ? '' : 'none'; c.innerHTML = '<header><h3>Mensagens</h3>' + (nl ? '<span class="count">' + nl + '</span>' : '') + '</header><div class="body" style="padding:0 18px 12px">' + h + '</div>'; }
+      var pp = document.getElementById('pvMsgsP'); if (pp) pp.innerHTML = msgsHtml(msgsL, false);
+      return msgsL;
+    });
+  }
+  window.pvMsgCard = function () { setTimeout(carregaMsgs, 0); return '<section class="card" id="pvMsgs" style="margin:0 0 14px;display:none"></section>'; };
+  document.addEventListener('click', async function (ev) {
+    var b = ev.target.closest && ev.target.closest('.pvMsgLida'); if (b) { ev.preventDefault(); ev.stopImmediatePropagation(); await sb.rpc('msg_lidas', { p_igreja: CFG.igreja, p_ids: [+b.dataset.id] }); carregaMsgs(); return; }
+    var e = ev.target.closest && ev.target.closest('[data-pvmsg]'); if (!e) return; ev.preventDefault(); ev.stopImmediatePropagation();
+    var para = String(e.dataset.pvmsg || '').split('|').filter(Boolean); if (!para.length) { alertaPv('Sem destinatário'); return; }
+    e.disabled = true;
+    var r = await sb.rpc('msg_enviar', { p_igreja: CFG.igreja, p_para: para, p_titulo: e.dataset.titulo || 'Mensagem', p_texto: e.dataset.texto || '', p_tipo: e.dataset.tipo || 'livre', p_ref: e.dataset.ref || null });
+    if (r.error) { alertaPv('Não deu para enviar: ' + r.error.message); e.disabled = false; return; }
+    e.textContent = '✓ Enviado pelo app'; alertaPv('Mensagem enviada pelo app');
+    if (e.dataset.depois && window[e.dataset.depois]) try { window[e.dataset.depois](e); } catch (x) {}
+  }, true);
   window.pvMinhaEscalaCard = function () {
     setTimeout(function () { carregaMinhaEsc().then(function (x) { var el = document.getElementById('pvMinhaEsc'); if (!el) return; var h = minhaEscalaHtml(x.e, x.c); el.innerHTML = h ? '<header><h3>Minha escala</h3></header><div class="body" style="padding:4px 18px 16px">' + h.replace('<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>', '') + '</div>' : ''; el.style.display = h ? '' : 'none'; }); }, 0);
     return '<section class="card" id="pvMinhaEsc" style="margin:0 0 14px;display:none"><header><h3>Minha escala</h3></header></section>';
@@ -461,7 +493,8 @@
       if (!p) { telaCelular('Não encontramos o seu cadastro. Tente de novo.'); return; }
       var d = tela('<span class="chip">' + escT(TIPOS[p.tipoPortal] || 'Visitante') + '</span><h1>Olá, ' + escT(String(p.nome || '').split(' ')[0]) + '!</h1><p>Que bom ter você na família <b>Verdade Igreja</b>. Este é o seu caminho:</p>' +
         '<ul class="passos">' + PASSOS_P.map(function (x) { var ok = x[1](p); return '<li>' + (ok ? '<span class="ok">✓</span>' : '<span class="no"></span>') + escT(x[0]) + '</li>'; }).join('') + '</ul>' +
-        '<div id="pvMinhaEscP"></div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
+        '<div id="pvMsgsP"></div><div id="pvMinhaEscP"></div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
+      carregaMsgs();
       d.querySelector('#pvSairP').onclick = function () { user.sair(); };
       carregaMinhaEsc().then(function (x) { var el = d.querySelector('#pvMinhaEscP'); if (el) el.innerHTML = minhaEscalaHtml(x.e, x.c); });
     }
@@ -993,7 +1026,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.30';
+  var PV_VERSAO = '1.31';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
