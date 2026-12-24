@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.35",
+      "data": "2026-12-24",
+      "itens": [
+        "Início: números e atendimento pastoral só para pastores; Atenção só para o RH; Para fazer hoje só para pastores por enquanto; atalhos e aniversários só do seu quadrado"
+      ]
+    },
+    {
       "versao": "1.34",
       "data": "2026-12-24",
       "itens": [

@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=38"></script>
+<script src="shim.js?v=39"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3090,10 +3090,10 @@ function pInicio(){
  const A=S.pessoas.filter(p=>!p.arquivado),c={};for(const p of A){const e=etapa(p);c[e]=(c[e]||0)+1}
  const hr=new Date().getHours(),sau=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
  const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
- const cards=[];
+ const cards=[],souPastor=ehPast(pf)||!!(window.PV_ESC&&window.PV_ESC.pastor)||!!window.PV_MAIOR,souRHi=!!window.PV_MAIOR||!!(window.PV_ESC&&window.PV_ESC.rh);
  const mes=hoje().slice(0,7),mesN=MESF[+mes.slice(5)-1].toLowerCase();
- /* 1. números do mês */
- {const vm=A.filter(p=>(p.dataVisita||'').startsWith(mes)),h=vm.filter(p=>p.sexo==='M').length;
+ /* 1. números do mês: só pastores */
+ if(souPastor){const vm=A.filter(p=>(p.dataVisita||'').startsWith(mes)),h=vm.filter(p=>p.sexo==='M').length;
   let em=0;try{for(const o of pessoasUni())if(o.hubs.size)em++}catch(e){}
   let vol=0;try{for(const r of rhIdx().L)if((r.mins||[]).some(x=>!x.s||x.s==='Ativo'))vol++}catch(e){}
   const med=pre=>{let t=0,n=0;for(const [d,x] of Object.entries(S.presenca||{})){if(!d.startsWith(pre))continue;for(const k of ['m','n']){const v=(+(x[k]||{}).ad||0)+(+(x[k]||{}).cr||0);if(v){t+=v;n++}}}return n?Math.round(t/n):0};
@@ -3119,7 +3119,7 @@ function pInicio(){
   L.sort((x,y)=>x.n-y.n||x.nome.localeCompare(y.nome));
   cards.push(dbCard('aniver','Aniversários · 7 dias',`<div class="dbig">${L.length}</div>`+L.slice(0,7).map(x=>`<div class="dbl"><span>${esc(x.nome)}</span><b class="tiny">${x.n===0?'hoje':fmt(x.bd)}</b></div>`).join('')+(L.length>7?`<p class="tiny muted" style="margin:6px 0 0">e mais ${L.length-7}…</p>`:''),'aniver'))}
  /* 5. atendimento pastoral */
- cards.push(atCard(all));
+ if(souPastor)cards.push(atCard(all));
  /* 6. redes sociais e ministrações */
  cards.push(redesCard());
  if(hub){const h=S.hubs.find(h=>lids(h).some(l=>mesmaPessoa(l.nome,ME)));
@@ -3128,14 +3128,15 @@ function pInicio(){
  if(min){const m=S.mins.find(m=>lids(m).some(l=>mesmaPessoa(l.nome,ME)));
   if(m){let at=0,sh=0,te=0;try{const I=lkIdx();for(const p of rhIdx().L){if(!(p.mins||[]).some(x=>(!x.s||x.s==='Ativo')&&norm(x.m)===norm(m.nome)))continue;at++;const mb=membroDe(p.nome);if(!(mb&&I.hC.has(mb.cod)))sh++;if(/falta/i.test(p.ass||''))te++}}catch(e){}
    cards.push(dbCard('ministerios','Meu ministério · '+esc(m.nome),dbLn('Voluntários ativos',at||(m.membros||[]).length)+dbLn('Sem Hub',sh)+dbLn('Termo pendente',te,1),'ministerios'))}}
- if(all){const rp=((S.rhPend&&S.rhPend.itens)||[]).length,ni=contInterf();if(rp||ni)cards.push(dbCard('interf','Atenção',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"')))}
+ if(souRHi){const rp=((S.rhPend&&S.rhPend.itens)||[]).length,ni=contInterf();if(rp||ni)cards.push(dbCard('interf','Atenção',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"')))}
  const vc=S.admin?`<label class="tiny muted" style="display:flex;gap:6px;align-items:center">Ver como<select class="inp" id="verComo" style="width:auto;min-height:32px;padding:2px 8px"><option value="">Meu perfil</option>${S.portal.perfis.filter(p=>!['membro','visitante','tesouraria','playeq'].includes(p.id)).map(p=>`<option value="${p.id}" ${S.verComo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`:'';
  const ok=k=>all||(S.portal.perfis.find(p=>p.id===pf)?.acc?.[k]||'n')!=='n';
- return `<div class="phead"><div><h1>${sau}${ME?', '+esc(prim(ME)):''}</h1><p>Verdade Araranguá · ${dt}${pf&&!ehPast(pf)?' · '+esc(perfNome(pf)):''}</p></div><span class="sp"></span>${vc}</div>`+hojeFaixa(pf,all)+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+(window.pvMinhaEscalaCard?window.pvMinhaEscalaCard():'')+confPendCard()+
+ return `<div class="phead"><div><h1>${sau}${ME?', '+esc(prim(ME)):''}</h1><p>Verdade Araranguá · ${dt}${pf&&!ehPast(pf)?' · '+esc(perfNome(pf)):''}</p></div><span class="sp"></span>${vc}</div>`+(souPastor?hojeFaixa(pf,all):'')+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+(window.pvMinhaEscalaCard?window.pvMinhaEscalaCard():'')+confPendCard()+
  `<div class="dbg">${cards.join('')}</div>
  <h2 class="small muted" style="margin:22px 0 8px;font-weight:600">Atalhos</h2>
- <div class="pmods">${PTABS.filter(t=>ok(t[0])).map(t=>`<button class="pmod" data-a="nav" data-v="${t[0]}"><span class="ic">${ico(t[0])}</span><span><h2>${t[1]}</h2><p>${t[2]}</p></span></button>`).join('')}
- ${all?`<button class="pmod" data-a="nav" data-v="acessos"><span class="ic">${ico('acessos')}</span><span><h2>Perfis de acesso</h2><p>Quem pode ver ou editar cada aba.</p></span></button>`:''}</div>`;
+
+ <div class="pmods">${PTABS.filter(t=>{try{return navPode()(t[0])&&ok(t[0])}catch(e){return ok(t[0])}}).map(t=>`<button class="pmod" data-a="nav" data-v="${t[0]}"><span class="ic">${ico(t[0])}</span><span><h2>${t[1]}</h2><p>${t[2]}</p></span></button>`).join('')}
+ ${S.admin?`<button class="pmod" data-a="nav" data-v="acessos"><span class="ic">${ico('acessos')}</span><span><h2>Perfis de acesso</h2><p>Quem pode ver ou editar cada aba.</p></span></button>`:''}</div>`;
 }
 Object.assign(ICO,{seta:'<path d="M5 12h14M13 6l6 6-6 6"/>',checklist:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'});
 {const st=document.createElement('style');st.textContent='.dbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}.dbc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.dbc[role=button]{cursor:pointer}.dbc.w2{grid-column:span 2}@media(max-width:620px){.dbc.w2{grid-column:span 1}}.dbc h3{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 10px;color:var(--mut)}.dbc h3 .i{width:18px;height:18px}.dbig{font-size:30px;font-weight:700;line-height:1.1}.dbl{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.dbl:last-child{border-bottom:0}.dbl[data-a]{cursor:pointer}.dtr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dtr button{border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}.dtr button.ac{background:var(--acc);color:var(--accink);border-color:transparent}.dtr .i{width:16px;height:16px;color:var(--mut)}';document.head.appendChild(st)}
