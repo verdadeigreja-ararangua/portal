@@ -1,6 +1,21 @@
 {
   "versoes": [
     {
+      "versao": "1.43",
+      "data": "2026-12-24",
+      "itens": [
+        "Configurações (e o seu nome no menu) só abre para o administrador maior",
+        "A Pra. Eveline recebe notificação sempre que alguém pede uma validação"
+      ]
+    },
+    {
+      "versao": "1.42",
+      "data": "2026-12-24",
+      "itens": [
+        "Perfis de acesso: Pastor e Administrador maior fica fixo e é o único que muda os outros perfis; Administrador maior e Administrador ficam abertos para ajustar"
+      ]
+    },
+    {
       "versao": "1.41",
       "data": "2026-12-24",
       "itens": [
