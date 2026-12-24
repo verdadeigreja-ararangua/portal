@@ -417,6 +417,22 @@
     return sessaoP;
   }
 
+  /* Líder com visão limitada: os campos de nome com lista de sugestões procuram no cadastro geral só pelo nome. */
+  var buscaT = null;
+  document.addEventListener('input', function (ev) {
+    var t = ev.target; if (!t || !t.getAttribute || !t.getAttribute('list')) return;
+    var e = window.PV_ESC; if (!e || e.tudoVer) return;
+    var q = String(t.value || '').trim(); if (q.length < 3) return;
+    clearTimeout(buscaT);
+    buscaT = setTimeout(function () {
+      sb.rpc('pessoas_nomes', { p_igreja: CFG.igreja, p_q: q }).then(function (r) {
+        var dl = document.getElementById(t.getAttribute('list')); if (!dl || !r || !r.data) return;
+        var tem = new Set(Array.from(dl.options).map(function (o) { return o.value; }));
+        r.data.forEach(function (x) { if (x.nome && !tem.has(x.nome)) { var o = document.createElement('option'); o.value = x.nome; dl.appendChild(o); tem.add(x.nome); } });
+      });
+    }, 300);
+  }, true);
+
   /* ---------- banco: coleções ao vivo ---------- */
   var cache = {};          // colecao -> Map(id -> data)
   var ouvC = {};           // colecao -> Set(fn)
@@ -452,7 +468,7 @@
     clearTimeout(gravaT);
     gravaT = setTimeout(function () {
       var L = []; Object.keys(cache).forEach(function (c) { cache[c].forEach(function (v, id) { L.push([c, id, v]); }); });
-      idb().then(function (d) { d.transaction('kv', 'readwrite').objectStore('kv').put({ marca: marca, user: usuario && usuario.id, linhas: L }, IDBK); }).catch(function () {});
+      idb().then(function (d) { d.transaction('kv', 'readwrite').objectStore('kv').put({ marca: marca, user: usuario && usuario.id, esc: escHash, linhas: L }, IDBK); }).catch(function () {});
     }, 1500);
   }
   window.pvLimpaAparelho = function () { return idb().then(function (d) { return new Promise(function (ok) { var t = d.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = ok; t.onerror = ok; }); }).catch(function () {}); };
@@ -480,6 +496,8 @@
     return S;
   }
   async function sincroniza() {
+    var h0 = escHash; await pegaEscopo();
+    if (h0 && escHash !== h0) { await window.pvLimpaAparelho(); location.reload(); return; }
     var novos = await baixa(marca), mud = false;
     novos.forEach(function (x) { var a = mapa(x.colecao).get(x.id); if (JSON.stringify(a) !== JSON.stringify(x.data)) { mud = true; avisa(x.colecao, x.id); } poe(x); });
     var ids = await idsNoBanco();
@@ -495,10 +513,27 @@
       .subscribe();
     document.addEventListener('visibilitychange', function () { if (!document.hidden) recarrega(); });
   }
+  /* O que cada líder vê: do quadrado dele para baixo (o banco filtra; aqui só guardamos para a tela). */
+  var escHash = '';
+  function pegaEscopo() {
+    return sb.rpc('meu_escopo', { p_igreja: CFG.igreja }).then(function (r) {
+      window.PV_ESC = (r && r.data) || null; escHash = (window.PV_ESC && window.PV_ESC.hash) || '';
+      return window.PV_ESC;
+    }, function () { return null; });
+  }
+  window.pvPodeEditar = function (col, id) {
+    var e = window.PV_ESC; if (!e || e.tudoEditar) return true;
+    if (col === 'ministerios') return (e.mins || []).indexOf(id) >= 0;
+    if (col === 'hubs') return (e.hubs || []).indexOf(id) >= 0;
+    if (col === 'escala') return (e.escalas || []).indexOf(id) >= 0;
+    return true;
+  };
   function carrega() {
     if (carregado) return carregado;
     carregado = (async function () {
-      var g = await idbLe();
+      var gp = idbLe(), ep = pegaEscopo();
+      var g = await gp; await ep;
+      if (g && g.esc !== escHash) g = null;
       if (g && g.linhas && g.linhas.length && g.user === (usuario && usuario.id)) {
         g.linhas.forEach(function (l) { mapa(l[0]).set(l[1], l[2]); });
         marca = g.marca || '';
@@ -751,7 +786,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.18';
+  var PV_VERSAO = '1.19';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

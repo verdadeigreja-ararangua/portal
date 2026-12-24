@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=22"></script>
+<script src="shim.js?v=23"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -697,9 +697,10 @@ const TH=(t,a)=>({hist:[...((t&&t.hist)||[]).slice(-149).map(x=>({...x})),{d:ago
 /* gravação: uma por documento de cada vez */
 const Q={};
 function write(path,mode,data){
+  {const [c0,i0]=path.split('/');if(window.pvPodeEditar&&!window.pvPodeEditar(c0,i0)){toast('Você só pode editar onde é líder.');return Promise.reject(Object.assign(new Error('fora do escopo'),{code:'escopo'}))}}
   if(mode!=='del'&&!path.startsWith('equipe/'))data={...data,alt:{por:UID||'',em:agora()}};
   const run=async()=>{
-    if(db){const r=db.doc(path);try{if(mode==='set')await r.set(data);else if(mode==='update')await r.update(data);else await r.delete();marcaSalvo()}catch(e){LASTERR={code:e&&e.code,em:Date.now()};toast(e?.code==='quota_exceeded'?'Banco cheio: '+e.message:'Não foi possível salvar. Tente de novo.');throw e}}
+    if(db){const r=db.doc(path);try{if(mode==='set')await r.set(data);else if(mode==='update')await r.update(data);else await r.delete();marcaSalvo()}catch(e){LASTERR={code:e&&e.code,em:Date.now()};toast(e?.code==='quota_exceeded'?'Banco cheio: '+e.message:e?.code==='invalid_argument'?'Você só pode editar onde é líder.':'Não foi possível salvar. Tente de novo.');throw e}}
     else local(path,mode,data);
   };
   const p=(Q[path]||Promise.resolve()).then(run,run);Q[path]=p.catch(()=>{});return p;

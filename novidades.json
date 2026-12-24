@@ -1,6 +1,16 @@
 {
   "versoes": [
     {
+      "versao": "1.19",
+      "data": "2026-12-23",
+      "itens": [
+        "Cada líder vê do seu quadrado para baixo (base, rede, ministério, escala, Hub) e soma quando lidera mais de um lugar",
+        "Pastor vê tudo, mas edita só onde é líder",
+        "Administrador maior vê e edita tudo",
+        "Líder procura pessoas no cadastro geral só pelo nome, para adicionar"
+      ]
+    },
+    {
       "versao": "1.18",
       "data": "2026-12-23",
       "itens": [
