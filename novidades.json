@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.20",
+      "data": "2026-12-23",
+      "itens": [
+        "Novo perfil Administrador: ajuda na administração geral e cada movimentação vira aviso para o administrador maior",
+        "Atendimento pastoral na ficha: pastor que atendeu, data e comentário breve, visível só para pastores",
+        "Pastor edita cadastros só onde é líder; o RH cuida dos cadastros de todos"
+      ]
+    },
+    {
       "versao": "1.19",
       "data": "2026-12-23",
       "itens": [

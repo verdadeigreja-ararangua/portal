@@ -406,8 +406,8 @@
             if (q.error || !q.data) { try { localStorage.removeItem('pv-papel'); } catch (e) {} if (jaFoi) { window.pvLimpaAparelho().then(function () { location.reload(); }); return; } if (s.user.is_anonymous) { ACESSO.emailGoogle = ''; telaCelular(); } else semAcesso(s.user.email); return; }
             if (q.data.papel === 'pessoa') { try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: 'pessoa', e: null })); } catch (e) {} if (!jaFoi) telaPessoa(); return; }
             try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: q.data.papel, e: q.data.equipe_id || null })); } catch (e) {}
-            if (jaFoi) { souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
-            papel = q.data.papel; meuId = q.data.equipe_id || null; souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; esconde(); poeSair(); resolve(s); previaAuto();
+            if (jaFoi) { souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; setTimeout(window.pvAvisosLogin, 2500); if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
+            papel = q.data.papel; meuId = q.data.equipe_id || null; souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; esconde(); poeSair(); resolve(s); previaAuto(); setTimeout(window.pvAvisosLogin, 2500);
           });
         });
       }
@@ -729,10 +729,70 @@
     L.sort(function (a, b) { return a[1].localeCompare(b[1], 'pt'); });
     return '<option value="">Cadastro da equipe: pessoa nova</option>' + L.map(function (x) { return '<option value="' + escH(x[0]) + '">' + escH(x[1]) + '</option>'; }).join('');
   }
+  /* ---------- Atendimento pastoral (só pastores veem) ---------- */
+  var pastoresL = null;
+  function fmtD(d) { var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  window.pvAtendSec = function (cod) {
+    setTimeout(function () { carregaAtend(cod); }, 0);
+    return '<div class="sec" id="pvAtp" data-cod="' + escH(cod) + '"><p class="small muted" style="margin:0 0 10px">Só os pastores veem este painel.</p><p class="small muted">Carregando…</p></div>';
+  };
+  async function carregaAtend(cod) {
+    var el = document.getElementById('pvAtp'); if (!el || el.dataset.cod !== cod) return;
+    var rs = await Promise.all([
+      sb.from('atendimentos').select('id,d,pastor,txt,por,em').eq('igreja_id', CFG.igreja).eq('cod', cod).order('d', { ascending: false }).order('em', { ascending: false }),
+      pastoresL ? Promise.resolve({ data: pastoresL }) : sb.rpc('atend_pastores', { p_igreja: CFG.igreja })
+    ]);
+    if (rs[1] && rs[1].data) pastoresL = rs[1].data;
+    el = document.getElementById('pvAtp'); if (!el || el.dataset.cod !== cod) return;
+    if (rs[0].error) { el.innerHTML = '<p class="small muted">Não deu para abrir os atendimentos: ' + escH(rs[0].error.message) + '</p>'; return; }
+    var hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    var L = rs[0].data || [], uid = usuario && usuario.id;
+    el.innerHTML = '<p class="small muted" style="margin:0 0 10px">Só os pastores veem este painel.</p>' +
+      '<form id="pvAtpF" class="fg" data-cod="' + escH(cod) + '"><label class="f">Pastor que atendeu<select class="inp" name="pastor" required><option value="">Escolha</option>' +
+      (pastoresL || []).map(function (n) { return '<option>' + escH(n) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f">Data<input class="inp" type="date" name="d" value="' + hoje + '" required></label>' +
+      '<label class="f full">Comentário breve<textarea class="inp" name="txt" rows="3" maxlength="600" required placeholder="O essencial do atendimento"></textarea></label>' +
+      '<div class="full row"><span class="sp"></span><button class="btn sm pri">Registrar atendimento</button></div></form>' +
+      '<ul class="tl mxtl" style="margin-top:14px">' + (L.length ? L.map(function (a) {
+        return '<li class="mx-arrol"><small>' + escH(fmtD(a.d)) + ' · ' + escH(a.pastor) + '</small><p style="white-space:pre-wrap">' + escH(a.txt) +
+          (a.por === uid ? ' <button type="button" class="lnk" data-pvx="atpdel" data-id="' + a.id + '">apagar</button>' : '') + '</p></li>';
+      }).join('') : '<p class="none">Nenhum atendimento registrado.</p>') + '</ul>';
+  }
+  document.addEventListener('submit', async function (ev) {
+    var f = ev.target; if (!f || f.id !== 'pvAtpF') return; ev.preventDefault(); ev.stopImmediatePropagation();
+    var d = new FormData(f), b = f.querySelector('button'); if (b) b.disabled = true;
+    var r = await sb.from('atendimentos').insert({ igreja_id: CFG.igreja, cod: f.dataset.cod, pastor: String(d.get('pastor') || ''), d: String(d.get('d') || ''), txt: String(d.get('txt') || '').trim(), por: usuario && usuario.id });
+    if (r.error) { alertaPv('Não deu para registrar: ' + r.error.message); if (b) b.disabled = false; return; }
+    alertaPv('Atendimento registrado'); carregaAtend(f.dataset.cod);
+  }, true);
+
+  /* ---------- Avisos do Administrador para o administrador maior ---------- */
+  var avisosL = null;
+  function cardAvisos() {
+    if (avisosL === null) { setTimeout(carregaAvisos, 0); return '<section class="card" id="pvAv" style="margin-top:12px"><header><h3>Movimentações do Administrador</h3></header><div class="body"><p class="small muted">Carregando…</p></div></section>'; }
+    var COL = { pessoas: 'Pessoa', membros: 'Ficha de membro', ministerios: 'Ministério', hubs: 'Hub', escala: 'Escala', rhx: 'RH', equipe: 'Usuário', config: 'Configuração', eventos: 'Evento' };
+    var fmt = function (t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/); return m ? m[3] + '/' + m[2] + ' ' + m[4] : ''; };
+    return '<section class="card" id="pvAv" style="margin-top:12px"><header><h3>Movimentações do Administrador</h3><span class="count">' + avisosL.length + '</span></header><div class="body">' +
+      (avisosL.length ? '<p class="small muted" style="margin:8px 0 10px">Tudo que o perfil Administrador mexeu e você ainda não viu.</p>' + avisosL.map(function (a) {
+        return '<div class="pr"><span class="nm">' + escH(a.quem_nome || 'Administrador') + ' ' + escH(a.acao) + ' · <b>' + escH(COL[a.colecao] || a.colecao) + '</b> ' + escH(a.titulo || '') + '<small>' + escH(fmt(a.em)) + '</small></span><button type="button" class="btn sm" data-pvx="avvisto" data-id="' + a.id + '">Visto</button></div>';
+      }).join('') + '<div class="row" style="margin-top:8px"><span class="sp"></span><button type="button" class="btn sm" data-pvx="avtodos">Marcar todos como vistos</button></div>'
+        : '<p class="small muted" style="margin:8px 0">Nenhuma movimentação nova.</p>') + '</div></section>';
+  }
+  async function carregaAvisos() {
+    var r = await sb.from('avisos_maior').select('id,em,quem_nome,colecao,doc_id,acao,titulo').eq('igreja_id', CFG.igreja).is('visto_em', null).order('em', { ascending: false }).limit(200);
+    avisosL = (r && r.data) || [];
+    var el = document.getElementById('pvAv'); if (el) el.outerHTML = cardAvisos();
+    return avisosL;
+  }
+  window.pvAvisosLogin = function () {
+    if (!souMaior) return;
+    carregaAvisos().then(function (L) { if (L.length) alertaPv(L.length + (L.length === 1 ? ' movimentação nova' : ' movimentações novas') + ' do Administrador (veja em Usuários)'); });
+  };
+
   window.pvConvites = function () {
     var eu = usuario ? escH(usuario.email) : '';
     var topo = '<p class="small muted" style="margin:14px 0 0">Você entrou como <b>' + eu + '</b> · <button type="button" class="lnk" data-pvx="sair">Sair</button></p>';
-    var conf = (souMaior ? cardValidacoes() : '') + (papel === 'editor' || papel === 'admin' ? cardConferir() : '');
+    var conf = (souMaior ? cardAvisos() + cardValidacoes() : '') + (papel === 'editor' || papel === 'admin' ? cardConferir() : '');
     if (papel !== 'admin') return '<div id="pvConv">' + topo + conf + '</div>';
     if (conv === null) { setTimeout(carregaConv, 0); return '<div id="pvConv">' + topo + '<p class="small muted">Carregando a lista de acesso…</p></div>'; }
     return '<div id="pvConv">' + topo + conf + '<section class="card" style="margin-top:12px"><header><h3>Lista de acesso (entrar com Google)</h3><span class="count">' + conv.length + '</span></header><div class="body">' +
@@ -768,6 +828,18 @@
       var vv = mapa('validacoes').get(idv); if (vv) vv.status = ok ? 'aprovado' : 'recusado';
       alertaPv(ok ? 'Validado' : 'Recusado'); var elv = document.getElementById('pvConv'); if (elv) elv.outerHTML = window.pvConvites(); return;
     }
+    if (b.dataset.pvx === 'atpdel') {
+      if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'confirmar?'; return; }
+      var ra = await sb.from('atendimentos').delete().eq('id', +b.dataset.id);
+      if (ra.error) { alertaPv('Não deu para apagar: ' + ra.error.message); return; }
+      var ep = document.getElementById('pvAtp'); if (ep) carregaAtend(ep.dataset.cod); return;
+    }
+    if (b.dataset.pvx === 'avvisto' || b.dataset.pvx === 'avtodos') {
+      var ids = b.dataset.pvx === 'avvisto' ? [+b.dataset.id] : (avisosL || []).map(function (x) { return x.id; });
+      var rv = await sb.rpc('avisos_vistos', { p_igreja: CFG.igreja, p_ids: ids });
+      if (rv.error) { alertaPv('Não deu: ' + rv.error.message); return; }
+      carregaAvisos(); return;
+    }
     if (b.dataset.pvx === 'conferido') {
       b.disabled = true;
       var rc = await sb.from('docs').delete().eq('igreja_id', CFG.igreja).eq('colecao', 'conferir').eq('id', b.dataset.id);
@@ -786,7 +858,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.19';
+  var PV_VERSAO = '1.20';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=23"></script>
+<script src="shim.js?v=24"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1631,11 +1631,12 @@ function mxTL(m,o,R){const E=[],A=[];const add=(d,t,txt)=>{if(/^\d{4}-\d{2}-\d{2
 function mDrawer(cod){const m=mIdx().cod.get(cod);if(!m)return '<div class="sec">Membro não encontrado.</div>';const R=ondeServe(m),cel=celMembro(m),id=m.nasc?Math.floor((pd(hoje())-pd(m.nasc))/31557600000):null,o=mxO(cod);
  const li=(arr,f)=>arr.length?`<ul class="plan">${arr.map(f).join('')}</ul>`:'<p class="none">Nada.</p>';
  const vk=vincK(m.tipo),lid=o.lidHub.size||o.lidMin.size||o.lidEq.size,cam=pmCam(m,o),prox=cam.find(x=>!x[1]),fa=pmFalta(m,o),pc=pmPct(m,o);
- const tab=['tl','dados','arrol','fam','serve','docs'].includes(S.mTab)?S.mTab:'tl';
- const tabs=[['tl','Linha do tempo'],['dados','Dados'],['arrol','Arrolamentos'],['fam','Família na igreja'],['serve','Onde serve'],['docs','Documentos <b class="dn">'+(m.docs||[]).length+'</b>']];
+ const tab=['tl','dados','arrol','fam','serve','docs',...(window.PV_ESC&&window.PV_ESC.pastor?['atp']:[])].includes(S.mTab)?S.mTab:'tl';
+ const tabs=[['tl','Linha do tempo'],['dados','Dados'],['arrol','Arrolamentos'],['fam','Família na igreja'],['serve','Onde serve'],['docs','Documentos <b class="dn">'+(m.docs||[]).length+'</b>'],...(window.PV_ESC&&window.PV_ESC.pastor?[['atp','Atendimento pastoral']]:[])];
  const fam=m.fam||{},arrs=[...(m.arrol||[])].map((a,i)=>({...a,i})).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
  let body='';
- if(tab==='docs')body=mDocs(m);
+ if(tab==='atp')body=window.pvAtendSec?window.pvAtendSec(m.cod):'';
+ else if(tab==='docs')body=mDocs(m);
  else if(tab==='tl')body=mxTL(m,o,R);
  else if(tab==='dados')body=`<form id="fMx" class="mxf" data-cod="${esc(m.cod)}">
   <div class="mxpc${pc<50?' low':''}"><b>Cadastro ${pc}%</b><i><u style="width:${pc}%"></u></i><span>${fa.length?'Falta: '+esc(fa.join(', ')):'Completo'}</span></div>
@@ -2949,6 +2950,7 @@ const defPerfis=()=>[
 PF('pastor','Pastor',allLv('e')),
 PF('pastormaior','Pastor e Administrador maior',allLv('e')),
 PF('maior','Administrador maior',allLv('e')),
+PF('administrador','Administrador',allLv('e')),
 PF('coordbase','Líder de base',{integra:'v',aniver:'v',agenda:'v',comunicados:'e',bases:'v',membros:'v',conexao:'v',hubs:'v',ministerios:'e',escala:'e',play:'v',escalada:'v'}),
 PF('hublidergeral','Líder geral de Hubs',{integra:'v',aniver:'v',membros:'v',conexao:'v',hubs:'e',escalada:'v'}),
 PF('hubcoord','Coordenador de Hubs',{integra:'v',aniver:'v',membros:'v',hubs:'e',escalada:'v'}),
@@ -2964,7 +2966,7 @@ const defPortal=()=>({bases:Object.fromEntries(BASES.map(b=>[b[0],{coord:[],iten
 function normPortal(c){const d=defPortal();c=isObj(c)?clone(c):{};c.bases=Object.assign(d.bases,c.bases||{});
  for(const k in c.bases){c.bases[k].coord=c.bases[k].coord||[];c.bases[k].itens=c.bases[k].itens||[];c.bases[k].ev=isObj(c.bases[k].ev)?c.bases[k].ev:{}}
  c.faixas=(Array.isArray(c.faixas)?c.faixas:[]).map(f=>({id:f.id||'f'+Math.random().toString(36).slice(2,8),nome:f.nome||'',lider:f.lider||'',coord:Array.isArray(f.coord)?f.coord.filter(Boolean):[],equipes:(f.equipes||[]).map(e=>typeof e==='string'?{nome:e,lider:'',cel:''}:{nome:e?.nome||'',lider:e?.lider||'',cel:e?.cel||''}),eventos:f.eventos||[]}));
- c.perfis=Array.isArray(c.perfis)&&c.perfis.length?c.perfis:d.perfis;c.perfis.forEach(p=>{if(p.id==='coordbase')p.nome='Líder de base'});c.perfis.forEach(p=>{const dp=d.perfis.find(x=>x.id===p.id);const ac=Object.assign(allLv('n'),p.acc||{});for(const t of ['agenda','comunicados','rh','integra','aniver'])if(!(p.acc||{})[t]&&dp)ac[t]=dp.acc[t];p.acc=ac});for(const id of ['pastor','pastormaior','maior']){let p=c.perfis.find(x=>x.id===id);if(!p){p=clone(d.perfis.find(x=>x.id===id));c.perfis.splice(c.perfis.findIndex(x=>x.id==='pastor')+1,0,p)}if(id!=='pastor')p.acc=allLv('e')}return c}
+ c.perfis=Array.isArray(c.perfis)&&c.perfis.length?c.perfis:d.perfis;c.perfis.forEach(p=>{if(p.id==='coordbase')p.nome='Líder de base'});c.perfis.forEach(p=>{const dp=d.perfis.find(x=>x.id===p.id);const ac=Object.assign(allLv('n'),p.acc||{});for(const t of ['agenda','comunicados','rh','integra','aniver'])if(!(p.acc||{})[t]&&dp)ac[t]=dp.acc[t];p.acc=ac});for(const id of ['pastor','pastormaior','maior','administrador']){let p=c.perfis.find(x=>x.id===id);if(!p){p=clone(d.perfis.find(x=>x.id===id));c.perfis.splice(c.perfis.findIndex(x=>x.id==='pastor')+1,0,p)}if(id!=='pastor')p.acc=allLv('e')}return c}
 S.portal=defPortal();
 let PQ=Promise.resolve();
 function pSave(){if(!db){render();return}const body=clone(S.portal);PQ=PQ.then(()=>db.doc('config/portal').set(body)).catch(e=>toast(e?.code==='invalid_argument'?'Só quem administra o portal pode mudar isto.':'Não foi possível salvar. Tente de novo.'));render()}
@@ -3039,7 +3041,7 @@ const perfNome=id=>(S.portal.perfis.find(p=>p.id===id)||{}).nome||'';
 function dbCard(ic,t,body,go,w2){return `<section class="dbc${w2?' w2':''}"${go?` data-a="nav" data-v="${go}" role="button" tabindex="0"`:''}><h3>${ico(ic)}<span>${t}</span></h3>${body}</section>`}
 const dbLn=(a,b,hot,act)=>`<div class="dbl"${act||''}><span>${a}</span><b class="${hot&&b?'late':''}">${b}</b></div>`;
 function pInicio(){
- const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq',all=ehPast(pf)||pf==='coordbase'||!pf;
+ const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq',all=ehPast(pf)||pf==='administrador'||pf==='coordbase'||!pf;
  const A=S.pessoas.filter(p=>!p.arquivado),c={};for(const p of A){const e=etapa(p);c[e]=(c[e]||0)+1}
  const hr=new Date().getHours(),sau=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
  const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
@@ -4117,9 +4119,9 @@ function usFicha(id){const e=eq(id);if(!e)return '<div style="padding:20px">Usu�
  return `<div style="padding:20px"><div class="row" style="align-items:flex-start"><span class="av" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:18px;background:var(--pan)">${esc(ini(e.nome))}</span><div style="flex:1"><h2 style="margin:0">${esc(e.nome||'Sem nome')}</h2><div class="small muted">${esc(MIN[e.ministerio]||e.ministerio||'sem área')}${e.desde?' · desde '+esc(fmtA(e.desde)):''}</div><div style="margin-top:6px">${usSit(e)} ${usTag(e)}</div></div><button class="btn sm" data-a="fechar">Fechar</button></div>
  <section class="card" style="margin-top:16px"><header><h3>Acesso</h3></header><div class="body">
  ${eu?'<p class="small muted" style="margin:8px 0 0">Você administra o Portal: vê e edita tudo, qualquer que seja o perfil.</p>':''}
- ${ehPast(p)?usPastoral(e,p):`<label class="f" style="margin-top:8px">Perfil<select class="inp" data-usperf="${esc(e.id)}"><option value="">Sem perfil (vê o menu inteiro)</option>${S.portal.perfis.filter(x=>window.PV_MAIOR||!['maior','pastormaior'].includes(x.id)).map(x=>`<option value="${esc(x.id)}" ${p===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
+ ${ehPast(p)?usPastoral(e,p):`<label class="f" style="margin-top:8px">Perfil<select class="inp" data-usperf="${esc(e.id)}"><option value="">Sem perfil (vê o menu inteiro)</option>${S.portal.perfis.filter(x=>window.PV_MAIOR||!['maior','pastormaior','administrador'].includes(x.id)||x.id===p).map(x=>`<option value="${esc(x.id)}" ${p===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
  <label class="f" style="margin-top:8px">Área<select class="inp" data-usmin="${esc(e.id)}">${Object.entries(MIN).map(([k,n])=>`<option value="${k}" ${e.ministerio===k?'selected':''}>${n}</option>`).join('')}</select></label>
- ${basesDe(e).length?`<p class="small" style="margin:10px 0 0">Líder da base <b>${esc(basesDe(e).map(k=>(BASES.find(b=>b[0]===k)||[,k])[1]).join(', '))}</b> (cadastro das Bases): ${e.perfil&&e.perfil!=='coordbase'?'soma os acessos de Líder de base aos deste perfil.':'tem os acessos de Líder de base.'}</p>`:''}${bvUsCk(e)}${orUsCk(e)}<p class="tiny muted" style="margin:8px 0 0">A troca vale na hora: o menu da pessoa passa a mostrar só o que o perfil permite.</p>`}</div></section>
+ ${p==='administrador'?'<p class="small" style="margin:10px 0 0"><b>Administrador</b>: ajuda na administração geral e vê e edita tudo. Cada coisa que ele mexe vira um aviso para o administrador maior. Não valida cadastros nem altera arrolamento.</p>':''}${basesDe(e).length?`<p class="small" style="margin:10px 0 0">Líder da base <b>${esc(basesDe(e).map(k=>(BASES.find(b=>b[0]===k)||[,k])[1]).join(', '))}</b> (cadastro das Bases): ${e.perfil&&e.perfil!=='coordbase'?'soma os acessos de Líder de base aos deste perfil.':'tem os acessos de Líder de base.'}</p>`:''}${bvUsCk(e)}${orUsCk(e)}<p class="tiny muted" style="margin:8px 0 0">A troca vale na hora: o menu da pessoa passa a mostrar só o que o perfil permite.</p>`}</div></section>
  <section class="card" style="margin-top:12px"><header><h3>O que vê no menu</h3>${p?'':'<span class="count">tudo</span>'}</header><div class="body" style="padding-top:10px">${e.ativo===false?'<p class="small muted" style="margin:0">Inativo: não aparece na equipe.</p>':usVe(e)}</div></section>
  <div class="row" style="margin-top:14px;flex-wrap:wrap">${p&&!ehPast(p)?`<button class="btn sm" data-usx="ver" data-id="${esc(e.id)}">Ver o Portal com este perfil</button>`:''}${eu?'':`<button class="btn sm" data-usx="ativo" data-id="${esc(e.id)}"${e.ativo===false?'':' data-confirm="1"'}>${e.ativo===false?'Reativar':'Desativar'}</button>`}</div></div>`}
 function usAbrir(id){abrirX('us:'+id,usFicha(id))}
