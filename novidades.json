@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.41",
+      "data": "2026-12-24",
+      "itens": [
+        "Perfis de acesso: Pastor, Administrador maior e Pastor e Administrador maior ficam fixos (Pastor e Administrador maior sempre com acesso total)",
+        "Só o administrador maior muda os perfis de acesso, inclusive o do Administrador"
+      ]
+    },
+    {
       "versao": "1.40",
       "data": "2026-12-24",
       "itens": [

@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=44"></script>
+<script src="shim.js?v=45"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3270,11 +3270,11 @@ const pTab=k=>phead(PTN[k],PTABS.find(t=>t[0]===k)[2],'<span class="chipy">Em co
  `<div class="grid2"><section class="card"><header><h3>O que vai entrar aqui</h3></header><div class="body"><ul class="plan" style="margin-top:10px">${PLAN[k].map(i=>`<li>${i}</li>`).join('')}</ul></div></section>
  <div class="pempty"><b>${PTN[k]} ainda está vazia</b>A gente monta o conteúdo desta aba numa próxima etapa.</div></div>`;
 function pAcessos(){
- const cell=(p,k)=>{const l=p.acc[k];return `<td><button class="lv ${l}" data-a="pLv" data-p="${esc(p.id)}" data-k="${k}" aria-label="${esc(p.nome)} em ${PTN[k]}: ${LV[l]}">${LV[l]}</button></td>`};
+ const cell=(p,k)=>{const l=p.acc[k];if(ehPast(p.id)||!window.PV_MAIOR)return `<td><span class="lv ${l}" style="display:inline-grid;place-items:center;opacity:.75" aria-label="${esc(p.nome)} em ${PTN[k]}: ${LV[l]} (fixo)">${LV[l]}</span></td>`;return `<td><button class="lv ${l}" data-a="pLv" data-p="${esc(p.id)}" data-k="${k}" aria-label="${esc(p.nome)} em ${PTN[k]}: ${LV[l]}">${LV[l]}</button></td>`};
  return phead('Perfis de acesso','Defina o que cada perfil pode fazer em cada aba. Toque numa célula para trocar: sem acesso → ver → editar. Os perfis já vêm com uma sugestão, é só ajustar.')+
  `<div class="legend"><span class="lv n" style="display:inline-grid;place-items:center">—</span> sem acesso <span class="lv v" style="display:inline-grid;place-items:center">Ver</span> só olha <span class="lv e" style="display:inline-grid;place-items:center">Editar</span> pode cadastrar e mudar</div>
  <p class="tiny muted" style="margin:0 0 8px">Toque num perfil para abrir. Ele continua aberto enquanto você troca os acessos.</p><div class="accl">
- ${S.portal.perfis.map(p=>{const n=PTABS.filter(t=>p.acc[t[0]]!=='n').length;return `<details class="accp" data-pf="${esc(p.id)}"><summary><span class="accn"><b>${esc(p.nome)}</b><small>${usCont(p.id)} · ${n} de ${PTABS.length} abas</small></span></summary><div class="accg">${PTABS.map(t=>`<div class="acci"><span>${t[1]}</span>${cell(p,t[0]).replace(/^<td>|<\/td>$/g,'')}</div>`).join('')}</div>${ehPast(p.id)?'':`<div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn sm" data-a="pDelp" data-p="${esc(p.id)}" data-confirm="1">Apagar perfil</button></div>`}</details>`}).join('')}
+ ${S.portal.perfis.map(p=>{const n=PTABS.filter(t=>p.acc[t[0]]!=='n').length;return `<details class="accp" data-pf="${esc(p.id)}"><summary><span class="accn"><b>${esc(p.nome)}</b><small>${usCont(p.id)} · ${ehPast(p.id)?'acesso fixo, não muda':n+' de '+PTABS.length+' abas'}</small></span></summary>${ehPast(p.id)?`<p class="tiny muted" style="margin:0 0 8px">${p.id==='pastor'?'Pastor vê tudo e edita só onde é líder (pelo cadastro).':(p.id==='pastormaior'?'Pastor e administrador maior: acesso total, sempre.':'Administrador maior vê e edita tudo.')}</p>`:''}<div class="accg">${PTABS.map(t=>`<div class="acci"><span>${t[1]}</span>${cell(p,t[0]).replace(/^<td>|<\/td>$/g,'')}</div>`).join('')}</div>${ehPast(p.id)?'':`<div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn sm" data-a="pDelp" data-p="${esc(p.id)}" data-confirm="1">Apagar perfil</button></div>`}</details>`}).join('')}
  </div>
  <form class="padd" data-pa="addp" style="max-width:520px;margin-top:14px"><input class="inp" name="v" placeholder="Novo perfil (ex.: Secretaria)" aria-label="Nome do novo perfil"><button class="btn pri">Criar perfil</button></form>
  <p class="small muted" style="margin-top:14px">Membro e Visitante ficam sem acesso ao portal: eles vão entrar pelo app do membro, que vem depois. O menu de cada pessoa mostra só as abas que o perfil dela pode ver (sem acesso = a aba some do menu). O perfil de cada um se escolhe em Configurações › Usuários; quem está sem perfil continua vendo o menu inteiro. Quem administra o portal sempre vê tudo e pode conferir o menu de um perfil com Ver como, no Início.</p>`;
@@ -3774,8 +3774,8 @@ document.addEventListener('click',ev=>{
  else if(a==='pFrm')S.portal.faixas[+b.dataset.f].equipes.splice(+b.dataset.i,1);
  else if(a==='pFrv')S.portal.faixas[+b.dataset.f].eventos.splice(+b.dataset.i,1);
  else if(a==='pFdel'){S.portal.faixas.splice(+b.dataset.f,1);S.pEdit='';toast('Faixa excluída')}
- else if(a==='pLv'){const p=S.portal.perfis.find(x=>x.id===b.dataset.p);p.acc[b.dataset.k]=NEXT[p.acc[b.dataset.k]]}
- else if(a==='pDelp'){S.portal.perfis=S.portal.perfis.filter(x=>x.id!==b.dataset.p);toast('Perfil apagado')}
+ else if(a==='pLv'){const p=S.portal.perfis.find(x=>x.id===b.dataset.p);if(!p||ehPast(p.id))return;if(!window.PV_MAIOR){toast('Só o administrador maior muda os perfis de acesso');return}p.acc[b.dataset.k]=NEXT[p.acc[b.dataset.k]]}
+ else if(a==='pDelp'){if(!window.PV_MAIOR){toast('Só o administrador maior muda os perfis de acesso');return}S.portal.perfis=S.portal.perfis.filter(x=>x.id!==b.dataset.p);toast('Perfil apagado')}
  else return;
  pSave();
 },true);
@@ -3792,7 +3792,7 @@ document.addEventListener('submit',ev=>{
  else if(f.dataset.pa==='addfe')S.portal.faixas[+f.dataset.f].equipes.push(v);
  else if(f.dataset.pa==='addfv')S.portal.faixas[+f.dataset.f].eventos.push(v);
  else if(f.dataset.pa==='addf')S.portal.faixas.push({id:'f'+Date.now().toString(36),nome:v,lider:'',equipes:[],eventos:[]});
- else if(f.dataset.pa==='addp'){S.portal.perfis.push({id:'p'+Date.now().toString(36),nome:v,acc:allLv('n')});toast('Perfil criado')}
+ else if(f.dataset.pa==='addp'){if(!window.PV_MAIOR){toast('Só o administrador maior muda os perfis de acesso');return}S.portal.perfis.push({id:'p'+Date.now().toString(36),nome:v,acc:allLv('n')});toast('Perfil criado')}
  pSave();
  const again=f.dataset.pa==='setfl'?null:document.querySelector(`form[data-pa="${f.dataset.pa}"]${f.dataset.b?`[data-b="${f.dataset.b}"]`:''}${f.dataset.f?`[data-f="${f.dataset.f}"]`:''} input`);if(again)again.focus();
 },true);
