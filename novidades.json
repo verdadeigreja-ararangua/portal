@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.52",
+      "data": "2026-12-24",
+      "itens": [
+        "Ajustes no layout novo: sininho visível na tela do voluntário"
+      ]
+    },
+    {
       "versao": "1.51",
       "data": "2026-12-24",
       "itens": [
