@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.18",
+      "data": "2026-12-23",
+      "itens": [
+        "“Coordenador de base” agora é “Líder de base”",
+        "Quem está como liderança no cadastro das Bases recebe os acessos de Líder de base automaticamente"
+      ]
+    },
+    {
       "versao": "1.17",
       "data": "2026-12-23",
       "itens": [
