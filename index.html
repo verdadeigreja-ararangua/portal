@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=42"></script>
+<script src="shim.js?v=43"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3472,7 +3472,8 @@ document.addEventListener('change',ev=>{if(ev.target.id==='anMes'){S.anMes=ev.ta
 /* ---------- Integra: tela própria, separada da Conexão e Boas Vindas ---------- */
 S.ig=S.ig||{t:'painel',et:'',s:'',q:'',lim:200};
 const IGK=['hub','servindo','integra'];
-function igPessoas(){return S.pessoas.filter(p=>!p.arquivado&&IGK.includes(etapa(p)))}
+const ehPastorP=p=>!!p&&(/\((pr|pra)\.?\s/i.test(String(p.nome||''))||/^pastor/i.test(String(p.vinculo||''))||/^pastor/i.test(String(p.tipo||'')));
+function igPessoas(){return S.pessoas.filter(p=>!p.arquivado&&!ehPastorP(p)&&IGK.includes(etapa(p)))}
 function igBar(){const t=S.ig.t||'painel';return `<div class="chips cxbar">${[['painel','Painel'],['pessoas','Pessoas'],['cuidado','Cuidado do mês']].map(([k,n])=>`<button class="chip ${k===t?'on':''}" data-ig="t" data-v="${k}">${n}</button>`).join('')}</div>`}
 function igPainel(){
  const A=igPessoas(),c={hub:0,servindo:0,integra:0};for(const p of A)c[etapa(p)]++;
@@ -3655,10 +3656,10 @@ function cuSou(nome){const a=cuTok(ME||cuEu().nome),b=cuTok(nome);if(!a.length||
 const cuPk=m=>cuK(m.cod||(dig(m.cel||m.tel).slice(-8).length===8?dig(m.cel||m.tel).slice(-8):'')||m.nome);
 /* grupos do mês: cada Hub com líder e pessoas; cada ministério com quem serve sem Hub */
 function cuGrupos(){const mes=cuMes(),G=[];
- for(const h of S.hubs){const ps=(h.membros||[]).filter(m=>m&&m.nome);if(!ps.length)continue;const L=lids(h),l=lidTel(h)||L[0]||null;
+ for(const h of S.hubs){const ps=(h.membros||[]).filter(m=>m&&m.nome&&!ehPastorP(m));if(!ps.length)continue;const L=lids(h),l=lidTel(h)||L[0]||null;
   G.push({id:mes+'_h_'+cuK(h.id),tipo:'hub',gid:h.id,nome:h.nome,sub:h.coord?'coordenação '+h.coord:'',lider:l,lideres:L,ps:ps.map(m=>({k:cuPk(m),nome:tc(m.nome)}))})}
  const M=new Map();const I=lkIdx();
- for(const p of rhIdx().L){const at=(p.mins||[]).filter(m=>!m.s||m.s==='Ativo');if(!at.length)continue;let mb=null;try{mb=membroDe(p.nome)}catch(e){}const d=dig(p.tel).slice(-8);
+ for(const p of rhIdx().L){if(ehPastorP(p))continue;const at=(p.mins||[]).filter(m=>!m.s||m.s==='Ativo');if(!at.length)continue;let mb=null;try{mb=membroDe(p.nome)}catch(e){}const d=dig(p.tel).slice(-8);
   if((mb&&I.hC.has(mb.cod))||(d.length===8&&(I.hT.get(d)||[]).some(x=>pn1(x.n)===pn1(p.nome))))continue;
   for(const a of at){const k=a.m;if(!M.has(k))M.set(k,{nome:a.m,l:a.l||'',g:minDe(a.m),ps:[]});const x=M.get(k);if(!x.ps.some(y=>norm(y.nome)===norm(p.nome)))x.ps.push(p)}}
  const mesmaP=(a,b)=>{const A=cuTok(a),B=cuTok(b);return A.length>1&&B.length>1&&A[0]===B[0]&&A[A.length-1]===B[B.length-1]};
@@ -4033,7 +4034,7 @@ function lembCard(){
  const rH=hubsL.map(h=>{const l=lidTel(h)||lids(h)[0],k='h:'+h.id+':'+mes;const txt=`Oi, ${prim(l.nome)}! Lembrete do Integra deste mês 💙\nDá uma olhada em como estão as pessoas do ${h.nome} e faça sua avaliação:\n`+(h.membros||[]).map(m=>'• '+tc(m.nome)).join('\n');
   return `<div class="pr"><span class="nm">${esc(h.nome)}<small>${esc(lidNomes(h))}${h.coord?' · coordenação '+esc(h.coord):''} · ${(h.membros||[]).length} pessoas</small></span>${btn(k,l.cel,txt)}</div>`}).join('');
  const G=new Map();const I=lkIdx();
- for(const p of rhIdx().L){const at=(p.mins||[]).filter(m=>!m.s||m.s==='Ativo');if(!at.length)continue;let mb=null;try{mb=membroDe(p.nome)}catch(e){}const d=dig(p.tel).slice(-8);
+ for(const p of rhIdx().L){if(ehPastorP(p))continue;const at=(p.mins||[]).filter(m=>!m.s||m.s==='Ativo');if(!at.length)continue;let mb=null;try{mb=membroDe(p.nome)}catch(e){}const d=dig(p.tel).slice(-8);
   if((mb&&I.hC.has(mb.cod))||(d.length===8&&(I.hT.get(d)||[]).some(x=>pn1(x.n)===pn1(p.nome))))continue;
   for(const a of at){const k=a.m;if(!G.has(k))G.set(k,{nome:a.m,l:a.l||'',g:minDe(a.m),ps:[]});G.get(k).ps.push(p)}}
  const rM=[...G.values()].sort((a,b)=>norm(a.nome).localeCompare(norm(b.nome))).map(x=>{const g=x.g,l=g?(lidTel(g)||lids(g)[0]):null,k='m:'+norm(x.nome)+':'+mes,ln=l?l.nome:lidMin(x);
