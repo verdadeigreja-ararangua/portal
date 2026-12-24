@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.48",
+      "data": "2026-12-24",
+      "itens": [
+        "Mensagens lidas saem do Início e ficam guardadas no sininho 🔔 (no canto de cima), onde dá para ler de novo"
+      ]
+    },
+    {
       "versao": "1.47",
       "data": "2026-12-24",
       "itens": [

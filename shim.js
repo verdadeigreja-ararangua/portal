@@ -303,10 +303,11 @@
   }, true);
   /* ---------- Mensagens dentro do app ---------- */
   var msgsL = null, avisouMsg = false;
-  function msgsHtml(L, cardMode) {
-    if (!L || !L.length) return cardMode ? '' : '';
+  function msgsHtml(L, cardMode, todas) {
+    if (!L || !L.length) return '';
     var nl = L.filter(function (m) { return !m.lida_em; }).length;
-    var it = L.slice(0, 15).map(function (m) {
+    if (!todas) { L = L.filter(function (m) { return !m.lida_em; }); if (!L.length) return ''; }
+    var it = L.slice(0, todas ? 40 : 15).map(function (m) {
       return '<div style="border-top:1px solid #e6e6ea;padding:8px 0' + (m.lida_em ? ';opacity:.6' : '') + '"><b>' + escT(m.titulo) + '</b><div style="font-size:13px;color:#6b6b70">' + escT(m.de_nome || 'Portal') + ' · ' + escT(fmtD(m.criado_em)) + '</div><div style="white-space:pre-wrap;margin-top:4px">' + escT(m.texto) + '</div>' +
         (m.lida_em ? '' : '<button type="button" class="pvMsgLida" data-id="' + m.id + '" style="margin-top:6px;border:1px solid #d4d4d8;background:#fff;border-radius:8px;padding:2px 10px;font:inherit;font-size:13px">Marcar como lida</button>') + '</div>';
     }).join('');
@@ -319,8 +320,30 @@
       if (nl && !avisouMsg) { avisouMsg = true; alertaPv(nl + (nl > 1 ? ' mensagens novas' : ' mensagem nova') + ' no Portal'); }
       var c = document.getElementById('pvMsgs'); if (c) { var h = msgsHtml(msgsL, true); c.style.display = h ? '' : 'none'; c.innerHTML = '<header><h3>Mensagens</h3>' + (nl ? '<span class="count">' + nl + '</span>' : '') + '</header><div class="body" style="padding:0 18px 12px">' + h + '</div>'; }
       var pp = document.getElementById('pvMsgsP'); if (pp) pp.innerHTML = msgsHtml(msgsL, false);
+      sinoAtualiza(nl);
       return msgsL;
     });
+  }
+  /* ---------- sininho: mensagens lidas ficam guardadas aqui ---------- */
+  function sinoAtualiza(nl) {
+    var s = document.getElementById('pvSino');
+    if (!s) {
+      var st = document.createElement('style');
+      st.textContent = '#pvSino{position:fixed;top:10px;right:12px;z-index:9990;width:42px;height:42px;border-radius:21px;border:1px solid #d4d4d8;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}#pvSino b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e5484d;color:#fff;font:700 12px/20px system-ui;padding:0 5px}#pvSinoP{position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.35);display:flex;justify-content:flex-end}#pvSinoP>div{background:#fff;color:#0b0b0c;width:min(440px,100%);height:100%;overflow-y:auto;overflow-x:hidden;padding:16px 18px;box-sizing:border-box}';
+      document.head.appendChild(st);
+      s = document.createElement('button'); s.id = 'pvSino'; s.type = 'button'; s.setAttribute('aria-label', 'Mensagens'); document.body.appendChild(s);
+      s.onclick = sinoAbre;
+    }
+    s.innerHTML = '🔔' + (nl ? '<b>' + nl + '</b>' : '');
+    var p = document.getElementById('pvSinoP'); if (p) p.querySelector('.lista').innerHTML = msgsHtml(msgsL, true, true) || '<p style="color:#6b6b70">Nenhuma mensagem.</p>';
+  }
+  function sinoAbre() {
+    var p = document.createElement('div'); p.id = 'pvSinoP';
+    var nl = (msgsL || []).filter(function (m) { return !m.lida_em; }).length;
+    p.innerHTML = '<div role="dialog" aria-label="Mensagens"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:18px;flex:1">Mensagens</b>' + (nl ? '<button type="button" id="pvSinoTodas" style="border:1px solid #d4d4d8;background:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-size:13px">Marcar todas como lidas</button>' : '') + '<button type="button" id="pvSinoX" aria-label="Fechar" style="border:0;background:none;font-size:24px;cursor:pointer">×</button></div><div class="lista">' + (msgsHtml(msgsL, true, true) || '<p style="color:#6b6b70">Nenhuma mensagem.</p>') + '</div></div>';
+    document.body.appendChild(p);
+    p.onclick = function (e) { if (e.target === p || e.target.id === 'pvSinoX') p.remove(); };
+    var td = p.querySelector('#pvSinoTodas'); if (td) td.onclick = async function () { var ids = (msgsL || []).filter(function (m) { return !m.lida_em; }).map(function (m) { return m.id; }); if (ids.length) await sb.rpc('msg_lidas', { p_igreja: CFG.igreja, p_ids: ids }); td.remove(); carregaMsgs(); };
   }
   /* ---------- Notificações no celular ---------- */
   var PUSH_URL = CFG.url + '/functions/v1/push';
@@ -1083,7 +1106,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.47';
+  var PV_VERSAO = '1.48';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
