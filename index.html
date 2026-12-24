@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=30"></script>
+<script src="shim.js?v=31"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2985,6 +2985,7 @@ PF('hublidergeral','Líder geral de Hubs',{integra:'v',aniver:'v',membros:'v',co
 PF('hubcoord','Coordenador de Hubs',{integra:'v',aniver:'v',membros:'v',hubs:'e',escalada:'v'}),
 PF('hublider','Líder de Hub',{aniver:'v',membros:'v',hubs:'v',escalada:'v'}),
 PF('hubcolider','Colíder de Hub',{hubs:'v'}),
+PF('timelider','Líder do time',{aniver:'v',membros:'v',ministerios:'v',escala:'v',integra:'v'}),
 PF('minlider','Líder de ministério',{aniver:'v',rh:'v',agenda:'v',membros:'v',ministerios:'v',escala:'e'}),
 PF('tesouraria','Tesouraria',{financeiro:'e'}),
 PF('membro','Membro',{}),
@@ -2993,7 +2994,7 @@ const defPortal=()=>({bases:Object.fromEntries(BASES.map(b=>[b[0],{coord:[],iten
 function normPortal(c){const d=defPortal();c=isObj(c)?clone(c):{};c.bases=Object.assign(d.bases,c.bases||{});
  for(const k in c.bases){c.bases[k].coord=c.bases[k].coord||[];c.bases[k].itens=c.bases[k].itens||[];c.bases[k].ev=isObj(c.bases[k].ev)?c.bases[k].ev:{}}
  c.faixas=(Array.isArray(c.faixas)?c.faixas:[]).map(f=>({id:f.id||'f'+Math.random().toString(36).slice(2,8),nome:f.nome||'',lider:f.lider||'',coord:Array.isArray(f.coord)?f.coord.filter(Boolean):[],equipes:(f.equipes||[]).map(e=>typeof e==='string'?{nome:e,lider:'',cel:''}:{nome:e?.nome||'',lider:e?.lider||'',cel:e?.cel||''}),eventos:f.eventos||[]}));
- c.perfis=Array.isArray(c.perfis)&&c.perfis.length?c.perfis:d.perfis;c.perfis.forEach(p=>{if(p.id==='coordbase')p.nome='Líder de base'});c.perfis.forEach(p=>{const dp=d.perfis.find(x=>x.id===p.id);const ac=Object.assign(allLv('n'),p.acc||{});for(const t of ['agenda','comunicados','rh','integra','aniver'])if(!(p.acc||{})[t]&&dp)ac[t]=dp.acc[t];p.acc=ac});{if(!c.perfis.find(x=>x.id==='faixalider')){const i=c.perfis.findIndex(x=>x.id==='coordbase');c.perfis.splice(i<0?c.perfis.length:i,0,clone(d.perfis.find(x=>x.id==='faixalider')))}}for(const id of ['pastor','pastormaior','maior','administrador']){let p=c.perfis.find(x=>x.id===id);if(!p){p=clone(d.perfis.find(x=>x.id===id));c.perfis.splice(c.perfis.findIndex(x=>x.id==='pastor')+1,0,p)}if(id!=='pastor')p.acc=allLv('e')}return c}
+ c.perfis=Array.isArray(c.perfis)&&c.perfis.length?c.perfis:d.perfis;c.perfis.forEach(p=>{if(p.id==='coordbase')p.nome='Líder de base'});c.perfis.forEach(p=>{const dp=d.perfis.find(x=>x.id===p.id);const ac=Object.assign(allLv('n'),p.acc||{});for(const t of ['agenda','comunicados','rh','integra','aniver'])if(!(p.acc||{})[t]&&dp)ac[t]=dp.acc[t];p.acc=ac});for(const id of ['faixalider','timelider'])if(!c.perfis.find(x=>x.id===id))c.perfis.push(clone(d.perfis.find(x=>x.id===id)));for(const id of ['pastor','pastormaior','maior','administrador']){let p=c.perfis.find(x=>x.id===id);if(!p){p=clone(d.perfis.find(x=>x.id===id));c.perfis.splice(c.perfis.findIndex(x=>x.id==='pastor')+1,0,p)}if(id!=='pastor')p.acc=allLv('e')}{const ORD=['pastor','pastormaior','maior','administrador','faixalider','coordbase','minlider','timelider','hublidergeral','hubcoord','hublider','hubcolider'],o=id=>{const i=ORD.indexOf(id);return i<0?ORD.length:i};c.perfis=c.perfis.map((p,i)=>[p,i]).sort((a,b)=>o(a[0].id)-o(b[0].id)||a[1]-b[1]).map(x=>x[0])}return c}
 S.portal=defPortal();
 let PQ=Promise.resolve();
 function pSave(){if(!db){render();return}const body=clone(S.portal);PQ=PQ.then(()=>db.doc('config/portal').set(body)).catch(e=>toast(e?.code==='invalid_argument'?'Só quem administra o portal pode mudar isto.':'Não foi possível salvar. Tente de novo.'));render()}

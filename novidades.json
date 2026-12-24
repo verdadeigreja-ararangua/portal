@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.27",
+      "data": "2026-12-23",
+      "itens": [
+        "Perfis de liderança em ordem: faixa etária, base, ministério, time, Hubs",
+        "Novo perfil Líder do time"
+      ]
+    },
+    {
       "versao": "1.26",
       "data": "2026-12-23",
       "itens": [
