@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.30",
+      "data": "2026-12-24",
+      "itens": [
+        "Voluntário confirma cada domingo em Minha escala (Confirmo / Não posso)",
+        "De segunda a sábado: lembrete para quem ainda não confirmou o próximo domingo",
+        "De terça a sábado: o líder do time e o líder do ministério veem no Início quem ainda não confirmou, com WhatsApp pronto"
+      ]
+    },
+    {
       "versao": "1.29",
       "data": "2026-12-24",
       "itens": [

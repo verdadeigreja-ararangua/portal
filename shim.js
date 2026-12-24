@@ -261,8 +261,8 @@
   var ESC_ANC = '2027-01-03', ESC_ANC_T = 4;
   function timeDoDia(iso) { var w = Math.round((Date.parse(iso + 'T12:00:00') - Date.parse(ESC_ANC + 'T12:00:00')) / (7 * 864e5)); return ((ESC_ANC_T - 1 + w) % 6 + 6) % 6 + 1; }
   function proxDomingos(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); var L = []; for (var i = 0; i < n; i++) { L.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); } return L; }
-  function minhaEscalaHtml(E) {
-    var it = (E && E.itens) || []; if (!it.length) return '';
+  function minhaEscalaHtml(E, C) {
+    var it = (E && E.itens) || []; if (!it.length) return ''; C = C || {};
     var tn = function (k) { return k === 'm' ? 'manhã' : 'noite'; }, br = function (iso) { var p = iso.split('-'); return p[2] + '/' + p[1]; };
     // choques: no mesmo time e turno, em ministérios diferentes (Edição de Comunicação não conta, é na segunda)
     var por = {}; it.forEach(function (x) { if (/edi[cç][aã]o/i.test(x.funcao || '')) return; var k = x.time + x.turno; (por[k] = por[k] || []); if (!por[k].some(function (y) { return mesmoMin(y.ministerio, x.ministerio); })) por[k].push(x); });
@@ -273,12 +273,35 @@
       '<div style="margin-top:6px">Converse com os seus líderes para ver como fica.</div></div>' : '';
     var onde = {}; it.forEach(function (x) { var k = x.ministerio; (onde[k] = onde[k] || []).push(x); });
     var lista = Object.keys(onde).map(function (k) { return '<li><b>' + escT(k) + '</b> · ' + escT(listaTimes(onde[k].map(function (x) { return { time: x.time, turno: tn(x.turno).replace(/^./, function (c) { return c.toUpperCase(); }) }; }))) + '</li>'; }).join('');
-    var datas = proxDomingos(8).map(function (d) { var t = timeDoDia(d), qs = it.filter(function (x) { return +x.time === t; }); return qs.length ? '<li><b>' + br(d) + '</b> · Time ' + t + ': ' + qs.map(function (x) { return escT(x.ministerio) + ' (' + tn(x.turno) + (x.funcao && !mesmoMin(x.funcao, x.ministerio) ? ', ' + escT(x.funcao) : '') + ')'; }).join(', ') + '</li>' : ''; }).join('');
+    var dow = new Date().getDay(), prox = null;
+    var datas = proxDomingos(8).map(function (d) { var t = timeDoDia(d), qs = it.filter(function (x) { return +x.time === t; }); if (!qs.length) return ''; if (!prox) prox = d;
+      var st = C[d] || '', urg = d === prox && !st && dow >= 1 && dow <= 6 && (Date.parse(d + 'T12:00:00') - Date.now()) < 7 * 864e5;
+      var bt = '<span style="display:inline-flex;gap:6px;margin-left:6px;flex-wrap:wrap"><button type="button" class="pvConfB" data-d="' + d + '" data-s="ok" style="border:1px solid ' + (st === 'ok' ? '#0b0b0c;background:#0b0b0c;color:#fff' : '#d4d4d8;background:#fff;color:#0b0b0c') + ';border-radius:8px;padding:2px 10px;font:inherit;font-size:14px">' + (st === 'ok' ? '✓ Confirmado' : 'Confirmo') + '</button><button type="button" class="pvConfB" data-d="' + d + '" data-s="nao" style="border:1px solid ' + (st === 'nao' ? '#c0392b;background:#c0392b;color:#fff' : '#d4d4d8;background:#fff;color:#0b0b0c') + ';border-radius:8px;padding:2px 10px;font:inherit;font-size:14px">Não posso</button></span>';
+      return '<li style="margin:6px 0' + (urg ? ';background:#fff4d6;border-radius:8px;padding:6px 8px;list-style:none;margin-left:-18px' : '') + '">' + (urg ? '<b>Confirme a sua escala deste domingo:</b><br>' : '') + '<b>' + br(d) + '</b> · Time ' + t + ': ' + qs.map(function (x) { return escT(x.ministerio) + ' (' + tn(x.turno) + (x.funcao && !mesmoMin(x.funcao, x.ministerio) ? ', ' + escT(x.funcao) : '') + ')'; }).join(', ') + bt + '</li>'; }).join('');
     return '<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>' + alerta + '<ul style="margin:0 0 8px;padding-left:18px">' + lista + '</ul>' +
-      '<p style="margin:10px 0 4px;font-weight:600">Próximas datas</p><ul style="margin:0;padding-left:18px">' + (datas || '<li>Nenhuma data nas próximas 8 semanas.</li>') + '</ul>';
+      '<p style="margin:10px 0 4px;font-weight:600">Próximas datas</p><p style="margin:0 0 6px;font-size:13px;color:#6b6b70">Confirme cada domingo em que você serve.</p><ul style="margin:0;padding-left:18px">' + (datas || '<li>Nenhuma data nas próximas 8 semanas.</li>') + '</ul>';
   }
+  var avisouConf = false;
+  function carregaMinhaEsc() {
+    return Promise.all([sb.rpc('minha_escala', { p_igreja: CFG.igreja }), sb.rpc('minha_confirmacoes', { p_igreja: CFG.igreja })]).then(function (rs) {
+      var e = rs[0] && rs[0].data, c = (rs[1] && rs[1].data) || {};
+      // segunda a sábado: lembra quem ainda não confirmou o próximo domingo em que serve
+      try { var it = (e && e.itens) || [], dow = new Date().getDay(); if (!avisouConf && it.length && dow >= 1 && dow <= 6) { var d = proxDomingos(1)[0], t = timeDoDia(d); if (it.some(function (x) { return +x.time === t; }) && !c[d]) { avisouConf = true; alertaPv('Confirme a sua escala deste domingo (Time ' + t + ')'); } } } catch (x) {}
+      return { e: e, c: c };
+    });
+  }
+  document.addEventListener('click', async function (ev) {
+    var b = ev.target.closest && ev.target.closest('.pvConfB'); if (!b) return; ev.preventDefault(); ev.stopImmediatePropagation();
+    b.disabled = true;
+    var r = await sb.rpc('escala_confirmar', { p_igreja: CFG.igreja, p_data: b.dataset.d, p_status: b.dataset.s });
+    if (r.error) { alertaPv('Não deu para confirmar: ' + r.error.message); b.disabled = false; return; }
+    alertaPv(b.dataset.s === 'ok' ? 'Escala confirmada. Obrigado!' : 'Avisamos que você não pode. Fale também com o seu líder.');
+    var x = await carregaMinhaEsc(), h = minhaEscalaHtml(x.e, x.c);
+    var p1 = document.getElementById('pvMinhaEscP'); if (p1) p1.innerHTML = h;
+    var p2 = document.getElementById('pvMinhaEsc'); if (p2) p2.innerHTML = '<header><h3>Minha escala</h3></header><div class="body" style="padding:4px 18px 16px">' + h.replace('<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>', '') + '</div>';
+  }, true);
   window.pvMinhaEscalaCard = function () {
-    setTimeout(function () { sb.rpc('minha_escala', { p_igreja: CFG.igreja }).then(function (r) { var el = document.getElementById('pvMinhaEsc'); if (!el) return; var h = minhaEscalaHtml(r && r.data); el.innerHTML = h ? '<div class="body" style="padding:4px 18px 16px">' + h.replace('<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>', '') + '</div>' : ''; el.style.display = h ? '' : 'none'; }); }, 0);
+    setTimeout(function () { carregaMinhaEsc().then(function (x) { var el = document.getElementById('pvMinhaEsc'); if (!el) return; var h = minhaEscalaHtml(x.e, x.c); el.innerHTML = h ? '<header><h3>Minha escala</h3></header><div class="body" style="padding:4px 18px 16px">' + h.replace('<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>', '') + '</div>' : ''; el.style.display = h ? '' : 'none'; }); }, 0);
     return '<section class="card" id="pvMinhaEsc" style="margin:0 0 14px;display:none"><header><h3>Minha escala</h3></header></section>';
   };
   var PASSOS_WZ = [
@@ -440,7 +463,7 @@
         '<ul class="passos">' + PASSOS_P.map(function (x) { var ok = x[1](p); return '<li>' + (ok ? '<span class="ok">✓</span>' : '<span class="no"></span>') + escT(x[0]) + '</li>'; }).join('') + '</ul>' +
         '<div id="pvMinhaEscP"></div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
       d.querySelector('#pvSairP').onclick = function () { user.sair(); };
-      sb.rpc('minha_escala', { p_igreja: CFG.igreja }).then(function (r) { var el = d.querySelector('#pvMinhaEscP'); if (el) el.innerHTML = minhaEscalaHtml(r && r.data); });
+      carregaMinhaEsc().then(function (x) { var el = d.querySelector('#pvMinhaEscP'); if (el) el.innerHTML = minhaEscalaHtml(x.e, x.c); });
     }
     if (dados) { mostra(dados); return; }
     tela('<h1>Carregando…</h1>');
@@ -970,7 +993,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.29';
+  var PV_VERSAO = '1.30';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
