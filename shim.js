@@ -91,12 +91,32 @@
     });
   }
   function erroEm(d, t) { var e = d.querySelector('.er'); if (e) e.textContent = t || ''; }
+  var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  function campoData(rot, nome, val) {
+    var p = String(val || '').split('-'), ano = p[0] || '', mes = p[1] ? String(+p[1]) : '', dia = p[2] ? String(+p[2]) : '', anoAtual = new Date().getFullYear(), st = 'min-height:46px;border:1px solid #d4d4d8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;background:#fff;color:#0b0b0c';
+    var o = function (lista, sel, vazio) { return '<option value="">' + vazio + '</option>' + lista.map(function (x) { return '<option value="' + x[0] + '"' + (String(x[0]) === sel ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); };
+    var dias = [], anos = []; for (var i = 1; i <= 31; i++) dias.push([i, i]); for (var y = anoAtual; y >= 1920; y--) anos.push([y, y]);
+    return '<div class="fld" style="margin:0 0 12px">' + rot + '<div style="display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px;margin-top:6px" data-dt="' + nome + '">' +
+      '<select required aria-label="Dia" data-p="d" style="' + st + '">' + o(dias, dia, 'Dia') + '</select>' +
+      '<select required aria-label="Mês" data-p="m" style="' + st + '">' + o(MESES.map(function (m, i) { return [i + 1, m]; }), mes, 'Mês') + '</select>' +
+      '<select required aria-label="Ano" data-p="a" style="' + st + '">' + o(anos, ano, 'Ano') + '</select></div>' +
+      '<input type="hidden" name="' + nome + '" value="' + escT(val || '') + '"></div>';
+  }
+  document.addEventListener('change', function (ev) {
+    var box = ev.target.closest && ev.target.closest('[data-dt]'); if (!box) return;
+    var g = function (k) { return box.querySelector('[data-p="' + k + '"]').value; }, d = g('d'), m = g('m'), a = g('a'), h = box.parentNode.querySelector('input[name="' + box.dataset.dt + '"]');
+    if (!h) return;
+    if (d && m && a) {
+      var ult = new Date(+a, +m, 0).getDate(); if (+d > ult) { d = String(ult); box.querySelector('[data-p="d"]').value = d; }
+      h.value = a + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+    } else h.value = '';
+  }, true);
   function telaCelular(msg, emailGoogle) {
     if (emailGoogle) ACESSO.emailGoogle = emailGoogle;
     var topo = ACESSO.emailGoogle ? '<p>Você entrou como <b>' + escT(ACESSO.emailGoogle) + '</b>. Agora vamos encontrar o seu cadastro na igreja.</p>' : '<p>Sem problema! Use o seu celular e a sua data de nascimento.</p>';
     var d = tela('<span class="chip">Você já faz parte?</span><h1>Encontrar meu cadastro</h1>' + topo +
       '<form id="pvCelF"><label class="fld">Celular (com DDD)<input name="cel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="(48) 99999-9999" value="' + escT(ACESSO.cel) + '"></label>' +
-      '<label class="fld">Data de nascimento<input name="nasc" type="date" required value="' + escT(ACESSO.nasc) + '"></label>' +
+      campoData('Data de nascimento', 'nasc', ACESSO.nasc) +
       '<button class="gbtn" type="submit">Continuar</button></form><div class="er">' + escT(msg || '') + '</div>' +
       '<button type="button" class="lnk2" id="pvVolta">' + (ACESSO.emailGoogle ? 'Entrar com outra conta' : 'Voltar') + '</button>');
     d.querySelector('#pvVolta').onclick = function () { ACESSO.emailGoogle = ''; sb.auth.signOut().then(function () { pedeLogin(); }); };
@@ -140,7 +160,7 @@
     var d = tela('<span class="chip">Primeiro acesso</span><h1>Fazer meu cadastro</h1><p>' + escT(msg || 'Leva menos de um minuto.') + '</p><form id="pvCadF">' +
       '<label class="fld">Nome completo<input name="nome" required autocomplete="name" placeholder="Nome e sobrenome"></label>' +
       '<label class="fld">Celular (com DDD)<input name="cel" type="tel" inputmode="tel" required value="' + escT(ACESSO.cel) + '"></label>' +
-      '<label class="fld">Data de nascimento<input name="nasc" type="date" required value="' + escT(ACESSO.nasc) + '"></label>' +
+      campoData('Data de nascimento', 'nasc', ACESSO.nasc) +
       (ACESSO.emailGoogle ? '' : '<label class="fld">Seu e-mail<input name="email" type="email" inputmode="email" required autocomplete="email" placeholder="nome@exemplo.com"></label>') +
       '<button class="gbtn" type="submit">Cadastrar e entrar</button></form><div class="er"></div><button type="button" class="lnk2" id="pvVolta">Voltar</button>');
     d.querySelector('#pvVolta').onclick = function () { telaCelular(); };
@@ -202,7 +222,7 @@
       salvar: function () { return Promise.resolve(); } },
     { id: 'pessoais', titulo: 'Dados pessoais', html: function (p) { var x = p.pessoa;
         return campo('Nome completo', 'nome', x.nome, 'required autocomplete="name"') + campo('Celular (com DDD)', 'celular', x.celular, 'type="tel" required') + campo('E-mail', 'email', x.email, 'type="email" required') +
-          (x.nasc ? '<p class="rod" style="margin:0 0 12px">Data de nascimento: <b>' + escT(String(x.nasc).split('-').reverse().join('/')) + '</b></p>' : campo('Data de nascimento', 'nasc', '', 'type="date" required')) +
+          (x.nasc ? '<p class="rod" style="margin:0 0 12px">Data de nascimento: <b>' + escT(String(x.nasc).split('-').reverse().join('/')) + '</b></p>' : campoData('Data de nascimento', 'nasc', '')) +
           selecao('Sexo', 'sexo', [['F', 'Feminino'], ['M', 'Masculino']], x.sexo, 'Escolha', 'required') +
           selecao('Estado civil', 'estadoCivil', ['Solteiro(a)', 'Namorando', 'Noivo(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'], x.estadoCivil, 'Escolha', 'required') +
           campo('Profissão', 'profissao', x.profissao, '') + '<p class="rod" style="margin:0">Se mudar o nome, a mudança passa por validação antes de valer.</p>'; },
@@ -731,7 +751,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.14';
+  var PV_VERSAO = '1.15';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

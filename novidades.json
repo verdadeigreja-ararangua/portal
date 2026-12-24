@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.15",
+      "data": "2026-12-23",
+      "itens": [
+        "Data de nascimento mais simples: escolher dia, mês e ano"
+      ]
+    },
+    {
       "versao": "1.14",
       "data": "2026-12-23",
       "itens": [
