@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.22",
+      "data": "2026-12-23",
+      "itens": [
+        "Cadastros (pessoas e fichas de membro): só o RH e o administrador maior editam; pastores e líderes só veem",
+        "RH: líderes do ministério RH Voluntários (Samira e Thaís) veem e editam todos os cadastros"
+      ]
+    },
+    {
       "versao": "1.21",
       "data": "2026-12-23",
       "itens": [

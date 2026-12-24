@@ -522,10 +522,11 @@
     }, function () { return null; });
   }
   window.pvPodeEditar = function (col, id) {
-    var e = window.PV_ESC; if (!e || e.tudoEditar) return true;
+    var e = window.PV_ESC; if (!e || e.tudoEditar) return true; if (e.rh && (col === 'rhx' || col === 'pessoas' || col === 'membros')) return true;
     if (col === 'ministerios') return (e.mins || []).indexOf(id) >= 0;
     if (col === 'hubs') return (e.hubs || []).indexOf(id) >= 0;
     if (col === 'escala') return (e.escalas || []).indexOf(id) >= 0;
+    if (col === 'pessoas' || col === 'membros') return !!e.rh;
     return true;
   };
   function carrega() {
@@ -858,7 +859,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.21';
+  var PV_VERSAO = '1.22';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
