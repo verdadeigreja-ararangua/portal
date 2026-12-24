@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.37",
+      "data": "2026-12-24",
+      "itens": [
+        "Usuários: a segunda linha mostra só desde quando a pessoa está no Portal"
+      ]
+    },
+    {
       "versao": "1.36",
       "data": "2026-12-24",
       "itens": [
