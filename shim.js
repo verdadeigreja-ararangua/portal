@@ -271,12 +271,12 @@
           ESCALADA.map(function (e) {
             var k = e[0], feito = esc[k] && esc[k] !== 'nao' && esc[k] !== false, ok = !!val[k], pe = pm[k];
             if (ok) return '<div class="opc" style="cursor:default"><span class="ok" style="width:22px;height:22px;border-radius:50%;background:#ffdd32;display:grid;place-items:center;font-weight:700;font-size:13px">✓</span><span style="flex:1">' + escT(e[1]) + '</span><span class="rod" style="margin:0">validado</span></div>';
-            return '<label class="opc" style="flex-wrap:wrap"><input type="checkbox" name="e_' + k + '"' + (feito || pe ? ' checked' : '') + '><span style="flex:1">' + escT(e[1]) + (pe ? ' <span class="rod" style="margin:0">(aguardando validação)</span>' : '') + '</span><input name="a_' + k + '" inputmode="numeric" maxlength="4" placeholder="ano" value="' + escT(pe && pe.ano || (/^\d{4}$/.test(String(esc[k] || '')) ? esc[k] : '')) + '" style="width:70px;min-height:34px;border:1px solid #d4d4d8;border-radius:8px;padding:0 8px;font:inherit;font-size:15px"></label>';
+            return '<label class="opc" style="flex-wrap:wrap"><input type="checkbox" name="e_' + k + '"' + (feito || pe ? ' checked' : '') + '><span style="flex:1">' + escT(e[1]) + (pe ? ' <span class="rod" style="margin:0">(aguardando validação)</span>' : '') + '</span></label>';
           }).join('') +
           '<label class="fld" style="margin-top:10px">Observação (opcional)<input name="eobs" placeholder="Ex.: fiz o Fundamento em outra igreja"></label>'; },
       salvar: function (f) {
         var val = (WZ.p.pessoa || {}).escaladaValidada || {}, marc = [];
-        ESCALADA.forEach(function (e) { if (!val[e[0]] && f.get('e_' + e[0])) marc.push({ k: e[0], nome: e[1], ano: String(f.get('a_' + e[0]) || '').trim() }); });
+        ESCALADA.forEach(function (e) { if (!val[e[0]] && f.get('e_' + e[0])) marc.push({ k: e[0], nome: e[1] }); });
         return salvaWZ('escalada', { marcados: marc, obs: String(f.get('eobs') || '').trim() }); } },
     { id: 'familia', titulo: 'Família na igreja', html: function (p) {
         var ped = (p.pedidos || []).map(function (x) { return '<div class="opc" style="cursor:default;flex-wrap:wrap"><span style="flex:1"><b>' + escT(x.deNome) + '</b> disse que você é ' + escT(x.grau || 'familiar') + ' dela(e).</span><span style="display:flex;gap:6px"><button type="button" class="sec" style="width:auto;min-height:36px;margin:0;padding:0 12px" data-fam="nao" data-id="' + escT(x.id) + '">Não</button><button type="button" class="gbtn" style="width:auto;min-height:36px;padding:0 14px;font-size:14px" data-fam="sim" data-id="' + escT(x.id) + '">Confirmar</button></span></div>'; }).join('');
@@ -751,7 +751,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.15';
+  var PV_VERSAO = '1.16';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

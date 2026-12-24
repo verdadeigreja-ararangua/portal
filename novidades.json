@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.16",
+      "data": "2026-12-23",
+      "itens": [
+        "Confirmação da Escalada sem o campo de ano: só marcar o que já fez"
+      ]
+    },
+    {
       "versao": "1.15",
       "data": "2026-12-23",
       "itens": [
