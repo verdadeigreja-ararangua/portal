@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.51",
+      "data": "2026-12-24",
+      "itens": [
+        "Layout novo no estilo de app: cartões arredondados, saudação grande e barra de navegação embaixo com botão central",
+        "Tela do voluntário: seu caminho em destaque, próximas datas em cartões e onde serve em lista",
+        "Portal no celular: barra de baixo com Início, Pessoas, Buscar, Escala e Menu"
+      ]
+    },
+    {
       "versao": "1.50",
       "data": "2026-12-24",
       "itens": [
