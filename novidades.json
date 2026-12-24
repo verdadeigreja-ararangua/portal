@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.36",
+      "data": "2026-12-24",
+      "itens": [
+        "Início redesenha assim que o Portal sabe o acesso da pessoa (não esconde quadros por engano)",
+        "Saudação de madrugada: Boa noite",
+        "Líderes veem a Atenção com as interferências só do seu quadrado, para ajudar o RH a resolver"
+      ]
+    },
+    {
       "versao": "1.35",
       "data": "2026-12-24",
       "itens": [

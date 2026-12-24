@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=39"></script>
+<script src="shim.js?v=40"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -872,7 +872,7 @@ function vInicio(){
   const bvX={rec:0,par:0};for(const p of A){const k=bvSx(p);if(k)bvX[k]++}
   const F=['novo','boasvindas','fundamento'],tot=F.reduce((n,e)=>n+(c[e]||0),0)||1;
   const resp=respMes();
-  const hr=new Date().getHours(),sau=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
+  const hr=new Date().getHours(),sau=hr<5?'Boa noite':hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
   const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const intH=A.filter(p=>etapa(p)==='integra'&&p.sexo==='M').length,intM=A.filter(p=>etapa(p)==='integra'&&p.sexo!=='M').length,intS=c.servindo||0,intT=(c.integra||0)+(c.servindo||0)+(c.hub||0);
   const tA=S.turmas.filter(t=>t.ativa),nAl=tA.reduce((n,t)=>n+Object.values(t.alunos||{}).filter(x=>(x.status||'cursando')==='cursando').length,0);
@@ -2989,14 +2989,14 @@ PF('pastor','Pastor',allLv('e')),
 PF('pastormaior','Pastor e Administrador maior',allLv('e')),
 PF('maior','Administrador maior',allLv('e')),
 PF('administrador','Administrador',allLv('e')),
-PF('faixalider','Líder de faixa etária',{integra:'v',aniver:'v',agenda:'v',comunicados:'e',faixas:'e',membros:'v',hubs:'v',ministerios:'e',escala:'e',play:'v',escalada:'v',rh:'v'}),
-PF('coordbase','Líder de base',{integra:'v',aniver:'v',agenda:'v',comunicados:'e',bases:'v',membros:'v',conexao:'v',hubs:'v',ministerios:'e',escala:'e',play:'v',escalada:'v'}),
-PF('hublidergeral','Líder geral de Hubs',{integra:'v',aniver:'v',membros:'v',conexao:'v',hubs:'e',escalada:'v'}),
-PF('hubcoord','Coordenador de Hubs',{integra:'v',aniver:'v',membros:'v',hubs:'e',escalada:'v'}),
-PF('hublider','Líder de Hub',{aniver:'v',membros:'v',hubs:'v',escalada:'v'}),
-PF('hubcolider','Colíder de Hub',{hubs:'v'}),
-PF('timelider','Líder do time',{aniver:'v',membros:'v',ministerios:'v',escala:'v',integra:'v'}),
-PF('minlider','Líder de ministério',{aniver:'v',rh:'v',agenda:'v',membros:'v',ministerios:'v',escala:'e'}),
+PF('faixalider','Líder de faixa etária',{interf:'e',integra:'v',aniver:'v',agenda:'v',comunicados:'e',faixas:'e',membros:'v',hubs:'v',ministerios:'e',escala:'e',play:'v',escalada:'v',rh:'v'}),
+PF('coordbase','Líder de base',{interf:'e',integra:'v',aniver:'v',agenda:'v',comunicados:'e',bases:'v',membros:'v',conexao:'v',hubs:'v',ministerios:'e',escala:'e',play:'v',escalada:'v'}),
+PF('hublidergeral','Líder geral de Hubs',{interf:'e',integra:'v',aniver:'v',membros:'v',conexao:'v',hubs:'e',escalada:'v'}),
+PF('hubcoord','Coordenador de Hubs',{interf:'e',integra:'v',aniver:'v',membros:'v',hubs:'e',escalada:'v'}),
+PF('hublider','Líder de Hub',{interf:'e',aniver:'v',membros:'v',hubs:'v',escalada:'v'}),
+PF('hubcolider','Colíder de Hub',{interf:'e',hubs:'v'}),
+PF('timelider','Líder do time',{interf:'e',aniver:'v',membros:'v',ministerios:'v',escala:'v',integra:'v'}),
+PF('minlider','Líder de ministério',{interf:'e',aniver:'v',rh:'v',agenda:'v',membros:'v',ministerios:'v',escala:'e'}),
 PF('tesouraria','Tesouraria',{financeiro:'e'}),
 PF('membro','Membro',{}),
 PF('visitante','Visitante',{})];
@@ -3004,7 +3004,7 @@ const defPortal=()=>({bases:Object.fromEntries(BASES.map(b=>[b[0],{coord:[],iten
 function normPortal(c){const d=defPortal();c=isObj(c)?clone(c):{};c.bases=Object.assign(d.bases,c.bases||{});
  for(const k in c.bases){c.bases[k].coord=c.bases[k].coord||[];c.bases[k].itens=c.bases[k].itens||[];c.bases[k].ev=isObj(c.bases[k].ev)?c.bases[k].ev:{}}
  c.faixas=(Array.isArray(c.faixas)?c.faixas:[]).map(f=>({id:f.id||'f'+Math.random().toString(36).slice(2,8),nome:f.nome||'',lider:f.lider||'',coord:Array.isArray(f.coord)?f.coord.filter(Boolean):[],equipes:(f.equipes||[]).map(e=>typeof e==='string'?{nome:e,lider:'',cel:''}:{nome:e?.nome||'',lider:e?.lider||'',cel:e?.cel||''}),eventos:f.eventos||[]}));
- c.perfis=Array.isArray(c.perfis)&&c.perfis.length?c.perfis:d.perfis;c.perfis.forEach(p=>{if(p.id==='coordbase')p.nome='Líder de base'});c.perfis.forEach(p=>{const dp=d.perfis.find(x=>x.id===p.id);const ac=Object.assign(allLv('n'),p.acc||{});for(const t of ['agenda','comunicados','rh','integra','aniver'])if(!(p.acc||{})[t]&&dp)ac[t]=dp.acc[t];p.acc=ac});for(const id of ['faixalider','timelider'])if(!c.perfis.find(x=>x.id===id))c.perfis.push(clone(d.perfis.find(x=>x.id===id)));for(const id of ['pastor','pastormaior','maior','administrador']){let p=c.perfis.find(x=>x.id===id);if(!p){p=clone(d.perfis.find(x=>x.id===id));c.perfis.splice(c.perfis.findIndex(x=>x.id==='pastor')+1,0,p)}if(id!=='pastor')p.acc=allLv('e')}{const ORD=['pastor','pastormaior','maior','administrador','faixalider','coordbase','minlider','timelider','hublidergeral','hubcoord','hublider','hubcolider'],o=id=>{const i=ORD.indexOf(id);return i<0?ORD.length:i};c.perfis=c.perfis.map((p,i)=>[p,i]).sort((a,b)=>o(a[0].id)-o(b[0].id)||a[1]-b[1]).map(x=>x[0])}return c}
+ c.perfis=Array.isArray(c.perfis)&&c.perfis.length?c.perfis:d.perfis;c.perfis.forEach(p=>{if(p.id==='coordbase')p.nome='Líder de base'});c.perfis.forEach(p=>{const dp=d.perfis.find(x=>x.id===p.id);const ac=Object.assign(allLv('n'),p.acc||{});for(const t of ['agenda','comunicados','rh','integra','aniver','interf'])if(!(p.acc||{})[t]&&dp)ac[t]=dp.acc[t];p.acc=ac});for(const id of ['faixalider','timelider'])if(!c.perfis.find(x=>x.id===id))c.perfis.push(clone(d.perfis.find(x=>x.id===id)));for(const id of ['pastor','pastormaior','maior','administrador']){let p=c.perfis.find(x=>x.id===id);if(!p){p=clone(d.perfis.find(x=>x.id===id));c.perfis.splice(c.perfis.findIndex(x=>x.id==='pastor')+1,0,p)}if(id!=='pastor')p.acc=allLv('e')}{const ORD=['pastor','pastormaior','maior','administrador','faixalider','coordbase','minlider','timelider','hublidergeral','hubcoord','hublider','hubcolider'],o=id=>{const i=ORD.indexOf(id);return i<0?ORD.length:i};c.perfis=c.perfis.map((p,i)=>[p,i]).sort((a,b)=>o(a[0].id)-o(b[0].id)||a[1]-b[1]).map(x=>x[0])}return c}
 S.portal=defPortal();
 let PQ=Promise.resolve();
 function pSave(){if(!db){render();return}const body=clone(S.portal);PQ=PQ.then(()=>db.doc('config/portal').set(body)).catch(e=>toast(e?.code==='invalid_argument'?'Só quem administra o portal pode mudar isto.':'Não foi possível salvar. Tente de novo.'));render()}
@@ -3088,7 +3088,7 @@ const dbLn=(a,b,hot,act)=>`<div class="dbl"${act||''}><span>${a}</span><b class=
 function pInicio(){
  const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq'||!!(window.PV_ESC&&window.PV_ESC.conexao),all=ehPast(pf)||pf==='administrador'||pf==='coordbase'||pf==='faixalider'||!pf;
  const A=S.pessoas.filter(p=>!p.arquivado),c={};for(const p of A){const e=etapa(p);c[e]=(c[e]||0)+1}
- const hr=new Date().getHours(),sau=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
+ const hr=new Date().getHours(),sau=hr<5?'Boa noite':hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
  const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  const cards=[],souPastor=ehPast(pf)||!!(window.PV_ESC&&window.PV_ESC.pastor)||!!window.PV_MAIOR,souRHi=!!window.PV_MAIOR||!!(window.PV_ESC&&window.PV_ESC.rh);
  const mes=hoje().slice(0,7),mesN=MESF[+mes.slice(5)-1].toLowerCase();
@@ -3128,7 +3128,7 @@ function pInicio(){
  if(min){const m=S.mins.find(m=>lids(m).some(l=>mesmaPessoa(l.nome,ME)));
   if(m){let at=0,sh=0,te=0;try{const I=lkIdx();for(const p of rhIdx().L){if(!(p.mins||[]).some(x=>(!x.s||x.s==='Ativo')&&norm(x.m)===norm(m.nome)))continue;at++;const mb=membroDe(p.nome);if(!(mb&&I.hC.has(mb.cod)))sh++;if(/falta/i.test(p.ass||''))te++}}catch(e){}
    cards.push(dbCard('ministerios','Meu ministério · '+esc(m.nome),dbLn('Voluntários ativos',at||(m.membros||[]).length)+dbLn('Sem Hub',sh)+dbLn('Termo pendente',te,1),'ministerios'))}}
- if(souRHi){const rp=((S.rhPend&&S.rhPend.itens)||[]).length,ni=contInterf();if(rp||ni)cards.push(dbCard('interf','Atenção',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"')))}
+ {const lidQ=!!(window.PV_ESC&&(window.PV_ESC.lider||(window.PV_ESC.times||[]).length));if(souRHi||lidQ){const rp=souRHi?((S.rhPend&&S.rhPend.itens)||[]).length:0;let ni=0;try{ni=contInterf()}catch(e){}if(rp||ni)cards.push(dbCard('interf',souRHi?'Atenção':'Atenção no seu quadrado',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+(souRHi?dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"'):'<p class="tiny muted" style="margin:6px 0 0">Toque para ver e ajudar o RH a resolver.</p>')))}}
  const vc=S.admin?`<label class="tiny muted" style="display:flex;gap:6px;align-items:center">Ver como<select class="inp" id="verComo" style="width:auto;min-height:32px;padding:2px 8px"><option value="">Meu perfil</option>${S.portal.perfis.filter(p=>!['membro','visitante','tesouraria','playeq'].includes(p.id)).map(p=>`<option value="${p.id}" ${S.verComo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`:'';
  const ok=k=>all||(S.portal.perfis.find(p=>p.id===pf)?.acc?.[k]||'n')!=='n';
  return `<div class="phead"><div><h1>${sau}${ME?', '+esc(prim(ME)):''}</h1><p>Verdade Araranguá · ${dt}${pf&&!ehPast(pf)?' · '+esc(perfNome(pf)):''}</p></div><span class="sp"></span>${vc}</div>`+(souPastor?hojeFaixa(pf,all):'')+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+(window.pvMinhaEscalaCard?window.pvMinhaEscalaCard():'')+confPendCard()+

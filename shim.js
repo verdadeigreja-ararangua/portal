@@ -669,6 +669,7 @@
   function pegaEscopo() {
     return sb.rpc('meu_escopo', { p_igreja: CFG.igreja }).then(function (r) {
       window.PV_ESC = (r && r.data) || null; escHash = (window.PV_ESC && window.PV_ESC.hash) || '';
+      setTimeout(function () { try { if (typeof window.render === 'function') window.render(); } catch (x) {} }, 0);
       return window.PV_ESC;
     }, function () { return null; });
   }
@@ -1073,7 +1074,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.35';
+  var PV_VERSAO = '1.36';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
