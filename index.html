@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=20"></script>
+<script src="shim.js?v=21"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2946,6 +2946,8 @@ const allLv=l=>Object.fromEntries(PTABS.map(t=>[t[0],l]));
 const PF=(id,nome,o)=>({id,nome,acc:Object.assign(allLv('n'),o)});
 const defPerfis=()=>[
 PF('pastor','Pastor',allLv('e')),
+PF('pastormaior','Pastor e Administrador maior',allLv('e')),
+PF('maior','Administrador maior',allLv('e')),
 PF('coordbase','Coordenador de base',{integra:'v',aniver:'v',agenda:'v',comunicados:'e',bases:'v',membros:'v',conexao:'v',hubs:'v',ministerios:'e',escala:'e',play:'v',escalada:'v'}),
 PF('hublidergeral','Líder geral de Hubs',{integra:'v',aniver:'v',membros:'v',conexao:'v',hubs:'e',escalada:'v'}),
 PF('hubcoord','Coordenador de Hubs',{integra:'v',aniver:'v',membros:'v',hubs:'e',escalada:'v'}),
@@ -2961,7 +2963,7 @@ const defPortal=()=>({bases:Object.fromEntries(BASES.map(b=>[b[0],{coord:[],iten
 function normPortal(c){const d=defPortal();c=isObj(c)?clone(c):{};c.bases=Object.assign(d.bases,c.bases||{});
  for(const k in c.bases){c.bases[k].coord=c.bases[k].coord||[];c.bases[k].itens=c.bases[k].itens||[];c.bases[k].ev=isObj(c.bases[k].ev)?c.bases[k].ev:{}}
  c.faixas=(Array.isArray(c.faixas)?c.faixas:[]).map(f=>({id:f.id||'f'+Math.random().toString(36).slice(2,8),nome:f.nome||'',lider:f.lider||'',coord:Array.isArray(f.coord)?f.coord.filter(Boolean):[],equipes:(f.equipes||[]).map(e=>typeof e==='string'?{nome:e,lider:'',cel:''}:{nome:e?.nome||'',lider:e?.lider||'',cel:e?.cel||''}),eventos:f.eventos||[]}));
- c.perfis=Array.isArray(c.perfis)&&c.perfis.length?c.perfis:d.perfis;c.perfis.forEach(p=>{const dp=d.perfis.find(x=>x.id===p.id);const ac=Object.assign(allLv('n'),p.acc||{});for(const t of ['agenda','comunicados','rh','integra','aniver'])if(!(p.acc||{})[t]&&dp)ac[t]=dp.acc[t];p.acc=ac});return c}
+ c.perfis=Array.isArray(c.perfis)&&c.perfis.length?c.perfis:d.perfis;c.perfis.forEach(p=>{const dp=d.perfis.find(x=>x.id===p.id);const ac=Object.assign(allLv('n'),p.acc||{});for(const t of ['agenda','comunicados','rh','integra','aniver'])if(!(p.acc||{})[t]&&dp)ac[t]=dp.acc[t];p.acc=ac});for(const id of ['pastor','pastormaior','maior']){let p=c.perfis.find(x=>x.id===id);if(!p){p=clone(d.perfis.find(x=>x.id===id));c.perfis.splice(c.perfis.findIndex(x=>x.id==='pastor')+1,0,p)}if(id!=='pastor')p.acc=allLv('e')}return c}
 S.portal=defPortal();
 let PQ=Promise.resolve();
 function pSave(){if(!db){render();return}const body=clone(S.portal);PQ=PQ.then(()=>db.doc('config/portal').set(body)).catch(e=>toast(e?.code==='invalid_argument'?'Só quem administra o portal pode mudar isto.':'Não foi possível salvar. Tente de novo.'));render()}
@@ -2981,7 +2983,7 @@ function navSave(){try{localStorage.setItem('navo',JSON.stringify([...navO()]))}
 /* menu por perfil: some do menu o que o perfil marcado em Equipe não pode ver. Quem administra vê tudo (ou o menu de outro perfil com Ver como). */
 const NAVK={divulgar:'',auto:'conexao',fundamento:'conexao',mensagens:'conexao',pessoas:'conexao',relatorios:'conexao',inicio:'',config:''};
 function navPerfil(){try{if(S.admin)return S.verComo||'';const e=eq(UID);return (e&&e.perfil)||''}catch(x){return ''}}
-function navPode(){let p=null;try{const id=navPerfil();p=id&&id!=='pastor'?((S.portal&&S.portal.perfis)||[]).find(x=>x.id===id)||null:null}catch(x){p=null}
+function navPode(){let p=null;try{const id=navPerfil();p=id&&!ehPast(id)?((S.portal&&S.portal.perfis)||[]).find(x=>x.id===id)||null:null}catch(x){p=null}
  return k=>{if(k==='acessos'||k==='usuarios')return !!S.admin;if(!p)return true;const t=k in NAVK?NAVK[k]:k;if(!t)return true;const l=(p.acc||{})[t];return !l||l!=='n'}}
 document.addEventListener('click',ev=>{if(!ev.target.closest('[data-a="vcSair"]'))return;ev.stopImmediatePropagation();S.verComo='';render()},true);
 function navBuild(v){
@@ -3033,7 +3035,7 @@ const perfNome=id=>(S.portal.perfis.find(p=>p.id===id)||{}).nome||'';
 function dbCard(ic,t,body,go,w2){return `<section class="dbc${w2?' w2':''}"${go?` data-a="nav" data-v="${go}" role="button" tabindex="0"`:''}><h3>${ico(ic)}<span>${t}</span></h3>${body}</section>`}
 const dbLn=(a,b,hot,act)=>`<div class="dbl"${act||''}><span>${a}</span><b class="${hot&&b?'late':''}">${b}</b></div>`;
 function pInicio(){
- const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq',all=pf==='pastor'||pf==='coordbase'||!pf;
+ const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq',all=ehPast(pf)||pf==='coordbase'||!pf;
  const A=S.pessoas.filter(p=>!p.arquivado),c={};for(const p of A){const e=etapa(p);c[e]=(c[e]||0)+1}
  const hr=new Date().getHours(),sau=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
  const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
@@ -3078,7 +3080,7 @@ function pInicio(){
  if(all){const rp=((S.rhPend&&S.rhPend.itens)||[]).length,ni=contInterf();if(rp||ni)cards.push(dbCard('interf','Atenção',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"')))}
  const vc=S.admin?`<label class="tiny muted" style="display:flex;gap:6px;align-items:center">Ver como<select class="inp" id="verComo" style="width:auto;min-height:32px;padding:2px 8px"><option value="">Meu perfil</option>${S.portal.perfis.filter(p=>!['membro','visitante','tesouraria','playeq'].includes(p.id)).map(p=>`<option value="${p.id}" ${S.verComo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`:'';
  const ok=k=>all||(S.portal.perfis.find(p=>p.id===pf)?.acc?.[k]||'n')!=='n';
- return `<div class="phead"><div><h1>${sau}${ME?', '+esc(prim(ME)):''}</h1><p>Verdade Araranguá · ${dt}${pf&&pf!=='pastor'?' · '+esc(perfNome(pf)):''}</p></div><span class="sp"></span>${vc}</div>`+hojeFaixa(pf,all)+escPendCard()+rhPendCard()+
+ return `<div class="phead"><div><h1>${sau}${ME?', '+esc(prim(ME)):''}</h1><p>Verdade Araranguá · ${dt}${pf&&!ehPast(pf)?' · '+esc(perfNome(pf)):''}</p></div><span class="sp"></span>${vc}</div>`+hojeFaixa(pf,all)+escPendCard()+rhPendCard()+
  `<div class="dbg">${cards.join('')}</div>
  <h2 class="small muted" style="margin:22px 0 8px;font-weight:600">Atalhos</h2>
  <div class="pmods">${PTABS.filter(t=>ok(t[0])).map(t=>`<button class="pmod" data-a="nav" data-v="${t[0]}"><span class="ic">${ico(t[0])}</span><span><h2>${t[1]}</h2><p>${t[2]}</p></span></button>`).join('')}
@@ -3200,7 +3202,7 @@ function pAcessos(){
  return phead('Perfis de acesso','Defina o que cada perfil pode fazer em cada aba. Toque numa célula para trocar: sem acesso → ver → editar. Os perfis já vêm com uma sugestão, é só ajustar.')+
  `<div class="legend"><span class="lv n" style="display:inline-grid;place-items:center">—</span> sem acesso <span class="lv v" style="display:inline-grid;place-items:center">Ver</span> só olha <span class="lv e" style="display:inline-grid;place-items:center">Editar</span> pode cadastrar e mudar</div>
  <p class="tiny muted" style="margin:0 0 6px">Arraste a tabela para o lado (ou use a barra embaixo dela) para ver todas as abas. A coluna dos perfis e os títulos ficam parados.</p><div class="acc"><table><thead><tr><th>Perfil</th>${PTABS.map(t=>`<th>${t[1]}</th>`).join('')}</tr></thead><tbody>
- ${S.portal.perfis.map(p=>`<tr><td>${esc(p.nome)}<small class="tiny muted" style="display:block;font-weight:400">${usCont(p.id)}</small>${p.id==='pastor'?'':`<button class="delp" data-a="pDelp" data-p="${esc(p.id)}" data-confirm="1" aria-label="Apagar perfil ${esc(p.nome)}">×</button>`}</td>${PTABS.map(t=>cell(p,t[0])).join('')}</tr>`).join('')}
+ ${S.portal.perfis.map(p=>`<tr><td>${esc(p.nome)}<small class="tiny muted" style="display:block;font-weight:400">${usCont(p.id)}</small>${ehPast(p.id)?'':`<button class="delp" data-a="pDelp" data-p="${esc(p.id)}" data-confirm="1" aria-label="Apagar perfil ${esc(p.nome)}">×</button>`}</td>${PTABS.map(t=>cell(p,t[0])).join('')}</tr>`).join('')}
  </tbody></table></div>
  <form class="padd" data-pa="addp" style="max-width:520px;margin-top:14px"><input class="inp" name="v" placeholder="Novo perfil (ex.: Secretaria)" aria-label="Nome do novo perfil"><button class="btn pri">Criar perfil</button></form>
  <p class="small muted" style="margin-top:14px">Membro e Visitante ficam sem acesso ao portal: eles vão entrar pelo app do membro, que vem depois. O menu de cada pessoa mostra só as abas que o perfil dela pode ver (sem acesso = a aba some do menu). O perfil de cada um se escolhe em Configurações › Usuários; quem está sem perfil continua vendo o menu inteiro. Quem administra o portal sempre vê tudo e pode conferir o menu de um perfil com Ver como, no Início.</p>`;
@@ -3480,7 +3482,8 @@ document.addEventListener('change',async ev=>{if(ev.target.id!=='respMesSel'||!e
 /* ---------- Boas Vindas: o líder edita, unifica fichas repetidas, traz de volta do Integra e exclui; os outros voluntários do Boas Vindas só registram conversas ---------- */
 {const st=document.createElement('style');st.id='bv-lider';st.textContent='body.bvhist [data-a="nova"],body.bvhist .cxarq,body.bvhist #fFicha [data-a="salvar"],body.bvhist #fFicha [data-a="salvarNova"],body.bvhist #docDrop,body.bvhist [data-a="pDocDel"],body.bvhist [data-a="vincHub"],body.bvhist [data-a="visita"]{display:none!important}.bvhb{margin:0 0 12px}.bvl .row{gap:8px;flex-wrap:wrap}.bvdel{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}.bvck{display:flex!important;gap:8px;align-items:flex-start;font-weight:500}.bvck input{width:18px;height:18px;margin-top:2px}';document.head.appendChild(st)}
 const bvEu=()=>eq(UID)||{};
-const bvLider=()=>!!(S.admin||bvEu().bvLider);
+const pastLidera=(e,rx)=>{try{return ['pastor','pastormaior','maior'].includes((e&&e.perfil)||'')&&(S.mins||[]).some(g=>rx.test(norm(g.nome||''))&&[g.resp,...(g.lideres||[]).map(x=>x&&x.nome)].some(n=>n&&limpa(n)===limpa(e.nome)))}catch(x){return false}};
+const bvLider=()=>!!(S.admin||bvEu().bvLider||pastLidera(bvEu(),/boas ?vindas/));
 const bvSoHist=()=>!S.admin&&bvEu().ministerio==='boasvindas'&&!bvEu().bvLider;
 const bvCp=v=>JSON.parse(JSON.stringify(v));
 const bvLimpo=x=>{const o=bvCp(x||{});for(const k of Object.keys(o))if(k==='id'||k.startsWith('_'))delete o[k];return o};
@@ -4085,7 +4088,7 @@ function ntVoltar(){const H=window.VHIST||[],pd=navPode();let v='';while(H.lengt
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-nt]');if(!b)return;ev.preventDefault();ev.stopImmediatePropagation();
  if(b.dataset.nt==='voltar'){ntVoltar();return}
  if(!$('#modal').hidden){$('#modal').hidden=true;return}if(!$('#dw').hidden){fechar();return}window.VHIST=[];go('inicio')},true);
-const usPerf=e=>(e&&e.perfil)||'';
+const usPerf=e=>(e&&e.perfil)||'';const PASTORAIS=['pastor','pastormaior','maior'],ehPast=p=>PASTORAIS.includes(p);
 function usTag(e){const eu=e.id===UID;if(eu&&S.admin)return '<span class="ustg adm">Você · administrador</span>';const p=usPerf(e);return p?`<span class="ustg pf">${esc(perfNome(p)||p)}</span>`:'<span class="ustg">Sem perfil · vê tudo</span>'}
 const usSit=e=>e.ativo===false?'<span class="ustg off">Inativo</span>':'<span class="ustg ok">Ativo</span>';
 function usLista(){const q=norm(S.usQ||''),pf=S.usPf||'',st=S.usSt||'ativos';
@@ -4098,18 +4101,23 @@ function pUsuarios(){const A=S.equipe.filter(e=>e.ativo!==false),semP=A.filter(e
  <div class="ustl"><input class="inp" id="usQ" value="${esc(S.usQ||'')}" placeholder="Buscar por nome" aria-label="Buscar usuário"><select class="inp" id="usPf" aria-label="Perfil"><option value="">Todos os perfis</option><option value="-" ${S.usPf==='-'?'selected':''}>Sem perfil</option>${S.portal.perfis.map(p=>`<option value="${esc(p.id)}" ${S.usPf===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select><select class="inp" id="usSt" aria-label="Situação">${[['ativos','Ativos'],['inativos','Inativos'],['todos','Todos']].map(([k,n])=>`<option value="${k}" ${(S.usSt||'ativos')===k?'selected':''}>${n}</option>`).join('')}</select></div>
  <section class="card">${L.map(e=>`<button type="button" class="usr" data-us="${esc(e.id)}"><span class="av">${esc(ini(e.nome))}</span><span class="nm"><b>${esc(e.nome||'Sem nome')}</b><small>${esc(MIN[e.ministerio]||e.ministerio||'sem área')}${e.desde?' · desde '+esc(fmtA(e.desde)):''}</small></span><span class="c3">${usTag(e)}</span><span class="c4">${usSit(e)}</span><span class="muted" aria-hidden="true">›</span></button>`).join('')||'<div class="empty">Ninguém com esse filtro.</div>'}</section>
  <p class="tiny muted" style="margin-top:10px">Quem entra no Portal pela primeira vez aparece aqui sozinho. Administrador é quem tem o papel de administrador na lista de acesso: vê e edita tudo.</p>`+(window.pvConvites?window.pvConvites():'')}
-function usVe(e){const p=usPerf(e),pf=p&&p!=='pastor'?(S.portal.perfis.find(x=>x.id===p)||null):null;
+function usVe(e){const p=usPerf(e),pf=p&&!ehPast(p)?(S.portal.perfis.find(x=>x.id===p)||null):null;
  const L=NAVG.flatMap(g=>g[2]).filter(i=>i[0]!=='usuarios'&&i[0]!=='acessos').filter(i=>{if(!pf)return true;const t=i[0] in NAVK?NAVK[i[0]]:i[0];if(!t)return true;const l=(pf.acc||{})[t];return !l||l!=='n'});
  return `<div class="usv">${L.map(i=>`<span>${esc(i[1])}</span>`).join('')}</div>`}
+function usPastoral(e,p){const mx=!!window.PV_MAIOR,trava=!mx&&p!=='pastor',op=[['pastor','Pastor'],['pastormaior','Pastor e Administrador maior'],['maior','Administrador maior']];
+ return `<label class="f" style="margin-top:8px">Perfil<select class="inp" data-usperf="${esc(e.id)}" ${trava?'disabled':''}>${op.map(([k,n])=>`<option value="${k}" ${p===k?'selected':''} ${!mx&&k!=='pastor'&&k!==p?'disabled':''}>${n}</option>`).join('')}</select></label>
+ <ul class="small muted" style="margin:10px 0 0;padding-left:18px;line-height:1.5"><li><b>Pastor</b>: vê o Portal inteiro, e as permissões de liderança (Boas Vindas, Ação Profética, ministérios, Hubs, bases) vêm do cadastro pessoal dele.</li><li><b>Administrador maior</b>: acesso total, valida cadastros e Escalada e altera o arrolamento.</li><li><b>Pastor e Administrador maior</b>: os dois juntos.</li></ul>
+ ${mx?'':'<p class="tiny muted" style="margin:8px 0 0">Só o administrador maior dá ou tira o perfil de administrador maior.</p>'}
+ ${S.admin&&!trava?`<button type="button" class="btn sm" style="margin-top:10px" data-usperfout="${esc(e.id)}">Não é pastor: usar outro perfil</button>`:''}`}
 function usFicha(id){const e=eq(id);if(!e)return '<div style="padding:20px">Usuário não encontrado.</div>';const p=usPerf(e),eu=e.id===UID&&S.admin;
  return `<div style="padding:20px"><div class="row" style="align-items:flex-start"><span class="av" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:18px;background:var(--pan)">${esc(ini(e.nome))}</span><div style="flex:1"><h2 style="margin:0">${esc(e.nome||'Sem nome')}</h2><div class="small muted">${esc(MIN[e.ministerio]||e.ministerio||'sem área')}${e.desde?' · desde '+esc(fmtA(e.desde)):''}</div><div style="margin-top:6px">${usSit(e)} ${usTag(e)}</div></div><button class="btn sm" data-a="fechar">Fechar</button></div>
  <section class="card" style="margin-top:16px"><header><h3>Acesso</h3></header><div class="body">
  ${eu?'<p class="small muted" style="margin:8px 0 0">Você administra o Portal: vê e edita tudo, qualquer que seja o perfil.</p>':''}
- <label class="f" style="margin-top:8px">Perfil<select class="inp" data-usperf="${esc(e.id)}"><option value="">Sem perfil (vê o menu inteiro)</option>${S.portal.perfis.map(x=>`<option value="${esc(x.id)}" ${p===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
+ ${ehPast(p)?usPastoral(e,p):`<label class="f" style="margin-top:8px">Perfil<select class="inp" data-usperf="${esc(e.id)}"><option value="">Sem perfil (vê o menu inteiro)</option>${S.portal.perfis.filter(x=>window.PV_MAIOR||!['maior','pastormaior'].includes(x.id)).map(x=>`<option value="${esc(x.id)}" ${p===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
  <label class="f" style="margin-top:8px">Área<select class="inp" data-usmin="${esc(e.id)}">${Object.entries(MIN).map(([k,n])=>`<option value="${k}" ${e.ministerio===k?'selected':''}>${n}</option>`).join('')}</select></label>
- ${bvUsCk(e)}${orUsCk(e)}<p class="tiny muted" style="margin:8px 0 0">A troca vale na hora: o menu da pessoa passa a mostrar só o que o perfil permite.</p></div></section>
+ ${bvUsCk(e)}${orUsCk(e)}<p class="tiny muted" style="margin:8px 0 0">A troca vale na hora: o menu da pessoa passa a mostrar só o que o perfil permite.</p>`}</div></section>
  <section class="card" style="margin-top:12px"><header><h3>O que vê no menu</h3>${p?'':'<span class="count">tudo</span>'}</header><div class="body" style="padding-top:10px">${e.ativo===false?'<p class="small muted" style="margin:0">Inativo: não aparece na equipe.</p>':usVe(e)}</div></section>
- <div class="row" style="margin-top:14px;flex-wrap:wrap">${p&&p!=='pastor'?`<button class="btn sm" data-usx="ver" data-id="${esc(e.id)}">Ver o Portal com este perfil</button>`:''}${eu?'':`<button class="btn sm" data-usx="ativo" data-id="${esc(e.id)}"${e.ativo===false?'':' data-confirm="1"'}>${e.ativo===false?'Reativar':'Desativar'}</button>`}</div></div>`}
+ <div class="row" style="margin-top:14px;flex-wrap:wrap">${p&&!ehPast(p)?`<button class="btn sm" data-usx="ver" data-id="${esc(e.id)}">Ver o Portal com este perfil</button>`:''}${eu?'':`<button class="btn sm" data-usx="ativo" data-id="${esc(e.id)}"${e.ativo===false?'':' data-confirm="1"'}>${e.ativo===false?'Reativar':'Desativar'}</button>`}</div></div>`}
 function usAbrir(id){abrirX('us:'+id,usFicha(id))}
 document.addEventListener('click',async ev=>{const r=ev.target.closest('[data-us]');if(r&&r.closest('#app')){ev.stopImmediatePropagation();usAbrir(r.dataset.us);return}
  const b=ev.target.closest('[data-usx]');if(!b)return;ev.stopImmediatePropagation();const id=b.dataset.id,e=eq(id);if(!e||!S.admin)return;
@@ -4120,6 +4128,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset)re
  if(t.dataset.usperf!=null||t.dataset.usmin!=null){ev.stopImmediatePropagation();if(!S.admin)return;const id=t.dataset.usperf??t.dataset.usmin,e=eq(id);if(!e)return;
   const k=t.dataset.usperf!=null?'perfil':'ministerio',old=e[k]||'';try{await write('equipe/'+id,'update',{[k]:t.value});toast(k==='perfil'?'Perfil alterado':'Área alterada',{undo:()=>write('equipe/'+id,'update',{[k]:old})});setTimeout(()=>{if(S.open==='x:us:'+id)usAbrir(id)},300)}catch(x){}return}
  if(t.id==='usPf'||t.id==='usSt'){S[t.id]=t.value;render()}},true);
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-usperfout]');if(!b)return;ev.stopImmediatePropagation();if(!S.admin)return;const id=b.dataset.usperfout,e=eq(id);if(!e)return;const old=e.perfil||'';try{await write('equipe/'+id,'update',{perfil:''});toast('Perfil tirado',{undo:()=>write('equipe/'+id,'update',{perfil:old})});setTimeout(()=>{if(S.open==='x:us:'+id)usAbrir(id)},300)}catch(x){toast('Não deu para trocar: '+(x.message||x))}},true);
 document.addEventListener('input',ev=>{if(ev.target.id!=='usQ')return;ev.stopImmediatePropagation();S.usQ=ev.target.value;render()},true);
 /* ---------- Oração: pedidos no acompanhamento (Boas Vindas e Integra) -> aprovação da Ação Profética -> lista de oração -> "foi atendida?" -> testemunho -> mural ---------- */
 S.oracao=S.oracao||[];S.or=S.or||{t:'',ed:{}};
@@ -4128,9 +4137,9 @@ ICO.oracao='<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 
 {const st=document.createElement('style');st.id='oracao';st.textContent='.orbox{margin:0 0 14px}.orbox h3{display:flex;gap:8px;align-items:center}.orbox textarea,.orap textarea,.ormu textarea{width:100%;min-height:72px;resize:vertical}.orit{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card)}.orit p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}.orit .row{gap:8px;flex-wrap:wrap;align-items:center}.orst{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;background:var(--pan);color:var(--ink)}.orst.ag{background:#fff4c2;color:#6b5000}.orst.ap{background:#e5f1ff;color:#1d4f91}.orst.at{background:#e3f5ea;color:#1d6b3c}.orst.rc,.orst.en{background:var(--pan);color:var(--mut)}.orq{background:#fff9dc;border-color:#f0dc85}.orlist{counter-reset:o;list-style:none;margin:0;padding:0}.orlist li{counter-increment:o;padding:10px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:28px 1fr;gap:4px 8px}.orlist li:before{content:counter(o)".";font-weight:700;color:var(--mut)}.orlist li:last-child{border:0}.ormural{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}.ormc{background:var(--card);border:1px solid var(--line);border-radius:var(--r,14px);padding:16px;box-shadow:var(--sh)}.ormc .q{font-size:13px;color:var(--mut);margin:0 0 10px;padding-left:10px;border-left:3px solid var(--line);white-space:pre-wrap}.ormc .t{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}.ormc .w{font-size:12px;color:var(--mut)}.orck{display:flex!important;gap:8px;align-items:flex-start;font-weight:500}.orck input{width:18px;height:18px;margin-top:2px}';document.head.appendChild(st)}
 /* quem faz o quê */
 const orEu=()=>{try{return eq(UID)||{}}catch(e){return {}}};
-const orAP=()=>!!(S.admin||orEu().apLider);
+const orAP=()=>!!(S.admin||orEu().apLider||pastLidera(orEu(),/acao profetica/));
 const orInt=()=>!!(S.admin||orEu().ministerio==='integra');
-const orBV=()=>!!(S.admin||orEu().bvLider);
+const orBV=()=>!!(S.admin||orEu().bvLider||pastLidera(orEu(),/boas ?vindas/));
 const orOnde=p=>p&&noIntegra(etapa(p))?'integra':'boasvindas';
 const orPodePerg=(o,p)=>{if(S.admin)return true;const w=p?orOnde(p):o.onde;return w==='integra'?orInt():orBV()};
 const orDe=pid=>S.oracao.filter(o=>o.pid===pid).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));

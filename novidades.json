@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.17",
+      "data": "2026-12-23",
+      "itens": [
+        "Perfis pastorais: Pastor, Administrador maior, ou os dois juntos",
+        "Pastor recebe as permissões de liderança do cadastro pessoal (Boas Vindas, Ação Profética…)"
+      ]
+    },
+    {
       "versao": "1.16",
       "data": "2026-12-23",
       "itens": [
