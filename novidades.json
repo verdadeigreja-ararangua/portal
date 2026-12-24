@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.32",
+      "data": "2026-12-24",
+      "itens": [
+        "Mensagens e confirmações da escala começam em 01/01/2027"
+      ]
+    },
+    {
       "versao": "1.31",
       "data": "2026-12-24",
       "itens": [
