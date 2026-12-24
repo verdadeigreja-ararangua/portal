@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=43"></script>
+<script src="shim.js?v=44"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3027,7 +3027,7 @@ const LVN={n:0,v:1,e:2};
 function basesDe(e){try{if(!e||!e.nome)return [];const n=limpa(e.nome);return Object.entries((S.portal&&S.portal.bases)||{}).filter(([k,b])=>(b.coord||[]).some(c=>limpa(c)===n)).map(([k])=>k)}catch(x){return []}}
 function faixasDe(e){try{if(!e||!e.nome)return [];const n=limpa(e.nome);return ((S.portal&&S.portal.faixas)||[]).filter(f=>limpa(f.lider||'')===n||(f.coord||[]).some(c=>limpa(c)===n)).map(f=>f.id)}catch(x){return []}}
 function lidNomeEq(e,n){try{const a=limpa(e.nome||''),b=limpa(n||'');return !!a&&a===b}catch(x){return false}}
-function autoPerfis(e){const a=[];if(!e||!e.nome)return a;if(basesDe(e).length)a.push('coordbase');if(faixasDe(e).length)a.push('faixalider');
+function autoPerfis(e){const a=[];if(!e||!e.nome)return a;try{const H=(S.portal&&S.portal.hubsLid)||{};if([...(H.geral||[]),...(H.colid||[])].some(n=>lidNomeEq(e,n)))a.push('hublidergeral')}catch(x){}if(basesDe(e).length)a.push('coordbase');if(faixasDe(e).length)a.push('faixalider');
  try{if((S.mins||[]).some(g=>lidNomeEq(e,g.resp)||(g.lideres||[]).some(l=>lidNomeEq(e,l&&l.nome))))a.push('minlider');
   if((S.escala||[]).some(b=>temLT(b)&&['m','n'].some(k=>(((b.linhas||[])[0]||{})[k]||[]).some(x=>lidNomeEq(e,x)))))a.push('timelider');
   if((S.hubs||[]).some(h=>(h.lideres||[]).some(l=>lidNomeEq(e,l&&l.nome))))a.push('hublider');
@@ -3248,11 +3248,15 @@ function pFaixas(){
   `<div class="bnav">${F.map((f,i)=>`<button class="chip" data-a="pJump" data-t="fx-${i}">${esc(f.nome)}</button>`).join('')}</div><div class="fgrid">${F.map((f,i)=>`<div id="fx-${i}">${card(f,i)}</div>`).join('')}</div>
   <form class="padd" data-pa="addf" style="max-width:520px;margin-top:18px"><input class="inp" name="v" placeholder="Nova faixa etária (ex.: Melhor Idade)" aria-label="Nova faixa etária"><button class="btn pri">Criar faixa</button></form>`;
 }
+function hubsLidCard(){const H=(S.portal&&S.portal.hubsLid)||{},G=H.geral||[],C=H.colid||[],ed=!!window.PV_MAIOR;
+ const nm=xs=>xs.length?xs.map(x=>`<span class="ptag" style="padding-right:10px">${esc(x)}</span>`).join(''):'<span class="none">Ninguém ainda</span>';
+ const fm=(pa,xs,ph)=>ed?`<form class="padd" data-pa="${pa}" style="margin-top:6px"><input class="inp" name="v" value="${esc(xs.join('; '))}" placeholder="${ph}" aria-label="${ph}"><button class="btn">Salvar</button></form>`:'';
+ return `<section class="box" style="margin-top:12px"><div class="lbl">Liderança geral dos Hubs</div><div style="margin:6px 0 2px"><b>Líder geral</b></div>${nm(G)}${fm('sethl',G,'Nome completo do líder geral')}<div style="margin:12px 0 2px"><b>Colíderes</b></div>${nm(C)}${fm('sethc',C,'Nomes completos, separados por ;')}<small class="mut" style="display:block;margin-top:8px">Veem e cuidam de todos os Hubs. Abaixo vêm os coordenadores de cada grupo.</small></section>`}
 function pHubs(){resetQ('hubs');
  const lv=['Líder geral de Hubs','Coordenadores','Líderes de Hub','Colíderes','Membros do Hub'];
  return phead('Hubs','Pequenos grupos nas casas para gerar conexão, criar amizades e reforçar a palavra do culto de domingo.')+
  `<details class="box" style="margin-top:0"><summary>Quem cuida de quem e áreas dos Hubs</summary><div class="grid2" style="margin-top:12px"><div class="tree">${lv.map((l,i)=>`<div><em>${i?'↳':''}</em><span>${l}</span></div>`).join('')}</div>
- <div>${['Adolescentes meninas','Adolescentes meninos','Jovens meninas','Jovens meninos','Casais jovens','Adultos casados','Adultos casados com filhos'].map(a=>`<span class="ptag" style="padding-right:10px">${a}</span>`).join('')}</div></div></details>`+vGrupos('hubs');
+ <div>${['Adolescentes meninas','Adolescentes meninos','Jovens meninas','Jovens meninos','Casais jovens','Adultos casados','Adultos casados com filhos'].map(a=>`<span class="ptag" style="padding-right:10px">${a}</span>`).join('')}</div></div></details>`+hubsLidCard()+vGrupos('hubs');
 }
 function pMins(){resetQ('ministerios');
  return phead('Ministérios','As equipes de serviço. A área de cada ministério é a base dele (Celebração, Edificação, Alcance ou Apoio).','<span class="chipy">Escalas em breve</span>')+vGrupos('ministerios');
@@ -3784,6 +3788,7 @@ document.addEventListener('submit',ev=>{
  if(f.dataset.pa==='addc'){const b=S.portal.bases[f.dataset.b];if(b.coord.length<3)b.coord.push(v)}
  else if(f.dataset.pa==='addi')S.portal.bases[f.dataset.b].itens.push(v);
  else if(f.dataset.pa==='setfl'){S.portal.faixas[+f.dataset.f].lider=v;toast('Liderança salva')}
+ else if(f.dataset.pa==='sethl'||f.dataset.pa==='sethc'){const H=S.portal.hubsLid=S.portal.hubsLid||{geral:[],colid:[]};H[f.dataset.pa==='sethl'?'geral':'colid']=String(v).split(/\s*;\s*/).map(x=>x.trim()).filter(Boolean);toast('Liderança dos Hubs salva')}
  else if(f.dataset.pa==='addfe')S.portal.faixas[+f.dataset.f].equipes.push(v);
  else if(f.dataset.pa==='addfv')S.portal.faixas[+f.dataset.f].eventos.push(v);
  else if(f.dataset.pa==='addf')S.portal.faixas.push({id:'f'+Date.now().toString(36),nome:v,lider:'',equipes:[],eventos:[]});
