@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.47",
+      "data": "2026-12-24",
+      "itens": [
+        "Bases do RH lidas uma vez por dia: mudanças avisam a Eveline, a Samira e a Thaís, e aparecem nas Pendências do RH para aprovar"
+      ]
+    },
+    {
       "versao": "1.46",
       "data": "2026-12-24",
       "itens": [

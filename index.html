@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=50"></script>
+<script src="shim.js?v=51"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2632,18 +2632,22 @@ async function baixarXlsx(fileId){const mcp=await claude.use('mcp');if(!mcp)thro
  if(!b64&&typeof r.payload==='string'&&/^[A-Za-z0-9+/=\s]{200,}$/.test(r.payload))b64=r.payload;
  if(!b64&&r.payload&&typeof r.payload==='object')b64=r.payload.content||r.payload.data||r.payload.blob||'';
  if(!b64)throw {code:'formato'};await xlsxLib();return XLSX.read(b64.replace(/\s/g,''),{type:'base64'})}
+let RHL=null;
+async function rhWb(base,fid){const temMcp=typeof claude!=='undefined'&&claude.use&&await Promise.resolve().then(()=>claude.use('mcp')).catch(()=>null);if(temMcp)return baixarXlsx(fid);
+ if(!RHL){const r=window.pvRpc?await window.pvRpc('rh_leitura_ler',{p_igreja:'ararangua'}):{error:1};if(r.error||!r.data||!r.data.length)throw {code:'semleitura'};RHL=new Map(r.data.map(x=>[x.base,x.abas||{}]));setTimeout(()=>{RHL=null},60000)}
+ const ab=RHL.get(base);if(!ab)throw {code:'semleitura'};return {SheetNames:Object.keys(ab),_rows:ab}}
 const RHF=[['nome','Nome'],['tel','Telefone'],['ass','Assinatura'],['ant','Antecedentes'],['menor','Menor/Responsável'],['obs','Observações']];
 async function rhSync(manual){if(RHSYNC||!db||!S.admin||!S.rhb.v.length)return;RHSYNC=true;
  try{const tx=v=>{v=String(v==null?'':v).trim();return v==='None'?'':v},P=new Map(),lidas=[];
-  for(const [b,fid] of RH_BASES){const wb=await baixarXlsx(fid);lidas.push(b);
-   for(const nm of wb.SheetNames){if(RH_SKIP.has(norm(nm)))continue;const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false});
+  for(const [b,fid] of RH_BASES){const wb=await rhWb(b,fid);lidas.push(b);
+   for(const nm of wb.SheetNames){if(RH_SKIP.has(norm(nm)))continue;const rows=(wb._rows?wb._rows[nm]:XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false}));
     const hi=rows.findIndex(r=>norm(r[1])==='nome completo');if(hi<0)continue;
     for(const r of rows.slice(hi+1)){const nome=tx(r[1]);if(!nome)continue;const k=rtok(nome).join(' ');if(!k)continue;
      const o=P.get(k)||{d:{nome,tel:dig(r[2]),ass:tx(r[5]),ant:tx(r[6]),menor:tx(r[7])},mins:[],obs:[]};const ob=tx(r[9]);if(ob&&!o.obs.includes(ob))o.obs.push(ob);
      o.mins.push({b,m:nm.trim(),s:tx(r[8])||'Ativo'});P.set(k,o)}}}
   if(lidas.length<RH_BASES.length||P.size<50){if(manual)toast('Não consegui ler todas as bases; não mudei nada');return}
   const U=null;if(0){const wb=null;const nm=null;
-   if(nm){const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false});const hi=rows.findIndex(r=>norm(r[1])==='nome completo');
+   if(nm){const rows=(wb._rows?wb._rows[nm]:XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false}));const hi=rows.findIndex(r=>norm(r[1])==='nome completo');
     if(hi>=0){U=new Map();for(const r of rows.slice(hi+1)){const nome=tx(r[1]);if(!nome)continue;U.set(rtok(nome).join(' '),{nome,tel:dig(r[2]),bases:tx(r[4]),ass:tx(r[6]),ant:tx(r[7]),menor:tx(r[8]),obs:tx(r[9])})}}}}
   const I=rhIdx(),vistos=new Set(),itens=[],BS=new Set(RH_BASES.map(x=>x[0])),mk=m=>m.b+' · '+m.m,soOB=s=>String(s||'').split(' | ').map(x=>x.trim()).filter(Boolean);
   const casar=(nome,tel)=>{const t=rtok(nome);let p=null;const e=I.ex.get(t.join(' '));if(e&&e.length===1)p=e[0];
@@ -2685,7 +2689,7 @@ async function rhSync(manual){if(RHSYNC||!db||!S.admin||!S.rhb.v.length)return;R
   if(mudou)await write('config/rhpend','set',{em:agora(),itens:fin});
   await write('config/rhsync','set',{ign,em:agora(),n:fin.length,fonte:'bases'});
   if(manual||(mudou&&fin.length))toast(fin.length?'As bases do RH têm '+fin.length+' ponto'+(fin.length==1?'':'s')+' para você conferir':'Portal e bases do RH estão iguais');
- }catch(e){const c=e&&e.code;if(manual)toast(c==='needs_reauth'?'Reconecte o Google Drive em Configurações → Conectores':c==='semconector'?'A ligação com o Google Drive não está disponível neste aparelho':'Não consegui ler as bases agora')}
+ }catch(e){const c=e&&e.code;if(manual)toast(c==='needs_reauth'?'Reconecte o Google Drive em Configurações → Conectores':c==='semconector'?'A ligação com o Google Drive não está disponível neste aparelho':c==='semleitura'?'A leitura diária das bases do RH ainda não trouxe dados':'Não consegui ler as bases agora')}
  finally{RHSYNC=false;if(['rh','inicio'].includes(S.view))render()}}
 const RH_BASES=[['Alcance','1lQwuzwUfVWiQlzUga2yRLFQbDVKFQpDXrgfIG0C02PA'],['Edificação','1OuM8sNV4WvX6JAA8VcFNWpjm4NlT1-9kyAcKpC44aog'],['Apoio','1FaTWXmqOQczmueX4RdriZrDf1Tl1vRh73NeeELXgxzs'],['Celebração','1Vld8yaBS3UoNUp6ArMNKy-dwHnbqw7Ve0sZmYBwyF9Q'],['Play','11NDw3jO0Ef7w618QcktCIpYqboANeRrxEHvjDWpiXho']];
 const RH_SKIP=new Set(['ORIENTAÇÕES','LISTAS','EKLESIA_HUB','Grupos X Bases'].map(norm));
