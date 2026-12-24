@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.44",
+      "data": "2026-12-24",
+      "itens": [
+        "Configurações aparece para Pastor e Administrador maior, Administrador maior e Administrador"
+      ]
+    },
+    {
       "versao": "1.43",
       "data": "2026-12-24",
       "itens": [

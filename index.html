@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=47"></script>
+<script src="shim.js?v=48"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1351,7 +1351,7 @@ function gate(){
   if(m.ativo===false)return `<div class="gate card"><div class="body" style="padding:22px"><h2>Acesso desativado</h2><p class="muted">Seu cadastro na equipe está desativado. Fale com a liderança do Boas Vindas ou do Integra.</p></div></div>`;
   return '';
 }
-function meBox(){const b=$('#meBox');if(!b)return;const m=eq(UID);if(window.PV_MAIOR){b.dataset.a='nav';b.dataset.v='config';b.style.cursor=''}else{delete b.dataset.a;b.style.cursor='default'}b.innerHTML=m?`<span class="av">${esc(ini(m.nome))}</span><span>${esc(m.nome)}<small>${MIN[m.ministerio]||''}</small></span>`:`<span class="av">?</span><span>Sem cadastro<small>Configurações</small></span>`}
+function meBox(){const b=$('#meBox');if(!b)return;const m=eq(UID);if(souCfg()){b.dataset.a='nav';b.dataset.v='config';b.style.cursor=''}else{delete b.dataset.a;b.style.cursor='default'}b.innerHTML=m?`<span class="av">${esc(ini(m.nome))}</span><span>${esc(m.nome)}<small>${MIN[m.ministerio]||''}</small></span>`:`<span class="av">?</span><span>Sem cadastro<small>Configurações</small></span>`}
 
 /* foto da ficha */
 const PROMPT=`Esta foto mostra uma ficha de visitante "Bem-vindo" da Verdade Igreja, preenchida à mão, em português do Brasil. Os campos impressos são: Nome, Data Nasc., Celular, Estado Civil (Solteiro / Casado), Tem filhos? (Sim - Idade / Não), Cidade, Bairro, Profissão, Pedido de Oração, Como você conheceu a Verdade Igreja? (Amigo / Rede Social / Estava passando por aqui e me chamou atenção), Essa é minha (Primeira vez / Segunda vez), Você é membro de outra igreja? (Sim / Não).
@@ -3035,7 +3035,7 @@ function autoPerfis(e){const a=[];if(!e||!e.nome)return a;try{const H=(S.portal&
 function perfisJuntos(a,b){if(!a)return b;if(!b)return a;const acc={};for(const t of new Set([...Object.keys(a.acc||{}),...Object.keys(b.acc||{})])){const x=(a.acc||{})[t]||'n',y=(b.acc||{})[t]||'n';acc[t]=LVN[x]>=LVN[y]?x:y}return {id:a.id,nome:a.nome+' + '+b.nome,acc}}
 function navPerfil(){try{if(S.admin)return S.verComo||'';const e=eq(UID);return (e&&e.perfil)||autoPerfis(e)[0]||''}catch(x){return ''}}
 function navPode(){let p=null;try{const id=navPerfil(),P=(S.portal&&S.portal.perfis)||[];p=id&&!PFIXO(id)?P.find(x=>x.id===id)||null:null;if(p&&!(S.admin&&S.verComo))for(const ap of autoPerfis(eq(UID)))if(ap!==p.id){const q=P.find(x=>x.id===ap);if(q)p=perfisJuntos(p,q)}}catch(x){p=null}
- return k=>{if(k==='acessos'||k==='usuarios')return !!S.admin;if(k==='config')return !!window.PV_MAIOR;if(k==='financeiro'&&window.PV_ESC&&!(window.PV_MAIOR||window.PV_ESC.tesoureiro))return false;if(!p)return true;const t=k in NAVK?NAVK[k]:k;if(!t)return true;const l=(p.acc||{})[t];return !l||l!=='n'}}
+ return k=>{if(k==='acessos'||k==='usuarios')return !!S.admin;if(k==='config')return souCfg();if(k==='financeiro'&&window.PV_ESC&&!(window.PV_MAIOR||window.PV_ESC.tesoureiro))return false;if(!p)return true;const t=k in NAVK?NAVK[k]:k;if(!t)return true;const l=(p.acc||{})[t];return !l||l!=='n'}}
 document.addEventListener('click',ev=>{if(!ev.target.closest('[data-a="vcSair"]'))return;ev.stopImmediatePropagation();S.verComo='';render()},true);
 function navBuild(v){
  const cur=NAVA[v]||v,ni=contInterf();
@@ -4175,7 +4175,7 @@ function ntVoltar(){const H=window.VHIST||[],pd=navPode();let v='';while(H.lengt
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-nt]');if(!b)return;ev.preventDefault();ev.stopImmediatePropagation();
  if(b.dataset.nt==='voltar'){ntVoltar();return}
  if(!$('#modal').hidden){$('#modal').hidden=true;return}if(!$('#dw').hidden){fechar();return}window.VHIST=[];go('inicio')},true);
-const usPerf=e=>(e&&e.perfil)||autoPerfis(e)[0]||'';const PASTORAIS=['pastor','pastormaior','maior'],ehPast=p=>PASTORAIS.includes(p),PFIXO=p=>p==='pastor'||p==='pastormaior',souPM=()=>{try{const e=eq(UID);return !!(e&&e.perfil==='pastormaior')}catch(x){return false}};
+const usPerf=e=>(e&&e.perfil)||autoPerfis(e)[0]||'';const PASTORAIS=['pastor','pastormaior','maior'],ehPast=p=>PASTORAIS.includes(p),PFIXO=p=>p==='pastor'||p==='pastormaior',souCfg=()=>{if(window.PV_MAIOR)return true;try{const e=eq(UID);return !!(e&&['pastormaior','maior','administrador'].includes(e.perfil))}catch(x){return false}},souPM=()=>{try{const e=eq(UID);return !!(e&&e.perfil==='pastormaior')}catch(x){return false}};
 function usTag(e){const eu=e.id===UID;if(eu&&S.admin)return '<span class="ustg adm">Você · administrador</span>';const p=usPerf(e);return p?`<span class="ustg pf">${esc(perfNome(p)||p)}</span>`:'<span class="ustg">Sem perfil · vê tudo</span>'}
 const usSit=e=>e.ativo===false?'<span class="ustg off">Inativo</span>':'<span class="ustg ok">Ativo</span>';
 function usLista(){const q=norm(S.usQ||''),pf=S.usPf||'',st=S.usSt||'ativos';
