@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.50",
+      "data": "2026-12-24",
+      "itens": [
+        "Novo perfil Voluntário: quem serve vê Meu cadastro, Meus ministérios (com a escala do ministério) e Agenda, conforme o perfil de acesso",
+        "Membro e Visitante seguem o que estiver marcado nos perfis de acesso"
+      ]
+    },
+    {
       "versao": "1.49",
       "data": "2026-12-24",
       "itens": [

@@ -538,13 +538,64 @@
     };
   }
 
+  /* ---------- perfis Voluntário / Membro / Visitante: abas da tela da pessoa ---------- */
+  function quadroPessoa(d, p) {
+    sb.rpc('meu_quadro', { p_igreja: CFG.igreja }).then(function (r) {
+      var q = r && !r.error && r.data; if (!q) return;
+      var acc = q.acc || {}, pode = function (k) { return acc[k] && acc[k] !== 'n'; };
+      var abas = [['inicio', 'Início']];
+      if (pode('membros')) abas.push(['cad', 'Meu cadastro']);
+      if ((pode('escala') || pode('ministerios')) && ((q.escalas || []).length || (q.ministerios || []).length)) abas.push(['min', 'Meu ministério']);
+      if (pode('agenda')) abas.push(['ag', 'Agenda']);
+      if (abas.length < 2) return;
+      var chip = d.querySelector('.chip'); if (chip && q.perfil === 'voluntario') chip.textContent = chip.textContent + ' · Voluntário';
+      var h1 = d.querySelector('h1'); var nav = document.createElement('div'); nav.id = 'pvAbasP'; nav.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px';
+      nav.innerHTML = abas.map(function (a, i) { return '<button type="button" data-pva="' + a[0] + '" style="border:1px solid #0b0b0c;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;background:' + (i ? '#fff' : '#ffdd32') + ';color:#0b0b0c">' + escT(a[1]) + '</button>'; }).join('');
+      h1.parentNode.insertBefore(nav, h1.nextSibling);
+      var alvo = document.createElement('div'); alvo.id = 'pvAbaC'; alvo.style.display = 'none'; nav.parentNode.insertBefore(alvo, nav.nextSibling);
+      var inicio = Array.prototype.slice.call(d.querySelectorAll('#pvAbaC ~ *')).filter(function (el) { return el.id !== 'pvSairP'; });
+      var me = String(p.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      var nl = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+      var nomeH = function (s) { return nl(s) === me ? '<b>' + escT(s) + '</b>' : escT(s); };
+      var fmtN = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (s || '—'); };
+      function htmlAba(k) {
+        if (k === 'cad') {
+          var li = function (l, v) { return '<div style="border-top:1px solid #e6e6ea;padding:8px 0"><div style="font-size:13px;color:#6b6b70">' + l + '</div><div>' + escT(v || '—') + '</div></div>'; };
+          return '<h2 style="font-size:18px;margin:4px 0 6px">Meu cadastro</h2>' + li('Nome completo', p.nome) + li('Celular', p.celular) + li('E-mail', p.email) + li('Nascimento', fmtN(p.nasc)) + li('Vínculo', TIPOS[p.tipoPortal] || 'Visitante') + li('Hub', p.hub) +
+            '<p style="font-size:13px;color:#6b6b70;margin:10px 0">Documentos e endereço ficam só com o RH. Mudanças passam pela conferência da administração.</p><button type="button" class="sec" id="pvAtuCad" style="margin:0">Atualizar meus dados</button>';
+        }
+        if (k === 'min') {
+          var ms = (q.ministerios || []).map(function (m) { var L = [m.resp].concat(m.lideres || []).filter(Boolean); return '<div style="border-top:1px solid #e6e6ea;padding:8px 0"><b>' + escT(m.nome) + '</b>' + (m.area ? ' <span style="color:#6b6b70;font-size:13px">· ' + escT(m.area) + '</span>' : '') + (L.length ? '<div style="font-size:14px">Liderança: ' + L.filter(function (x, i) { return L.indexOf(x) === i; }).map(escT).join(', ') + '</div>' : '') + '</div>'; }).join('');
+          var es = (q.escalas || []).map(function (e) {
+            var linhas = e.linhas || [], t = '';
+            ['m', 'n'].forEach(function (k2) {
+              var rows = [];
+              for (var j = 0; j < 6; j++) { var ns = linhas.map(function (l) { return ((l[k2] || [])[j] || '').trim() ? (l.funcao && linhas.length > 1 ? l.funcao + ': ' : '') + nomeH(String(l[k2][j]).trim()) : ''; }).filter(Boolean); if (ns.length) rows.push('<li><b>Time ' + (j + 1) + '</b> · ' + ns.join(', ') + '</li>'); }
+              if (rows.length) t += '<div style="font-size:13px;color:#6b6b70;margin:6px 0 2px">' + (k2 === 'm' ? 'Manhã' : 'Noite') + '</div><ul style="margin:0 0 4px 18px;padding:0">' + rows.join('') + '</ul>';
+            });
+            var lid = e.lider || {}; return '<details style="border-top:1px solid #e6e6ea;padding:8px 0"><summary style="cursor:pointer"><b>' + escT(e.nome) + '</b>' + ((lid.manha || lid.noite) ? ' <span style="font-size:13px;color:#6b6b70">· líder: ' + escT([lid.manha, lid.noite].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(' / ')) + '</span>' : '') + '</summary>' + t + '</details>';
+          }).join('');
+          return '<h2 style="font-size:18px;margin:4px 0 6px">Meus ministérios</h2>' + (ms || '<p style="color:#6b6b70">Nenhum ministério encontrado.</p>') + (es ? '<h2 style="font-size:18px;margin:14px 0 6px">Escala dos meus ministérios</h2><p style="font-size:13px;color:#6b6b70;margin:0 0 4px">Toque no ministério para ver quem serve em cada time.</p>' + es : '');
+        }
+        if (k === 'ag') return '<h2 style="font-size:18px;margin:4px 0 6px">Agenda</h2><p style="color:#6b6b70">A agenda da igreja vai aparecer aqui.</p>';
+        return '';
+      }
+      nav.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-pva]'); if (!b) return; var k = b.dataset.pva;
+        nav.querySelectorAll('[data-pva]').forEach(function (x) { x.style.background = x === b ? '#ffdd32' : '#fff'; });
+        inicio.forEach(function (el) { el.style.display = k === 'inicio' ? '' : 'none'; });
+        alvo.style.display = k === 'inicio' ? 'none' : ''; alvo.innerHTML = htmlAba(k);
+        var at = alvo.querySelector('#pvAtuCad'); if (at) at.onclick = function () { abrePrimeiroAcesso(false, ''); };
+      });
+    });
+  }
   function telaPessoa(dados) {
     function mostra(p) {
       if (!p) { telaCelular('Não encontramos o seu cadastro. Tente de novo.'); return; }
       var d = tela('<span class="chip">' + escT(TIPOS[p.tipoPortal] || 'Visitante') + '</span><h1>Olá, ' + escT(String(p.nome || '').split(' ')[0]) + '!</h1><p>Que bom ter você na família <b>Verdade Igreja</b>. Este é o seu caminho:</p>' +
         '<ul class="passos">' + PASSOS_P.map(function (x) { var ok = x[1](p); return '<li>' + (ok ? '<span class="ok">✓</span>' : '<span class="no"></span>') + escT(x[0]) + '</li>'; }).join('') + '</ul>' +
         '<div class="pvPushBox">' + pushBotao() + '</div><div id="pvMsgsP"></div><div id="pvMinhaEscP"></div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
-      carregaMsgs();
+      carregaMsgs(); quadroPessoa(d, p);
       d.querySelector('#pvSairP').onclick = function () { user.sair(); };
       carregaMinhaEsc().then(function (x) { var el = d.querySelector('#pvMinhaEscP'); if (el) el.innerHTML = minhaEscalaHtml(x.e, x.c); });
     }
@@ -1106,7 +1157,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.49';
+  var PV_VERSAO = '1.50';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
