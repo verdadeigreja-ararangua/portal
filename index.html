@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=27"></script>
+<script src="shim.js?v=28"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -571,6 +571,32 @@ main pre{white-space:pre-wrap;overflow-wrap:anywhere}
  table.vt.ed td{flex:1 1 140px}table.vt.ed td:first-child{flex:1 1 100%}
  table.vt.ed td[data-l]:not([data-l=""])::before{display:block;content:attr(data-l)}
 }
+
+/* sem rolagem para o lado: tudo quebra linha e cabe na largura */
+html,body{overflow-x:hidden;max-width:100%}
+#app,.sheet,.mbox,.bgbox{overflow-x:hidden}
+img,video,iframe,canvas,svg{max-width:100%}
+table{max-width:100%}
+td,th{overflow-wrap:anywhere}
+.chips{flex-wrap:wrap;overflow-x:visible}
+.scroll{overflow-x:visible}
+.scroll table,.bsec .etab,.etab.ed{min-width:0!important;width:100%;table-layout:fixed}
+.etab td:first-child,.etab th{white-space:normal}
+.grid2>.card>.body{overflow-x:hidden;overflow-y:auto}
+pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
+.accl{display:grid;gap:10px}
+.accp{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:0 14px}
+.accp>summary{cursor:pointer;list-style:none;padding:12px 0;display:flex;align-items:center;gap:10px}
+.accp>summary::-webkit-details-marker{display:none}
+.accp>summary::after{content:'›';margin-left:auto;font-size:20px;color:var(--mut);transition:transform .15s}
+.accp[open]>summary::after{transform:rotate(90deg)}
+.accn{display:flex;flex-direction:column}.accn small{color:var(--mut);font-size:13px}
+.accp[open]{padding-bottom:14px}
+.accg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.acci{display:flex;align-items:center;gap:8px;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:14px;min-width:0}
+.acci span{min-width:0;overflow-wrap:anywhere}
+.acci .lv{width:64px;flex:none}
+
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -2802,7 +2828,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-z]');if(
 document.addEventListener('input',ev=>{if(ev.target.id==='arvQ'){S.arv.q=ev.target.value;clearTimeout(ev.target._t);ev.target._t=setTimeout(render,250)}});
 
 /* ---------- IntegraHub: movimento (escalada) de cada pessoa nos Hubs ---------- */
-{const st=document.createElement('style');st.textContent='.igw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--pan)}.igt{width:100%;border-collapse:collapse;font-size:14px}.igt th,.igt td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.igt th{font-size:12px;color:var(--mut,#666);white-space:nowrap}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='.igw{overflow-x:hidden;border:1px solid var(--line);border-radius:12px;background:var(--pan)}.igt{width:100%;border-collapse:collapse;font-size:14px}.igt th,.igt td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.igt th{font-size:12px;color:var(--mut,#666);white-space:normal}.igt{table-layout:fixed}.igt td{overflow-wrap:anywhere}';document.head.appendChild(st)}
 S.ig=null;S.igv={aba:'',q:'',st:'',sem:''};let IGI=null;
 getJ('integra.json').then(a=>{if(a){S.ig=a;IGI=null;render()}}).catch(()=>{});
 const IGST={c:['Concluído','#1f8a4c'],f:['Cursando','#c98a00'],p:['Pendente','#b3261e'],v:['Convidado','#5b6bd6']};
@@ -3209,9 +3235,9 @@ function pAcessos(){
  const cell=(p,k)=>{const l=p.acc[k];return `<td><button class="lv ${l}" data-a="pLv" data-p="${esc(p.id)}" data-k="${k}" aria-label="${esc(p.nome)} em ${PTN[k]}: ${LV[l]}">${LV[l]}</button></td>`};
  return phead('Perfis de acesso','Defina o que cada perfil pode fazer em cada aba. Toque numa célula para trocar: sem acesso → ver → editar. Os perfis já vêm com uma sugestão, é só ajustar.')+
  `<div class="legend"><span class="lv n" style="display:inline-grid;place-items:center">—</span> sem acesso <span class="lv v" style="display:inline-grid;place-items:center">Ver</span> só olha <span class="lv e" style="display:inline-grid;place-items:center">Editar</span> pode cadastrar e mudar</div>
- <p class="tiny muted" style="margin:0 0 6px">Arraste a tabela para o lado (ou use a barra embaixo dela) para ver todas as abas. A coluna dos perfis e os títulos ficam parados.</p><div class="acc"><table><thead><tr><th>Perfil</th>${PTABS.map(t=>`<th>${t[1]}</th>`).join('')}</tr></thead><tbody>
- ${S.portal.perfis.map(p=>`<tr><td>${esc(p.nome)}<small class="tiny muted" style="display:block;font-weight:400">${usCont(p.id)}</small>${ehPast(p.id)?'':`<button class="delp" data-a="pDelp" data-p="${esc(p.id)}" data-confirm="1" aria-label="Apagar perfil ${esc(p.nome)}">×</button>`}</td>${PTABS.map(t=>cell(p,t[0])).join('')}</tr>`).join('')}
- </tbody></table></div>
+ <p class="tiny muted" style="margin:0 0 8px">Toque num perfil para abrir. Ele continua aberto enquanto você troca os acessos.</p><div class="accl">
+ ${S.portal.perfis.map(p=>{const n=PTABS.filter(t=>p.acc[t[0]]!=='n').length;return `<details class="accp" data-pf="${esc(p.id)}"><summary><span class="accn"><b>${esc(p.nome)}</b><small>${usCont(p.id)} · ${n} de ${PTABS.length} abas</small></span></summary><div class="accg">${PTABS.map(t=>`<div class="acci"><span>${t[1]}</span>${cell(p,t[0]).replace(/^<td>|<\/td>$/g,'')}</div>`).join('')}</div>${ehPast(p.id)?'':`<div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn sm" data-a="pDelp" data-p="${esc(p.id)}" data-confirm="1">Apagar perfil</button></div>`}</details>`}).join('')}
+ </div>
  <form class="padd" data-pa="addp" style="max-width:520px;margin-top:14px"><input class="inp" name="v" placeholder="Novo perfil (ex.: Secretaria)" aria-label="Nome do novo perfil"><button class="btn pri">Criar perfil</button></form>
  <p class="small muted" style="margin-top:14px">Membro e Visitante ficam sem acesso ao portal: eles vão entrar pelo app do membro, que vem depois. O menu de cada pessoa mostra só as abas que o perfil dela pode ver (sem acesso = a aba some do menu). O perfil de cada um se escolhe em Configurações › Usuários; quem está sem perfil continua vendo o menu inteiro. Quem administra o portal sempre vê tudo e pode conferir o menu de um perfil com Ver como, no Início.</p>`;
 }
@@ -3375,7 +3401,7 @@ function redesForm(){const R=S.redes,ed=S.admin;
  <label class="f" style="margin-top:12px">Ministrações <span class="tiny muted">(uma por linha: data | título | quem ministrou | link)</span><textarea class="inp" name="mins" rows="10" ${ed?'':'readonly'} placeholder="13/12/2026 | Título da mensagem | Pr. Nome | https://youtube.com/...">${esc(min)}</textarea></label>
  ${ed?'<div class="row" style="margin-top:14px"><button class="btn pri">Salvar</button></div>':''}</form></div>`}
 const brDt=s=>{const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);if(!m)return /^\d{4}-\d{2}-\d{2}$/.test(String(s).trim())?String(s).trim():'';const y=m[3]?(m[3].length==2?'20'+m[3]:m[3]):hoje().slice(0,4);return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')};
-function abrirX(k,html){S.open='x:'+k;$('#sheet').innerHTML=html;$('#dw').hidden=false;$('#sheet').scrollTop=0}
+function abrirX(k,html){const mesma=S.open==='x:'+k&&!$('#dw').hidden,top=$('#sheet').scrollTop;S.open='x:'+k;$('#sheet').innerHTML=html;$('#dw').hidden=false;$('#sheet').scrollTop=mesma?top:0}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a="presGo"],[data-a="agGo"],[data-a="escConfGo"],[data-a="atAbrir"],[data-a="redesEd"]');if(!b)return;ev.stopImmediatePropagation();ev.preventDefault();const a=b.dataset.a;
  if(a==='presGo'){S.ag.sel='';S.ag.edit='';S.ag.t='pres';go('agenda')}
  else if(a==='agGo'){S.ag.sel=b.dataset.v;S.ag.edit='';go('agenda')}
@@ -3727,7 +3753,9 @@ function render(){LKC=null;LKV++;
   meBox();
   const g=gate();if(g){$('#app').innerHTML=g;navBuild('');return}
   if(!navPode()(S.view)){S.view='inicio';try{history.replaceState(null,'','#inicio')}catch(e){}}
+  const vy=window.scrollY,mainEl=document.querySelector('main'),my=mainEl?mainEl.scrollTop:0,vw0=render._v;render._v=S.view;
   $('#app').innerHTML=navTopo()+VIEWS[S.view]();
+  if(vw0===S.view){try{window.scrollTo(0,vy);if(mainEl)mainEl.scrollTop=my}catch(_){}}
   const ds=document.querySelectorAll('#app details');if(ds.length===opens.length)ds.forEach((d,i)=>{if(opens[i])d.open=true});
   if(aid){const e=document.getElementById(aid);if(e){e.focus();if(ss&&e.setSelectionRange)try{e.setSelectionRange(...ss)}catch(_){}}}
   navBuild(S.view);agDivRef();

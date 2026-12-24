@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.24",
+      "data": "2026-12-23",
+      "itens": [
+        "Todas as telas rolam só para cima e para baixo, nunca para o lado",
+        "Perfis de acesso em cartões: ao trocar um acesso, a tela fica onde está",
+        "Fichas abertas não voltam ao topo depois de salvar"
+      ]
+    },
+    {
       "versao": "1.23",
       "data": "2026-12-23",
       "itens": [
