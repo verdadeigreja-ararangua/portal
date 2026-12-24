@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=28"></script>
+<script src="shim.js?v=29"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2985,8 +2985,6 @@ PF('hubcoord','Coordenador de Hubs',{integra:'v',aniver:'v',membros:'v',hubs:'e'
 PF('hublider','Líder de Hub',{aniver:'v',membros:'v',hubs:'v',escalada:'v'}),
 PF('hubcolider','Colíder de Hub',{hubs:'v'}),
 PF('minlider','Líder de ministério',{aniver:'v',rh:'v',agenda:'v',membros:'v',ministerios:'v',escala:'e'}),
-PF('conexaoeq','Equipe Conexão',{integra:'e',aniver:'v',agenda:'v',comunicados:'e',membros:'v',conexao:'e',escalada:'e'}),
-PF('playeq','Equipe Play',{play:'e'}),
 PF('tesouraria','Tesouraria',{financeiro:'e'}),
 PF('membro','Membro',{}),
 PF('visitante','Visitante',{})];
@@ -3018,7 +3016,7 @@ function basesDe(e){try{if(!e||!e.nome)return [];const n=limpa(e.nome);return Ob
 function perfisJuntos(a,b){if(!a)return b;if(!b)return a;const acc={};for(const t of new Set([...Object.keys(a.acc||{}),...Object.keys(b.acc||{})])){const x=(a.acc||{})[t]||'n',y=(b.acc||{})[t]||'n';acc[t]=LVN[x]>=LVN[y]?x:y}return {id:a.id,nome:a.nome+' + '+b.nome,acc}}
 function navPerfil(){try{if(S.admin)return S.verComo||'';const e=eq(UID);return (e&&e.perfil)||(basesDe(e).length?'coordbase':'')}catch(x){return ''}}
 function navPode(){let p=null;try{const id=navPerfil(),P=(S.portal&&S.portal.perfis)||[];p=id&&!ehPast(id)?P.find(x=>x.id===id)||null:null;if(p&&p.id!=='coordbase'&&!(S.admin&&S.verComo)&&basesDe(eq(UID)).length)p=perfisJuntos(p,P.find(x=>x.id==='coordbase'))}catch(x){p=null}
- return k=>{if(k==='acessos'||k==='usuarios')return !!S.admin;if(!p)return true;const t=k in NAVK?NAVK[k]:k;if(!t)return true;const l=(p.acc||{})[t];return !l||l!=='n'}}
+ return k=>{if(k==='acessos'||k==='usuarios')return !!S.admin;if(k==='financeiro'&&window.PV_ESC&&!(window.PV_MAIOR||window.PV_ESC.tesoureiro))return false;if(!p)return true;const t=k in NAVK?NAVK[k]:k;if(!t)return true;const l=(p.acc||{})[t];return !l||l!=='n'}}
 document.addEventListener('click',ev=>{if(!ev.target.closest('[data-a="vcSair"]'))return;ev.stopImmediatePropagation();S.verComo='';render()},true);
 function navBuild(v){
  const cur=NAVA[v]||v,ni=contInterf();
@@ -3069,7 +3067,7 @@ const perfNome=id=>(S.portal.perfis.find(p=>p.id===id)||{}).nome||'';
 function dbCard(ic,t,body,go,w2){return `<section class="dbc${w2?' w2':''}"${go?` data-a="nav" data-v="${go}" role="button" tabindex="0"`:''}><h3>${ico(ic)}<span>${t}</span></h3>${body}</section>`}
 const dbLn=(a,b,hot,act)=>`<div class="dbl"${act||''}><span>${a}</span><b class="${hot&&b?'late':''}">${b}</b></div>`;
 function pInicio(){
- const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq',all=ehPast(pf)||pf==='administrador'||pf==='coordbase'||!pf;
+ const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq'||!!(window.PV_ESC&&window.PV_ESC.conexao),all=ehPast(pf)||pf==='administrador'||pf==='coordbase'||!pf;
  const A=S.pessoas.filter(p=>!p.arquivado),c={};for(const p of A){const e=etapa(p);c[e]=(c[e]||0)+1}
  const hr=new Date().getHours(),sau=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
  const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
