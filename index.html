@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=48"></script>
+<script src="shim.js?v=49"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2508,18 +2508,40 @@ function auParse(txt){const rows=String(txt||'').trim().split(/\r?\n/).map(l=>l.
  return {novos,rep}}
 
 /* ---------- Árvore da família ---------- */
-let FI=null;
-function famIdx(){if(FI)return FI;FI={pa:new Map(),fi:new Map(),dr:new Map()};const ad=(m,a,b)=>{(m.get(a)||m.set(a,new Set()).get(a)).add(b)};
+let FI=null;const FN={};
+function famIdx(){const sig=(S.pessoas||[]).length+'|'+Object.keys(S.famx||{}).length+'|'+(S.mbase||[]).length;if(FI&&FI._s===sig)return FI;FI={_s:sig,pa:new Map(),fi:new Map(),dr:new Map(),cj:new Map(),ir:new Map(),nm:new Map(),ex:new Map()};const ad=(m,a,b)=>{(m.get(a)||m.set(a,new Set()).get(a)).add(b)};
  for(const [c,p] of S.fam.p){ad(FI.pa,String(c),String(p));ad(FI.fi,String(p),String(c))}for(const [c,s] of S.fam.d){ad(FI.dr,String(c),String(s));ad(FI.dr,String(s),String(c))}
- for(const [id,x] of Object.entries(S.famx))for(const p of x.pais||[]){ad(FI.pa,id,String(p));ad(FI.fi,String(p),id)}return FI}
+ for(const [id,x] of Object.entries(S.famx))for(const p of x.pais||[]){ad(FI.pa,id,String(p));ad(FI.fi,String(p),id)}
+ try{const PI=new Map((S.pessoas||[]).map(p=>[p.id,p]));
+  const kOf=(pid,nm)=>{const p=pid&&PI.get(pid);if(p){const mb=(p.membroId&&mIdx().cod.get(String(p.membroId)))||membroDe(p.nome);if(mb)return famKey(mb);FN['p:'+pid]=p.nome;return 'p:'+pid}
+   if(!nm)return '';const mb=membroDe(nm);if(mb)return famKey(mb);const k='n:'+norm(nm);FN[k]=tcN(nm);return k};
+  const adx=(a,b,l)=>{(FI.ex.get(a)||FI.ex.set(a,[]).get(a)).push([b,l])};
+  const INV={'Avô(ó)':'neto(a)','Neto(a)':'avô(ó)','Tio(a)':'sobrinho(a)','Sobrinho(a)':'tio(a)','Primo(a)':'primo(a)','Padrasto / Madrasta':'enteado(a)','Enteado(a)':'padrasto/madrasta','Sogro(a)':'genro/nora','Genro / Nora':'sogro(a)','Cunhado(a)':'cunhado(a)'};
+  for(const x of Object.values(S.famx||{})){if(!x||!x.de||!x.grau||['recusado','removido','negado'].includes(x.status))continue;
+   const a=kOf(x.de,''),b=kOf(x.para,x.nomeInformado),g=x.grau;if(!a||!b||a===b)continue;
+   if(g==='Pai'||g==='Mãe'){ad(FI.pa,a,b);ad(FI.fi,b,a)}else if(g==='Filho(a)'){ad(FI.pa,b,a);ad(FI.fi,a,b)}
+   else if(g==='Esposo(a)'){ad(FI.cj,a,b);ad(FI.cj,b,a)}else if(g==='Irmão(ã)'){ad(FI.ir,a,b);ad(FI.ir,b,a)}
+   else if(g==='Namorado(a)'){ad(FI.nm,a,b);ad(FI.nm,b,a)}
+   else{adx(a,b,g==='Outro'?'familiar':g.toLowerCase().replace(' / ','/'));adx(b,a,INV[g]||'familiar')}}}catch(e){}
+ return FI}
+function famRel(k){const I=famIdx(),g=(m,x)=>[...(m.get(x)||[])],seen=new Set([k]),out=[];const put=(xs,l)=>{for(const x of xs)if(x&&!seen.has(x)&&famNome(x)){seen.add(x);out.push([x,l])}};
+ const pais=g(I.pa,k),filhos=g(I.fi,k),cj=new Set(g(I.cj,k)),cjF=new Set(),ir=new Set(g(I.ir,k)),av=new Set(),ne=new Set();
+ pais.forEach(p=>{g(I.fi,p).forEach(x=>x!==k&&ir.add(x));g(I.pa,p).forEach(x=>av.add(x))});[...ir].forEach(i=>g(I.ir,i).forEach(x=>x!==k&&ir.add(x)));
+ filhos.forEach(f=>{g(I.fi,f).forEach(x=>ne.add(x));g(I.pa,f).forEach(x=>x!==k&&!cj.has(x)&&cjF.add(x))});
+ const irDe=x=>{const r=new Set(g(I.ir,x));g(I.pa,x).forEach(p=>g(I.fi,p).forEach(y=>y!==x&&r.add(y)));return r};
+ const cun=new Set();ir.forEach(i=>g(I.cj,i).forEach(x=>cun.add(x)));cj.forEach(c=>irDe(c).forEach(x=>cun.add(x)));
+ const gn=new Set();filhos.forEach(f=>g(I.cj,f).forEach(x=>gn.add(x)));const sg=new Set();cj.forEach(c=>g(I.pa,c).forEach(x=>sg.add(x)));
+ const nm=g(I.nm,k).map(x=>[x,'namorado(a)']);for(const y of [...pais,...cj,...ir,...filhos])g(I.nm,y).forEach(x=>nm.push([x,'namorado(a) de '+prim(famNome(y))]));
+ put(pais,'pai/mãe');put(cj,'esposo(a)');put(cjF,'pai/mãe dos filhos');put(filhos,'filho(a)');put(ir,'irmão(ã)');for(const [x,l] of (I.ex.get(k)||[]))put([x],l);
+ put(cun,'cunhado(a)');put(gn,'genro/nora');put(sg,'sogro(a)');put(av,'avô/avó');put(ne,'neto(a)');for(const [x,l] of nm)put([x],l);put(g(I.dr,k),'padrasto/madrasta/enteado(a)');return out}
 const famKey=m=>m&&/^\d+$/.test(m.cod)?String(+m.cod):(m?m.cod:'');
-const famNome=k=>{const m=mIdx().cod.get(String(k).padStart(6,'0'))||mIdx().cod.get(k);return m?m.nome:tcN(S.fam.n[k]||((S.kb.kids||[]).find(x=>String(x.cod)===k)||{}).nome||'')};
+const famNome=k=>{if(FN[k])return FN[k];const m=mIdx().cod.get(String(k).padStart(6,'0'))||mIdx().cod.get(k);return m?m.nome:tcN(S.fam.n[k]||((S.kb.kids||[]).find(x=>String(x.cod)===k)||{}).nome||'')};
 const famMb=k=>mIdx().cod.get(String(k).padStart(6,'0'))||mIdx().cod.get(k)||null;
 function famChip(k,rot){const mb=famMb(k),n=famNome(k);if(!n)return '';return `<li>${mb?`<button class="lnk" data-a="pMopen" data-id="${esc(mb.cod)}">${esc(n)}</button>`:esc(n)} <span class="muted small">${rot}</span></li>`}
 function famSec(m){const I=famIdx(),k=famKey(m);const pais=[...(I.pa.get(k)||[])],filhos=[...(I.fi.get(k)||[])],ir=new Set(),av=new Set(),ne=new Set(),cj=new Set();
  pais.forEach(p=>{(I.fi.get(p)||[]).forEach(x=>x!==k&&ir.add(x));(I.pa.get(p)||[]).forEach(x=>av.add(x))});filhos.forEach(f=>{(I.fi.get(f)||[]).forEach(x=>ne.add(x));(I.pa.get(f)||[]).forEach(x=>x!==k&&cj.add(x))});
  const dr=[...(I.dr.get(k)||[])];
- const L=[...pais.map(x=>famChip(x,'pai/mãe')),...[...cj].map(x=>famChip(x,'pai/mãe dos filhos')),...filhos.map(x=>famChip(x,'filho(a)')),...[...ir].map(x=>famChip(x,'irmão(ã)')),...[...av].map(x=>famChip(x,'avô/avó')),...[...ne].map(x=>famChip(x,'neto(a)')),...dr.map(x=>famChip(x,'padrasto/madrasta/enteado(a)'))].filter(Boolean);
+ const L=famRel(k).map(([x,l])=>famChip(x,l)).filter(Boolean);
  return `<div class="sec"><h3>Família</h3>${L.length?`<ul class="plan">${L.join('')}</ul>`:'<p class="none">Nenhum parente ligado ainda.</p>'}
  <form class="row" data-famadd="${esc(k)}" style="margin-top:8px"><select class="inp" name="r" style="width:auto"><option value="pai">É pai/mãe de…</option><option value="filho">É filho(a) de…</option></select><input class="inp" name="n" list="famN" placeholder="Nome" style="flex:1;min-width:160px"><button class="btn sm">Ligar</button></form>${nomesDL('famN')}</div>`}
 async function famLigar(k,rel,nome){const mb=membroDe(nome);if(!mb){toast('Essa pessoa precisa ter cadastro em Membros');return}const o=famKey(mb);if(o===k){return}
@@ -2812,7 +2834,7 @@ function rhSec(m){const p=rhDe(m.nome);if(!p)return '';const x=rhCalc().R.find(r
 /* ---------- Árvore genealógica (Membros) ---------- */
 S.mv='';S.arv={k:'',q:''};
 const mTabs=()=>`<div class="chips bnav" style="margin-bottom:14px">${[['','Lista de membros'],['arvore','Árvore genealógica']].map(([k,n])=>`<button class="chip ${S.mv===k?'on':''}" data-z="mv" data-v="${k}">${n}</button>`).join('')}</div>`;
-function arvPessoas(){const I=famIdx(),ks=new Set([...I.pa.keys(),...I.fi.keys(),...I.dr.keys()]);return [...ks].map(k=>({k,n:famNome(k)})).filter(x=>x.n)}
+function arvPessoas(){const I=famIdx(),ks=new Set([...I.pa.keys(),...I.fi.keys(),...I.dr.keys(),...I.cj.keys(),...I.ir.keys(),...I.nm.keys()]);return [...ks].map(k=>({k,n:famNome(k)})).filter(x=>x.n)}
 function arvCard(k,rot,cls){const n=famNome(k);if(!n)return '';const mb=famMb(k);const I=famIdx();const nf=(I.fi.get(k)||new Set()).size;
  return `<button class="avc ${cls||''}" data-z="arvK" data-v="${esc(k)}"><b>${esc(n)}</b><small>${esc([rot,mb&&mb.tipo&&mb.tipo!=='MEMBRO'?tc(mb.tipo):'',nf?nf+' filho'+(nf>1?'s':''):''].filter(Boolean).join(' · '))}</small></button>`}
 function arvRow(tit,ks,rot,cls){ks=[...ks].filter(k=>famNome(k));if(!ks.length)return '';return `<div class="avr"><div class="avt">${tit}</div><div class="avl">${ks.sort((a,b)=>famNome(a).localeCompare(famNome(b))).map(k=>arvCard(k,typeof rot==='function'?rot(k):rot,cls)).join('')}</div></div>`}
@@ -2824,14 +2846,14 @@ function pArvore(){const A=S.arv,I=famIdx(),q=norm(A.q);
  const k=A.k,pais=[...(I.pa.get(k)||[])],filhos=[...(I.fi.get(k)||[])];
  const av=new Set(),ir=new Set(),cj=new Set(),ne=new Set(),tios=new Set();
  pais.forEach(p=>{(I.pa.get(p)||[]).forEach(x=>av.add(x));(I.fi.get(p)||[]).forEach(x=>x!==k&&ir.add(x))});
- av.forEach(a=>(I.fi.get(a)||[]).forEach(x=>!pais.includes(x)&&tios.add(x)));
+ (I.ir.get(k)||[]).forEach(x=>ir.add(x));av.forEach(a=>(I.fi.get(a)||[]).forEach(x=>!pais.includes(x)&&tios.add(x)));
  filhos.forEach(f=>{(I.pa.get(f)||[]).forEach(x=>x!==k&&cj.add(x));(I.fi.get(f)||[]).forEach(x=>ne.add(x))});
  const dr=[...(I.dr.get(k)||[])];const mb=famMb(k);
  const papel=x=>{const m=famMb(x);return m&&m.sexo?'':''};
  return head+busca+`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-z="arvK" data-v="">← Todas as famílias</button>${mb?`<button class="btn sm" data-a="pMopen" data-id="${esc(mb.cod)}">Abrir ficha de ${esc(prim(famNome(k)))}</button>`:''}</div>
  <div class="avtree">${arvRow('Avós',av,'avô/avó')}${arvRow('Tios',tios,'tio/tia')}${arvRow('Pais',pais,'pai/mãe')}
  <div class="avr"><div class="avt">${esc(prim(famNome(k)))}</div><div class="avl">${arvCard(k,'',' eu')}${[...cj].map(x=>arvCard(x,'pai/mãe dos filhos','cj')).join('')}</div></div>
- ${arvRow('Irmãos',ir,'irmão/irmã')}${arvRow('Filhos',filhos,'filho/filha')}${arvRow('Netos',ne,'neto/neta')}${arvRow('Padrasto, madrasta, enteados',dr,'família por casamento')}</div>
+ ${arvRow('Irmãos',ir,'irmão/irmã')}${(()=>{const X=famRel(k).filter(([x,l])=>!/^(pai\/mãe|filho|irmão|avô|neto|pai\/mãe dos filhos|padrasto\/madrasta\/enteado)/.test(l)&&!cj.has(x));return X.length?`<div class="avr"><div class="avt">Casamento e namoro</div><div class="avl">${X.map(([x,l])=>arvCard(x,l)).join('')}</div></div>`:''})()}${arvRow('Filhos',filhos,'filho/filha')}${arvRow('Netos',ne,'neto/neta')}${arvRow('Padrasto, madrasta, enteados',dr,'família por casamento')}</div>
  <p class="tiny muted" style="margin-top:12px">Faltou alguém? Abra a ficha da pessoa em Membros e use "Ligar" na parte Família.</p>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-z]');if(!b||!b.closest('#app'))return;ev.stopImmediatePropagation();
  if(b.dataset.z==='mv'){S.mv=b.dataset.v;render()}else if(b.dataset.z==='arvK'){S.arv.k=b.dataset.v;S.arv.q='';render();scrollTo(0,0)}},true);

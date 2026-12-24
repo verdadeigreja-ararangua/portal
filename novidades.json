@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.45",
+      "data": "2026-12-24",
+      "itens": [
+        "Família: o Portal liga sozinho cunhados, genros, noras e sogros a partir de quem cada um colocou na Família na igreja",
+        "Namoro aparece para toda a família (\"namorado(a) de …\"); se a pessoa tirar, some de todos"
+      ]
+    },
+    {
       "versao": "1.44",
       "data": "2026-12-24",
       "itens": [
