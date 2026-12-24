@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=36"></script>
+<script src="shim.js?v=37"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3026,7 +3026,12 @@ const NAVK={divulgar:'',auto:'conexao',fundamento:'conexao',mensagens:'conexao',
 const LVN={n:0,v:1,e:2};
 function basesDe(e){try{if(!e||!e.nome)return [];const n=limpa(e.nome);return Object.entries((S.portal&&S.portal.bases)||{}).filter(([k,b])=>(b.coord||[]).some(c=>limpa(c)===n)).map(([k])=>k)}catch(x){return []}}
 function faixasDe(e){try{if(!e||!e.nome)return [];const n=limpa(e.nome);return ((S.portal&&S.portal.faixas)||[]).filter(f=>limpa(f.lider||'')===n||(f.coord||[]).some(c=>limpa(c)===n)).map(f=>f.id)}catch(x){return []}}
-function autoPerfis(e){const a=[];if(basesDe(e).length)a.push('coordbase');if(faixasDe(e).length)a.push('faixalider');return a}
+function lidNomeEq(e,n){try{const a=limpa(e.nome||''),b=limpa(n||'');return !!a&&a===b}catch(x){return false}}
+function autoPerfis(e){const a=[];if(!e||!e.nome)return a;if(basesDe(e).length)a.push('coordbase');if(faixasDe(e).length)a.push('faixalider');
+ try{if((S.mins||[]).some(g=>lidNomeEq(e,g.resp)||(g.lideres||[]).some(l=>lidNomeEq(e,l&&l.nome))))a.push('minlider');
+  if((S.escala||[]).some(b=>temLT(b)&&['m','n'].some(k=>(((b.linhas||[])[0]||{})[k]||[]).some(x=>lidNomeEq(e,x)))))a.push('timelider');
+  if((S.hubs||[]).some(h=>(h.lideres||[]).some(l=>lidNomeEq(e,l&&l.nome))))a.push('hublider');
+  if((S.hubs||[]).some(h=>lidNomeEq(e,h.coord)))a.push('hubcoord')}catch(x){}return a}
 function perfisJuntos(a,b){if(!a)return b;if(!b)return a;const acc={};for(const t of new Set([...Object.keys(a.acc||{}),...Object.keys(b.acc||{})])){const x=(a.acc||{})[t]||'n',y=(b.acc||{})[t]||'n';acc[t]=LVN[x]>=LVN[y]?x:y}return {id:a.id,nome:a.nome+' + '+b.nome,acc}}
 function navPerfil(){try{if(S.admin)return S.verComo||'';const e=eq(UID);return (e&&e.perfil)||autoPerfis(e)[0]||''}catch(x){return ''}}
 function navPode(){let p=null;try{const id=navPerfil(),P=(S.portal&&S.portal.perfis)||[];p=id&&!ehPast(id)?P.find(x=>x.id===id)||null:null;if(p&&!(S.admin&&S.verComo))for(const ap of autoPerfis(eq(UID)))if(ap!==p.id){const q=P.find(x=>x.id===ap);if(q)p=perfisJuntos(p,q)}}catch(x){p=null}

@@ -532,7 +532,7 @@
             if (q.data.papel === 'pessoa') { try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: 'pessoa', e: null })); } catch (e) {} if (!jaFoi) telaPessoa(); return; }
             try { localStorage.setItem('pv-papel', JSON.stringify({ u: s.user.id, p: q.data.papel, e: q.data.equipe_id || null })); } catch (e) {}
             if (jaFoi) { souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; setTimeout(window.pvAvisosLogin, 2500); if (q.data.papel !== papel || (q.data.equipe_id || null) !== meuId) location.reload(); return; }
-            papel = q.data.papel; meuId = q.data.equipe_id || null; souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; esconde(); poeSair(); resolve(s); previaAuto(); setTimeout(window.pvAvisosLogin, 2500);
+            papel = q.data.papel; meuId = q.data.equipe_id || null; souMaior = !!q.data.maior; window.PV_MAIOR = souMaior; esconde(); poeSair(); resolve(s); previaAuto(); setTimeout(window.pvAvisosLogin, 2500); setTimeout(window.pvLidPendLogin, 3000);
           });
         });
       }
@@ -952,10 +952,24 @@
     carregaAvisos().then(function (L) { if (L.length) alertaPv(L.length + (L.length === 1 ? ' movimentação nova' : ' movimentações novas') + ' do Administrador (veja em Usuários)'); });
   };
 
+  /* ---------- Líderes que entraram como pessoa: o administrador libera o acesso de liderança ---------- */
+  var lidPend = null;
+  function cardLidPend() {
+    if (lidPend === null) { setTimeout(carregaLidPend, 0); return '<section class="card" id="pvLidP" style="display:none"></section>'; }
+    if (!lidPend.length) return '<section class="card" id="pvLidP" style="display:none"></section>';
+    return '<section class="card" id="pvLidP" style="margin-top:12px"><header><h3>Líderes aguardando liberação</h3><span class="count">' + lidPend.length + '</span></header><div class="body"><p class="small muted" style="margin:8px 0 10px">Entraram no Portal e têm liderança no cadastro (ministério, faixa, base, Hub, escala ou time). Ao liberar, cada um vê e edita só o próprio quadrado.</p>' +
+      lidPend.map(function (x) { return '<div class="pr"><span class="nm">' + escH(x.nome || '') + '<small>' + escH(x.email || '') + (x.google ? '' : ' · entrou sem Google (precisa entrar com o Google)') + '</small></span>' + (x.google ? '<button type="button" class="btn sm pri" data-pvx="liblid" data-id="' + escH(x.user_id) + '">Liberar acesso de liderança</button>' : '') + '</div>'; }).join('') + '</div></section>';
+  }
+  async function carregaLidPend() {
+    var r = await sb.rpc('lideres_para_liberar', { p_igreja: CFG.igreja }); lidPend = (r && r.data) || [];
+    var el = document.getElementById('pvLidP'); if (el) el.outerHTML = cardLidPend();
+    return lidPend;
+  }
+  window.pvLidPendLogin = function () { if (papel !== 'admin') return; carregaLidPend().then(function (L) { if (L.length) alertaPv(L.length + (L.length > 1 ? ' líderes aguardam' : ' líder aguarda') + ' liberação (veja em Usuários)'); }); };
   window.pvConvites = function () {
     var eu = usuario ? escH(usuario.email) : '';
     var topo = '<p class="small muted" style="margin:14px 0 0">Você entrou como <b>' + eu + '</b> · <button type="button" class="lnk" data-pvx="sair">Sair</button></p>';
-    var conf = (souMaior ? cardAvisos() + cardValidacoes() : '') + (papel === 'editor' || papel === 'admin' ? cardConferir() : '');
+    var conf = (papel === 'admin' ? cardLidPend() : '') + (souMaior ? cardAvisos() + cardValidacoes() : '') + (papel === 'editor' || papel === 'admin' ? cardConferir() : '');
     if (papel !== 'admin') return '<div id="pvConv">' + topo + conf + '</div>';
     if (conv === null) { setTimeout(carregaConv, 0); return '<div id="pvConv">' + topo + '<p class="small muted">Carregando a lista de acesso…</p></div>'; }
     return '<div id="pvConv">' + topo + conf + '<section class="card" style="margin-top:12px"><header><h3>Lista de acesso (entrar com Google)</h3><span class="count">' + conv.length + '</span></header><div class="body">' +
@@ -997,6 +1011,11 @@
       if (ra.error) { alertaPv('Não deu para apagar: ' + ra.error.message); return; }
       var ep = document.getElementById('pvAtp'); if (ep) carregaAtend(ep.dataset.cod); return;
     }
+    if (b.dataset.pvx === 'liblid') {
+      b.disabled = true; var rl = await sb.rpc('liberar_lider', { p_igreja: CFG.igreja, p_uid: b.dataset.id });
+      if (rl.error) { alertaPv('Não deu para liberar: ' + rl.error.message); b.disabled = false; return; }
+      alertaPv('Acesso de liderança liberado'); carregaLidPend(); return;
+    }
     if (b.dataset.pvx === 'pedfeito') {
       var inp = document.querySelector('[data-pedresp="' + b.dataset.id + '"]');
       var rp = await sb.rpc('pedido_rh_feito', { p_igreja: CFG.igreja, p_id: +b.dataset.id, p_resposta: inp ? inp.value : '' });
@@ -1027,7 +1046,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.32';
+  var PV_VERSAO = '1.33';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

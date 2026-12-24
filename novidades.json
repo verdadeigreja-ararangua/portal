@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.33",
+      "data": "2026-12-24",
+      "itens": [
+        "Líderes que entram no Portal aparecem em Usuários para o administrador liberar o acesso de liderança",
+        "Perfis de liderança contam também quem lidera pelo cadastro (ministério, time, Hub)",
+        "Confirmação da escala: quando o voluntário confirma, todos os líderes dele são avisados e os lembretes param; quando não pode, todos os líderes são avisados para escolher outro voluntário"
+      ]
+    },
+    {
       "versao": "1.32",
       "data": "2026-12-24",
       "itens": [

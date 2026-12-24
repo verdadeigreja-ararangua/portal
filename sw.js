@@ -2,10 +2,10 @@
    Guarda o visual do Portal no aparelho para abrir na hora.
    A cada atualização, mude VERSAO aqui, em shim.js (PV_VERSAO) e em novidades.json:
    cada aparelho recebe o aviso "Nova atualização" e só atualiza quando a pessoa tocar em "Atualizar agora". */
-const VERSAO = '1.32';
+const VERSAO = '1.33';
 const CACHE = 'portal-' + VERSAO;
 const BASE = new URL('./', self.location).href;
-const SHELL = ['./', 'index.html', 'shim.js?v=36', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png',
+const SHELL = ['./', 'index.html', 'shim.js?v=37', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'];
 
 self.addEventListener('install', e => {
