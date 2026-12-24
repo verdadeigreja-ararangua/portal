@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=59"></script>
+<script src="shim.js?v=60"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -599,11 +599,11 @@ pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* ===== layout app (celular): cartões arredondados, barra de baixo com botão central ===== */
 @media(max-width:900px){
- .side{border-bottom:0;border-radius:0 0 24px 24px;padding:10px 64px 10px 16px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+ .side{border-bottom:0;border-radius:0 0 24px 24px;padding:10px 76px 10px 22px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
  .side .bgbtn{border-radius:999px}
  .mnavt{display:none}body.mnav .mnavt{display:grid;border-radius:999px}
  body.mnav .side{border-radius:0}
- main{padding-bottom:118px!important}
+ main{padding:18px 22px 118px!important}
  .card,.kpi{border-radius:24px!important;border-color:transparent!important;box-shadow:0 4px 18px rgba(0,0,0,.06)!important}
  .card>header{border-bottom-color:transparent}
  .mod{border-radius:22px!important;border-color:transparent!important;box-shadow:0 4px 14px rgba(0,0,0,.06)}
@@ -612,6 +612,16 @@ pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
  .btn,.chip,.inp{border-radius:14px}
  .hello h1,.phead h1{font-size:26px;line-height:1.15}
  body.mnav #pvBot{display:none}
+ /* menu aberto no celular: claro, como o resto do app */
+ body.mnav .side{background:var(--bg);color:var(--ink)}
+ body.mnav .side .logo,body.mnav .side .navg.tem .navh,body.mnav .side .navh:hover{color:var(--ink)}
+ body.mnav .side .sub,body.mnav .side .navh,body.mnav .side .sync,body.mnav .side .meb small{color:var(--mut)}
+ body.mnav .side .navb,body.mnav .side .meb,body.mnav .side .bgbtn,body.mnav .mnavt{background:var(--card);color:var(--ink);border:1px solid transparent;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+ body.mnav .side .bgbtn,body.mnav .mnavt{border-radius:999px}body.mnav .side .bgbtn svg.i{color:var(--ink)}
+ body.mnav .side .navb.on,body.mnav .side .navb[data-a="vcSair"]{background:var(--yel);color:#0b0b0c!important}body.mnav .side .navb.on svg.i{color:#0b0b0c}
+ body.mnav .side .navg.ab .navi{gap:8px}body.mnav .side .foot{border-top-color:var(--line)}
+ body.mnav .side{padding:12px 22px 24px}body.mnav .mnavt{right:22px}
+ #apDatas{scroll-margin-top:86px}
 }
 @media(min-width:901px){#pvBot{display:none}}
 
@@ -672,9 +682,9 @@ new MutationObserver(()=>{if(!ag)ag=requestAnimationFrame(vt)}).observe(document
    b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=x.dataset.k;
     if(k==='cad'){window.pvMeuCadastro();return}
     if(k==='busca'){const g=document.getElementById('bgBtn');if(g)g.click();return}
-    if(k==='escala'&&!x.dataset.a){const m=document.getElementById('apDatas');if(m)m.scrollIntoView({behavior:'smooth',block:'start'});else go('inicio');return}
+    if(k==='escala'&&!x.dataset.a){const m=document.getElementById('apDatas');if(m)m.scrollIntoView({behavior:'smooth',block:'start'});else if(!document.querySelector('.ap-home')){go('inicio');setTimeout(()=>document.getElementById('apDatas')?.scrollIntoView({block:'start'}),900)}else toast('Você ainda não está em nenhuma escala.');return}
     if(k==='menu'){const m=document.querySelector('.mnavt');if(m)m.click();return}})}
-  const it=[['inicio','Início'],pd('pessoas')?['pessoas','Pessoas']:pd('agenda')?['agenda','Agenda']:pd('hubs')?['hubs','Hubs']:['busca','Buscar'],['escala',''],['menu','Menu'],['cad','Cadastro']];
+  const it=[['inicio','Início'],pd('pessoas')?['pessoas','Pessoas']:pd('agenda')?['agenda','Agenda']:pd('hubs')?['hubs','Hubs']:['busca','Buscar'],['escala',''],['cad','Cadastro'],['menu','Menu']];
   const nv=k=>k==='menu'||k==='cad'||k==='busca'||(k==='escala'&&!pd('escala'))?'':' data-a="nav" data-v="'+k+'"';
   const btn=x=>'<button type="button" data-k="'+x[0]+'"'+nv(x[0])+(x[0]==='escala'?' class="ctr" aria-label="Escala"':v===x[0]?' class="on"':'')+'>'+sv(x[0])+(x[1]?'<span>'+x[1]+'</span>':'')+'</button>';
   b.innerHTML=it.map(btn).join('')}})();
@@ -1855,7 +1865,7 @@ function pessoasUni0(){
   if(p.ministerio){const m=minDe(p.ministerio);o.mins.add(minNome(p.ministerio));if(m){o.minIds.add(m.id);m.area&&o.bases.add(m.area)}}}
  for(const h of S.hubs){const add=(x,lid)=>{const o=get(x.nome,x.cel,x.cod);if(!o)return;o.hubs.add(h.nome);h.tipo&&o.htipos.add(h.tipo);h.coord&&o.hcoords.add(h.coord);if(lid)o.lidHub.add(h.nome);if(!o.nasc&&x.nasc)o.nasc=x.nasc};
   (h.membros||[]).forEach(x=>add(x,0));lids(h).forEach(x=>add(x,1))}
- if(S.ig)for(const r of S.ig.p){const o=get(r.nome,r.cel);if(!o)continue;IGP.forEach(([k],i)=>{if(r.s[i]==='c'&&!o.passos[k])o.passos[k]='integra'})}
+ if(S.ig)for(const r of S.ig.p||[]){const o=get(r.nome,r.cel);if(!o)continue;IGP.forEach(([k],i)=>{if(r.s[i]==='c'&&!o.passos[k])o.passos[k]='integra'})}
  for(const m of S.mins){const add=(x,lid)=>{const o=get(x.nome,x.cel);if(!o)return;o.mins.add(m.nome);o.minIds.add(m.id);m.area&&o.bases.add(m.area);if(lid)o.lidMin.add(m.nome);if(!o.nasc&&x.nasc)o.nasc=x.nasc};
   (m.membros||[]).forEach(x=>add(x,0));lids(m).forEach(x=>add(x,1))}
  for(const f of S.portal.faixas)for(const e of f.equipes.map(eqObj))if(e.lider){const o=get(e.lider,e.cel);if(!o)continue;const n=e.nome+' ('+f.nome+')';o.mins.add(n);o.eqs.add(n);o.lidEq.add(n)}
@@ -2938,7 +2948,7 @@ function igSec(m){if(!S.ig)return '';const rows=igDe(m.nome,celMembro(m));if(!ro
  <div style="display:flex;flex-wrap:wrap;gap:6px">${IGP.map(([k,n],i)=>{const x=IGST[s[i]];return `<span class="pill" style="min-height:30px;font-size:13px;${x?'border-color:'+x[1]+';color:'+x[1]:'opacity:.55'}">${esc(n)}: ${x?x[0]:'—'}</span>`}).join('')}</div>
  ${rows.find(r=>r.sv)?`<p class="small" style="margin:8px 0 0"><b>Serve em:</b> ${esc(rows.find(r=>r.sv).sv)}</p>`:''}</div>`}
 function pIntegra(){
- if(!S.ig)return '<div class="empty">Carregando a planilha IntegraHub…</div>';
+ if(!S.ig?.p)return '<div class="empty">Carregando a planilha IntegraHub…</div>';
  const V=S.igv,P=S.ig.p,abas=[...new Set(P.filter(p=>!p.sem).map(p=>p.aba))].sort((a,b)=>a.localeCompare(b));
  let L=P.filter(p=>(V.sem==='sem'?p.sem:V.sem==='hub'?!p.sem:true)&&(!V.aba||p.aba===V.aba)&&(!V.q||norm(p.nome).includes(norm(V.q))));
  const cnt=IGP.map((_,i)=>({c:L.filter(p=>p.s[i]==='c').length,f:L.filter(p=>p.s[i]==='f').length,p:L.filter(p=>p.s[i]==='p').length}));

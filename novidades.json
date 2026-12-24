@@ -1,6 +1,16 @@
 {
   "versoes": [
     {
+      "versao": "1.56",
+      "data": "2026-12-24",
+      "itens": [
+        "Botão central da barra abre a Escala; Comunicados e Relatórios também voltam a abrir em todos os aparelhos",
+        "Menu do celular no visual claro, igual ao resto do app",
+        "Mais respiro nas laterais da tela no celular",
+        "No Portal, Menu fica na ponta direita da barra e Cadastro ao lado"
+      ]
+    },
+    {
       "versao": "1.55",
       "data": "2026-12-24",
       "itens": [
