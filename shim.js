@@ -194,10 +194,11 @@
       }).catch(function () { bt.disabled = false; erroEm(d, 'Não consegui conectar. Verifique a internet e tente de novo.'); });
     };
   }
-  var PASSOS_P = [['Primeira visita', function (p) { return !!p.dataVisita; }], ['Fundamento', function (p) { return !!(p.fundamento || (p.escalada || {}).fundamento || p.fundConcluido); }],
+  var PASSOS_P = [['Primeira visita', function (p) { return true; }], ['Fundamento', function (p) { return !!(p.fundamento || (p.escalada || {}).fundamento || p.fundConcluido); }],
+    ['Imersão', function (p) { return !!(p.imersao || (p.escalada || {}).imersao); }],
     ['Batismo', function (p) { return !!(p.batismo || (p.escalada || {}).batismo); }], ['Identidade', function (p) { return !!(p.identidade || (p.escalada || {}).identidade); }],
     ['NT', function (p) { return !!(p.nt || (p.escalada || {}).nt); }], ['DCH', function (p) { return !!(p.dch || (p.escalada || {}).dch); }],
-    ['História da Igreja', function (p) { return !!(p.historiaigreja || (p.escalada || {}).historiaigreja); }], ['Hub', function (p) { return !!p.hub; }], ['Servindo', function (p) { return !!p.ministerio; }]];
+    ['História da Igreja', function (p) { return !!(p.historiaigreja || (p.escalada || {}).historiaigreja); }], ['Hub', function (p) { return !!(p.hub || p.emHub); }], ['Servindo', function (p) { return !!(p.ministerio || p.servindo); }]];
   var TIPOS = { visitante: 'Visitante', frequentador: 'Frequentador', membro: 'Membro', pastor: 'Pastor' };
   /* ---------- primeiro acesso completo (atualização de cadastro) ---------- */
   var GRAUS = ['Pai', 'Mãe', 'Filho(a)', 'Esposo(a)', 'Namorado(a)', 'Irmão(ã)', 'Avô(ó)', 'Neto(a)', 'Tio(a)', 'Sobrinho(a)', 'Primo(a)', 'Padrasto / Madrasta', 'Enteado(a)', 'Sogro(a)', 'Genro / Nora', 'Cunhado(a)', 'Outro'];
@@ -1191,7 +1192,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.53';
+  var PV_VERSAO = '1.54';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=57"></script>
+<script src="shim.js?v=58"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -621,6 +621,20 @@ pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
 }
 @media(min-width:901px){#pvBot{display:none}}
 
+
+/* ===== padrão visual único (todas as telas e perfis): cantos arredondados, sombra suave, menus iguais ===== */
+.card,.kpi,.box,.sec,.mod,.pempty,.empty,.banner{border-radius:22px}
+.card,.kpi,.mod{border-color:transparent;box-shadow:0 4px 18px rgba(0,0,0,.06)}
+.card>header{border-bottom-color:transparent}
+.btn{border-radius:14px}.chip,.pill,.ptag,.chipy{border-radius:999px}
+.inp,input.inp,textarea.inp{border-radius:14px}
+select,select.inp{appearance:none;-webkit-appearance:none;border-radius:14px;border:1px solid var(--line);background-color:var(--card);color:var(--ink,inherit);padding:0 40px 0 14px;min-height:44px;font:inherit;cursor:pointer;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230b0b0c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+select:focus,select.inp:focus{outline:2px solid var(--yel);outline-offset:1px}
+@media(prefers-color-scheme:dark){select,select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23f4f4f5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}}
+details>summary{border-radius:14px}
+.sheet,.modal>div,.mdl,.bgbox{border-radius:24px}
+.dw .sheet{border-radius:24px 0 0 24px;overflow:hidden}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

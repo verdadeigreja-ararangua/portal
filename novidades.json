@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.54",
+      "data": "2026-12-24",
+      "itens": [
+        "Caminho da pessoa no app igual ao da ficha: Imersão, Batismo e os passos da planilha IntegraHub, Hub e Servindo",
+        "Mesmo visual em todas as telas e perfis: cartões arredondados e menus de escolha (filtros) no mesmo padrão"
+      ]
+    },
+    {
       "versao": "1.53",
       "data": "2026-12-24",
       "itens": [
