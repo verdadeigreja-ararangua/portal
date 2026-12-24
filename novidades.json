@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.34",
+      "data": "2026-12-24",
+      "itens": [
+        "Notificações no celular: toque em Ativar notificações e cada mensagem nova aparece no aparelho, mesmo com o Portal fechado",
+        "Lista de acesso com os nomes do cadastro"
+      ]
+    },
+    {
       "versao": "1.33",
       "data": "2026-12-24",
       "itens": [

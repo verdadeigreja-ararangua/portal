@@ -322,7 +322,33 @@
       return msgsL;
     });
   }
-  window.pvMsgCard = function () { setTimeout(carregaMsgs, 0); return '<section class="card" id="pvMsgs" style="margin:0 0 14px;display:none"></section>'; };
+  /* ---------- Notificações no celular ---------- */
+  var PUSH_URL = CFG.url + '/functions/v1/push';
+  function b64u(s) { var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function pushPossivel() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function pushBotao() {
+    if (!pushPossivel()) return '<p style="font-size:13px;color:#6b6b70;margin:6px 0">' + (/iPhone|iPad/.test(navigator.userAgent) ? 'Para receber notificações no iPhone, adicione o Portal à tela de início (Compartilhar › Adicionar à Tela de Início) e abra por lá.' : 'Este aparelho não recebe notificações.') + '</p>';
+    if (Notification.permission === 'granted' && localStorage.getItem('pv-push') === '1') return '<p style="font-size:13px;color:#6b6b70;margin:6px 0">🔔 Notificações ativadas neste aparelho.</p>';
+    if (Notification.permission === 'denied') return '<p style="font-size:13px;color:#6b6b70;margin:6px 0">As notificações estão bloqueadas neste aparelho. Libere nas configurações do navegador.</p>';
+    return '<button type="button" class="pvPushAtivar" style="border:1px solid #0b0b0c;background:#ffdd32;color:#0b0b0c;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;margin:6px 0">🔔 Ativar notificações no celular</button>';
+  }
+  async function ativarPush() {
+    var perm = await Notification.requestPermission(); if (perm !== 'granted') { alertaPv('Notificações não autorizadas'); return false; }
+    var k = await fetch(PUSH_URL + '?acao=chave').then(function (r) { return r.json(); });
+    var reg = await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.chave) });
+    var j = sub.toJSON();
+    await sb.from('push_subs').delete().eq('endpoint', j.endpoint);
+    var r = await sb.from('push_subs').insert({ igreja_id: CFG.igreja, user_id: usuario && usuario.id, endpoint: j.endpoint, sub: j });
+    if (r.error) { alertaPv('Não deu para ativar: ' + r.error.message); return false; }
+    localStorage.setItem('pv-push', '1'); alertaPv('Notificações ativadas'); return true;
+  }
+  document.addEventListener('click', async function (ev) {
+    var b = ev.target.closest && ev.target.closest('.pvPushAtivar'); if (!b) return; ev.preventDefault(); ev.stopImmediatePropagation();
+    b.disabled = true; try { await ativarPush(); } catch (x) { alertaPv('Não deu para ativar: ' + (x.message || x)); }
+    document.querySelectorAll('.pvPushBox').forEach(function (el) { el.innerHTML = pushBotao(); });
+  }, true);
+  window.pvMsgCard = function () { setTimeout(carregaMsgs, 0); return '<div class="pvPushBox" style="margin:0 0 8px">' + pushBotao() + '</div><section class="card" id="pvMsgs" style="margin:0 0 14px;display:none"></section>'; };
   document.addEventListener('click', async function (ev) {
     var b = ev.target.closest && ev.target.closest('.pvMsgLida'); if (b) { ev.preventDefault(); ev.stopImmediatePropagation(); await sb.rpc('msg_lidas', { p_igreja: CFG.igreja, p_ids: [+b.dataset.id] }); carregaMsgs(); return; }
     var e = ev.target.closest && ev.target.closest('[data-pvmsg]'); if (!e) return; ev.preventDefault(); ev.stopImmediatePropagation();
@@ -494,7 +520,7 @@
       if (!p) { telaCelular('Não encontramos o seu cadastro. Tente de novo.'); return; }
       var d = tela('<span class="chip">' + escT(TIPOS[p.tipoPortal] || 'Visitante') + '</span><h1>Olá, ' + escT(String(p.nome || '').split(' ')[0]) + '!</h1><p>Que bom ter você na família <b>Verdade Igreja</b>. Este é o seu caminho:</p>' +
         '<ul class="passos">' + PASSOS_P.map(function (x) { var ok = x[1](p); return '<li>' + (ok ? '<span class="ok">✓</span>' : '<span class="no"></span>') + escT(x[0]) + '</li>'; }).join('') + '</ul>' +
-        '<div id="pvMsgsP"></div><div id="pvMinhaEscP"></div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
+        '<div class="pvPushBox">' + pushBotao() + '</div><div id="pvMsgsP"></div><div id="pvMinhaEscP"></div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
       carregaMsgs();
       d.querySelector('#pvSairP').onclick = function () { user.sair(); };
       carregaMinhaEsc().then(function (x) { var el = d.querySelector('#pvMinhaEscP'); if (el) el.innerHTML = minhaEscalaHtml(x.e, x.c); });
@@ -971,7 +997,8 @@
     var topo = '<p class="small muted" style="margin:14px 0 0">Você entrou como <b>' + eu + '</b> · <button type="button" class="lnk" data-pvx="sair">Sair</button></p>';
     var conf = (papel === 'admin' ? cardLidPend() : '') + (souMaior ? cardAvisos() + cardValidacoes() : '') + (papel === 'editor' || papel === 'admin' ? cardConferir() : '');
     if (papel !== 'admin') return '<div id="pvConv">' + topo + conf + '</div>';
-    if (conv === null) { setTimeout(carregaConv, 0); return '<div id="pvConv">' + topo + '<p class="small muted">Carregando a lista de acesso…</p></div>'; }
+    if (conv !== null && Date.now() - (window.__convT || 0) > 20000) { window.__convT = Date.now(); setTimeout(carregaConv, 0); }
+    if (conv === null) { window.__convT = Date.now(); setTimeout(carregaConv, 0); return '<div id="pvConv">' + topo + '<p class="small muted">Carregando a lista de acesso…</p></div>'; }
     return '<div id="pvConv">' + topo + conf + '<section class="card" style="margin-top:12px"><header><h3>Lista de acesso (entrar com Google)</h3><span class="count">' + conv.length + '</span></header><div class="body">' +
       '<p class="small muted" style="margin:8px 0 10px">Só entra no Portal quem estiver nesta lista. A pessoa usa a conta Google desse e-mail.</p>' +
       '<form id="pvConvF" class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" name="email" type="email" required placeholder="e-mail da pessoa" style="flex:2 1 220px"><input class="inp" name="nome" placeholder="nome completo" style="flex:2 1 200px"><select class="inp" name="papel" style="flex:1 1 140px"><option value="editor">Editor</option><option value="leitor">Só leitura</option><option value="admin">Administrador</option></select><select class="inp" name="equipe" style="flex:2 1 220px" aria-label="Cadastro da equipe">' + opcEquipe() + '</select><button class="btn pri">Liberar acesso</button></form>' +
@@ -1046,7 +1073,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.33';
+  var PV_VERSAO = '1.34';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
