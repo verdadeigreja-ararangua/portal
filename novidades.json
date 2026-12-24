@@ -1,6 +1,16 @@
 {
   "versoes": [
     {
+      "versao": "1.55",
+      "data": "2026-12-24",
+      "itens": [
+        "Início igual para todos os perfis: saudação, seu caminho, próximas datas em cartões e onde você serve",
+        "Barra de baixo no mesmo padrão para todos, com Cadastro na ponta direita",
+        "Escala geral: filtre por ministério e por time ao mesmo tempo; quem lidera mais de um ministério pode ver só os seus",
+        "Botões Confirmo e Não posso maiores, e o app sempre no visual claro"
+      ]
+    },
+    {
       "versao": "1.54",
       "data": "2026-12-24",
       "itens": [

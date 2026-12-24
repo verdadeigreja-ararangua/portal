@@ -18,7 +18,6 @@
   var css = document.createElement('style');
   css.textContent = [
     '#pvLogin{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(260px,32%) 1fr;font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f2f2f3;color:#0b0b0c}',
-    '@media (prefers-color-scheme:dark){#pvLogin{background:#0d0d0f}}',
     '#pvLogin .lado{background:#0b0b0c;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:40px 36px}',
     '#pvLogin .lado .logo{width:190px;color:#fff}#pvLogin .lado .logo svg{display:block;width:100%;height:auto}',
     '#pvLogin .lado .tit{font-size:15px;color:#b4b4bb;margin:14px 0 0}',
@@ -27,7 +26,7 @@
     '#pvLogin .lado .tit{font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#fff}#pvLogin .vers{margin:0;border-left:3px solid #ffdd32;padding:4px 0 4px 18px}#pvLogin .vers p{font-size:clamp(20px,2vw,28px);line-height:1.35;font-weight:500;color:#fff;margin:0}#pvLogin .vers cite{display:block;margin-top:12px;font-style:normal;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#ffdd32}',
     '#pvLogin .fld{display:block;font-size:13px;font-weight:600;color:#3f3f46;margin:0 0 12px}#pvLogin .fld input{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:46px;border:1px solid #d4d4d8;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;font-weight:400;color:#0b0b0c;background:#fff}#pvLogin .fld input:focus{outline:2px solid #0b0b0c;outline-offset:1px}',
     '#pvLogin .opc{display:flex;gap:10px;align-items:center;border:1px solid #e1e1e4;border-radius:10px;padding:12px;margin:0 0 8px;font-size:15px;cursor:pointer;color:#0b0b0c}#pvLogin .opc input{width:18px;height:18px;accent-color:#0b0b0c}#pvLogin .lnk2{background:none;border:0;padding:0;margin:14px 0 0;color:#0b0b0c;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}',
-    '#pvLogin .passos{list-style:none;margin:6px 0 18px;padding:0;display:grid;gap:8px}#pvLogin .passos li{display:flex;gap:10px;align-items:center;font-size:15px;color:#3f3f46}#pvLogin .passos .ok{width:22px;height:22px;border-radius:50%;background:#ffdd32;color:#0b0b0c;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}#pvLogin .passos .no{width:20px;height:20px;border-radius:50%;border:1.5px solid #c4c4cc;flex:none}',
+    ':where(#pvLogin,.ap-cam) .passos{list-style:none;margin:6px 0 18px;padding:0;display:grid;gap:8px}:where(#pvLogin,.ap-cam) .passos li{display:flex;gap:10px;align-items:center;font-size:15px;color:#3f3f46}:where(#pvLogin,.ap-cam) .passos .ok{width:22px;height:22px;border-radius:50%;background:#ffdd32;color:#0b0b0c;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}:where(#pvLogin,.ap-cam) .passos .no{width:20px;height:20px;border-radius:50%;border:1.5px solid #c4c4cc;flex:none}',
     '#pvLogin .card p.fam{color:#3f3f46;font-size:16px;margin:0 0 10px}#pvLogin .card p.fam2{color:#0b0b0c;font-size:16px;margin:0 0 24px}',
     '#pvLogin .main{display:grid;place-items:center;padding:32px 20px;overflow:auto}',
     '#pvLogin .card{width:min(440px,100%);background:#fff;border:1px solid #e1e1e4;border-radius:18px;padding:32px 28px;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
@@ -35,24 +34,31 @@
     '#pvLogin .gbtn{display:flex;gap:12px;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:12px;background:#0b0b0c;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}#pvLogin .gbtn .gi{width:26px;height:26px;border-radius:50%;background:#fff;display:grid;place-items:center}',
     '#pvLogin .gbtn:disabled{opacity:.6}#pvLogin .sec{display:block;width:100%;min-height:48px;margin-top:10px;border:1px solid #e1e1e4;border-radius:12px;background:transparent;color:#0b0b0c;font:inherit;font-weight:600;cursor:pointer}',
     '#pvLogin .er{color:#b3261e;margin-top:14px;font-size:14px;min-height:20px}#pvLogin .rod{font-size:13px;color:#5e5e66;margin:18px 0 0;line-height:1.45}',
-    '#pvLogin .chip{display:inline-block;background:#ffdd32;color:#0b0b0c;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;margin-bottom:14px}',
+    '#pvLogin .chip{display:inline-flex;align-items:center;border:0;background:#ffdd32;color:#0b0b0c;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;margin-bottom:14px}',
     '@media (max-width:820px){#pvLogin{grid-template-columns:1fr;grid-template-rows:auto 1fr}#pvLogin .lado{padding:18px 20px;flex-direction:row;align-items:center}#pvLogin .lado .logo{width:120px}#pvLogin .lado ul,#pvLogin .lado .vers,#pvLogin .lado .rod2{display:none}#pvLogin .lado .tit{margin:0 0 0 auto;font-size:13px}#pvLogin .main{place-items:start center;padding-top:28px}#pvLogin .card{padding:26px 20px}#pvLogin h1{font-size:24px}}',
     '@media (min-width:1600px){#pvLogin .card{width:480px;padding:40px 36px}#pvLogin h1{font-size:32px}}',
     '#asBtn[hidden],#asDlg[hidden]{display:none!important}',
     /* layout app: entrada e tela da pessoa */
     '#pvLogin .card{border-radius:28px;border-color:transparent;box-shadow:0 8px 30px rgba(0,0,0,.07)}#pvLogin .gbtn,#pvLogin .sec,#pvLogin .fld input,#pvLogin .fld select,#pvLogin .opc{border-radius:16px}#pvLogin .chip{border-radius:999px}',
     '@media (max-width:820px){#pvLogin .lado{border-radius:0 0 28px 28px}#pvLogin .main{place-items:start center;padding:22px 16px 40px}#pvLogin .card{padding:26px 22px}#pvLogin h1{font-size:30px}}',
-    '#pvLogin.app{background:#f4f4f6}#pvLogin.app .main{place-items:start center;padding:24px 16px 120px}#pvLogin.app .card{width:min(480px,100%);background:transparent;border:0;box-shadow:none;padding:0}',
+    '#pvLogin.app{background:#f4f4f6}#pvLogin.app .main{place-items:start center;padding:24px 16px 120px}#pvLogin.app .card{width:min(480px,100%);background:transparent;border:0;border-radius:0;box-shadow:none!important;padding:0;overflow:visible}',
     '@media (max-width:820px){#pvLogin.app{grid-template-rows:1fr}#pvLogin.app .lado{display:none}}',
-    '#pvLogin .ap-top{display:flex;align-items:flex-start;gap:12px;margin:4px 0 18px;padding-right:60px}#pvLogin .ap-oi{font-size:26px;line-height:1.1;color:#0b0b0c}#pvLogin .ap-nome{font-size:30px;line-height:1.15;font-weight:700;color:#0b0b0c;margin-bottom:8px}#pvLogin .ap-top .chip{margin:0}',
-    '#pvLogin .ap-cam{background:linear-gradient(120deg,#ffdd32 0%,#fff1a6 60%,#fff8d6 100%);border-radius:26px;padding:18px 18px 14px;margin:0 0 18px;color:#0b0b0c}#pvLogin .ap-cam .lbl{font-size:13px;color:#3f3f46}#pvLogin .ap-cam .big{font-size:28px;font-weight:700;margin:2px 0 10px}#pvLogin .ap-bar{height:8px;border-radius:8px;background:rgba(11,11,12,.12);overflow:hidden;margin-bottom:12px}#pvLogin .ap-bar i{display:block;height:100%;background:#0b0b0c;border-radius:8px}',
-    '#pvLogin .ap-cam .passos{grid-template-columns:1fr 1fr;gap:6px 10px;margin:0}#pvLogin .ap-cam .passos li{font-size:13px;color:#0b0b0c}#pvLogin .ap-cam .passos .ok{background:#0b0b0c;color:#ffdd32}#pvLogin .ap-cam .passos .no{border-color:rgba(11,11,12,.35)}',
-    '#pvLogin .ap-h{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}#pvLogin .ap-h h2{font-size:19px;margin:0;color:#0b0b0c}#pvLogin .ap-h small{font-size:13px;color:#6b6b70}',
-    '#pvLogin .ap-hs{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scroll-snap-type:x mandatory;scrollbar-width:none}#pvLogin .ap-hs::-webkit-scrollbar{display:none}#pvLogin .ap-dc{flex:0 0 74%;max-width:250px;scroll-snap-align:start;background:#fff;border-radius:24px;padding:16px;box-shadow:0 4px 14px rgba(0,0,0,.05);color:#0b0b0c}#pvLogin .ap-dc.on{background:#0b0b0c;color:#fff}#pvLogin .ap-dc .d{font-size:26px;font-weight:700}#pvLogin .ap-dc.on .d{color:#ffdd32}#pvLogin .ap-dc .t{font-size:13px;opacity:.75;margin-bottom:6px}#pvLogin .ap-dc .m{font-size:15px;line-height:1.35}#pvLogin .ap-dc button{margin-top:10px}',
-    '#pvLogin .ap-row{display:flex;gap:12px;align-items:center;background:#fff;border-radius:20px;padding:12px 14px;margin:0 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.04);color:#0b0b0c}#pvLogin .ap-row b{display:block}#pvLogin .ap-row small{color:#6b6b70;font-size:13px}#pvLogin .ap-av{flex:none;width:42px;height:42px;border-radius:21px;background:#f2f2f3;display:grid;place-items:center;font-weight:700;color:#0b0b0c}',
+    '.ap-top{display:flex;align-items:flex-start;gap:12px;margin:4px 0 18px;padding-right:60px}.ap-oi{font-size:26px;line-height:1.1;color:var(--ap-ink)}.ap-nome{font-size:30px;line-height:1.15;font-weight:700;color:var(--ap-ink);margin-bottom:8px}.ap-top .chip{margin:0}',
+    '.ap-cam{background:linear-gradient(120deg,#ffdd32 0%,#fff1a6 60%,#fff8d6 100%);border-radius:26px;padding:18px 18px 14px;margin:0 0 18px;color:#0b0b0c}.ap-cam .lbl{font-size:13px;color:#3f3f46}.ap-cam .big{font-size:28px;font-weight:700;margin:2px 0 10px}.ap-bar{height:8px;border-radius:8px;background:rgba(11,11,12,.12);overflow:hidden;margin-bottom:12px}.ap-bar i{display:block;height:100%;background:#0b0b0c;border-radius:8px}',
+    '.ap-cam .passos .ok,.ap-cam .passos .no{width:22px;height:22px;box-sizing:border-box;flex:none}.ap-cam .passos{grid-template-columns:1fr 1fr;gap:6px 10px;margin:0}.ap-cam .passos li{font-size:13px;color:#0b0b0c}.ap-cam .passos .ok{background:#0b0b0c;color:#ffdd32}.ap-cam .passos .no{border-color:rgba(11,11,12,.35)}',
+    '.ap-home .chip{display:inline-flex;align-items:center;border:0;background:#ffdd32;color:#0b0b0c;font-size:12px;font-weight:600;min-height:30px;padding:3px 12px}.ap-home .ap-top{padding-right:0;margin:4px 0 16px}.ap-home .ap-dt{font-size:13px;color:var(--ap-mut);margin-top:8px}.ap-home .ap-cam:empty{display:none}.ap-home .ap-h:first-child{margin-top:0}@media(min-width:901px){.ap-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px;align-items:start}}',
+    /* cartões da escala: os mesmos na tela da pessoa (sempre clara) e no Portal (segue o tema claro/escuro) */
+    '#pvLogin{--ap-bg:#fff;--ap-ink:#0b0b0c;--ap-mut:#5e5e66;--ap-line:transparent;--ap-av:#f2f2f3;--ap-on:#0b0b0c;--ap-onink:#fff;--ap-ond:#ffdd32;--ap-onbt:#fff;--ap-onbtink:#0b0b0c}',
+    ':root{--ap-bg:var(--card);--ap-ink:var(--ink);--ap-mut:var(--mut);--ap-line:light-dark(transparent,#2f2f35);--ap-av:var(--pan);--ap-on:light-dark(#0b0b0c,#ffdd32);--ap-onink:light-dark(#fff,#0b0b0c);--ap-ond:light-dark(#ffdd32,#0b0b0c);--ap-onbt:light-dark(#fff,#0b0b0c);--ap-onbtink:light-dark(#0b0b0c,#fff)}',
+    '.ap-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 10px}.ap-h h2{font-size:19px;margin:0;color:var(--ap-ink)}.ap-h small{font-size:13px;color:var(--ap-mut);text-align:right}',
+    '.ap-hs{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px;scroll-snap-type:x mandatory;scrollbar-width:none}.ap-hs::-webkit-scrollbar{display:none}.ap-dc{flex:0 0 74%;max-width:250px;box-sizing:border-box;scroll-snap-align:start;background:var(--ap-bg);border:1px solid var(--ap-line);border-radius:24px;padding:16px;box-shadow:0 4px 14px rgba(0,0,0,.05);color:var(--ap-ink);display:flex;flex-direction:column}.ap-dc.on{background:var(--ap-on);border-color:transparent;color:var(--ap-onink)}.ap-dc .d{font-size:26px;font-weight:700}.ap-dc.on .d{color:var(--ap-ond)}.ap-dc .t{font-size:13px;opacity:.8;margin-bottom:6px}.ap-dc .m{font-size:15px;line-height:1.35}',
+    '.ap-bts{display:flex;gap:8px;margin-top:auto;padding-top:14px}.ap-bts button{flex:1;min-height:44px;border:1px solid currentColor;border-radius:14px;padding:6px 8px;font:inherit;font-size:15px;font-weight:600;white-space:nowrap;background:transparent;color:inherit;cursor:pointer}.ap-bts .ok{background:var(--ap-ink);color:var(--ap-bg);border-color:transparent}.ap-dc.on .ap-bts .ok{background:var(--ap-onbt);color:var(--ap-onbtink)}.ap-bts .ok.sel,.ap-dc.on .ap-bts .ok.sel{background:#ffdd32;color:#0b0b0c;border-color:#0b0b0c}.ap-bts .nao.sel{background:#c0392b;color:#fff;border-color:transparent}',
+    '.ap-row{display:flex;gap:12px;align-items:center;background:var(--ap-bg);border:1px solid var(--ap-line);border-radius:20px;padding:12px 14px;margin:0 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.04);color:var(--ap-ink)}.ap-row b{display:block}.ap-row small{color:var(--ap-mut);font-size:13px}.ap-av{flex:none;width:42px;height:42px;border-radius:21px;background:var(--ap-av);display:grid;place-items:center;font-weight:700}',
     '#pvLogin.app #pvMsgsP>div{background:#fff;border:0!important;border-radius:20px;padding:12px 14px!important;margin:0 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.04)}#pvLogin.app #pvMsgsP h2{font-size:19px!important;margin:20px 0 10px!important}',
     '#pvLogin.app #pvAbaC>*{max-width:100%}#pvLogin.app #pvAbaC>div,#pvLogin.app #pvAbaC details{background:#fff;border:0!important;border-radius:20px;padding:12px 14px!important;margin:0 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.04)}',
-    '#pvApBot{position:fixed;left:12px;right:12px;bottom:12px;z-index:10000;max-width:520px;margin:0 auto;height:68px;background:#fff;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.16);display:flex;align-items:center;justify-content:space-around}#pvApBot button{background:none;border:0;color:#8f8f98;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex:1;min-width:0}#pvApBot button.on{color:#0b0b0c;font-weight:700}#pvApBot svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#pvApBot .ctr{flex:none;width:64px;height:64px;border-radius:32px;background:#0b0b0c;color:#ffdd32;margin-top:-36px;border:5px solid #f4f4f6;box-shadow:0 8px 20px rgba(0,0,0,.25)}'
+/* barra de baixo: a mesma na tela da pessoa e no Portal */
+    '#pvApBot,#pvBot{--bb:#fff;--bi:#0b0b0c;--bm:#5e5e66;--bl:transparent;--bf:#f4f4f6;position:fixed;left:12px;right:12px;bottom:12px;max-width:520px;margin:0 auto;height:68px;box-sizing:border-box;background:var(--bb);border:1px solid var(--bl);border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.16);display:flex;align-items:center;justify-content:space-around}#pvApBot{z-index:10000}#pvBot{--bb:var(--card);--bi:var(--ink);--bm:var(--mut);--bl:light-dark(transparent,#2f2f35);--bf:var(--bg);z-index:30}',
+    '#pvApBot button,#pvBot button{background:none;border:0;color:var(--bm);font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;flex:1;min-width:0;min-height:52px;padding:0}#pvApBot button.on,#pvBot button.on{color:var(--bi);font-weight:700}#pvApBot svg,#pvBot svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#pvApBot .ctr,#pvBot .ctr{flex:none;width:64px;height:64px;border-radius:32px;background:#0b0b0c;color:#ffdd32;margin-top:-36px;border:5px solid var(--bf);box-shadow:0 8px 20px rgba(0,0,0,.25)}#pvBot .ctr{background:light-dark(#0b0b0c,#ffdd32);color:light-dark(#ffdd32,#0b0b0c)}'
   ].join('');
   document.head.appendChild(css);
   var LOGO = '<span style="font-weight:800;font-size:28px;letter-spacing:.08em">VERDADE</span>';
@@ -298,7 +304,7 @@
       var prim = true;
       var cards = proxDomingos(8).map(function (d) { var t = timeDoDia(d), qs = it.filter(function (x) { return +x.time === t; }); if (!qs.length) return '';
         var st = C[d] || '', on = prim; prim = false;
-        var bt = !confLigada() ? '' : '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="pvConfB" data-d="' + d + '" data-s="ok" style="border:0;border-radius:12px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;background:' + (st === 'ok' ? '#ffdd32;color:#0b0b0c' : on ? '#fff;color:#0b0b0c' : '#0b0b0c;color:#fff') + '">' + (st === 'ok' ? '✓ Confirmado' : 'Confirmo') + '</button><button type="button" class="pvConfB" data-d="' + d + '" data-s="nao" style="border:1px solid ' + (on ? '#55555c' : '#d4d4d8') + ';border-radius:12px;padding:6px 12px;font:inherit;font-size:13px;background:' + (st === 'nao' ? '#c0392b;color:#fff' : 'transparent;color:inherit') + '">Não posso</button></div>';
+        var bt = !confLigada() ? '' : '<div class="ap-bts"><button type="button" class="pvConfB ok' + (st === 'ok' ? ' sel' : '') + '" data-d="' + d + '" data-s="ok">' + (st === 'ok' ? '✓ Confirmado' : 'Confirmo') + '</button><button type="button" class="pvConfB nao' + (st === 'nao' ? ' sel' : '') + '" data-d="' + d + '" data-s="nao">Não posso</button></div>';
         return '<div class="ap-dc' + (on ? ' on' : '') + '"><div class="d">' + br(d) + '</div><div class="t">Domingo · Time ' + t + '</div><div class="m">' + qs.map(function (x) { return escT(x.ministerio) + ' <span style="opacity:.7">(' + tn(x.turno) + (x.funcao && !mesmoMin(x.funcao, x.ministerio) ? ', ' + escT(x.funcao) : '') + ')</span>'; }).join('<br>') + '</div>' + bt + '</div>'; }).join('');
       var rows = Object.keys(onde).map(function (k) { return '<div class="ap-row"><span class="ap-av">' + escT(k.charAt(0).toUpperCase()) + '</span><div><b>' + escT(k) + '</b><small>' + escT(listaTimes(onde[k].map(function (x) { return { time: x.time, turno: tn(x.turno).replace(/^./, function (c) { return c.toUpperCase(); }) }; }))) + '</small></div></div>'; }).join('');
       return '<div class="ap-h" id="apDatas"><h2>Próximas datas</h2><small>' + (confLigada() ? 'confirme cada domingo' : 'confirmação a partir de 01/01') + '</small></div>' + alerta + '<div class="ap-hs">' + (cards || '<div class="ap-dc">Nenhuma data nas próximas 8 semanas.</div>') + '</div>' +
@@ -322,9 +328,9 @@
     var r = await sb.rpc('escala_confirmar', { p_igreja: CFG.igreja, p_data: b.dataset.d, p_status: b.dataset.s });
     if (r.error) { alertaPv('Não deu para confirmar: ' + r.error.message); b.disabled = false; return; }
     alertaPv(b.dataset.s === 'ok' ? 'Escala confirmada. Obrigado!' : 'Avisamos que você não pode. Fale também com o seu líder.');
-    var x = await carregaMinhaEsc(), h = minhaEscalaHtml(x.e, x.c);
+    var x = await carregaMinhaEsc(), h = minhaEscalaHtml(x.e, x.c, true);
     var p1 = document.getElementById('pvMinhaEscP'); if (p1) p1.innerHTML = h;
-    var p2 = document.getElementById('pvMinhaEsc'); if (p2) p2.innerHTML = '<header><h3>Minha escala</h3></header><div class="body" style="padding:4px 18px 16px">' + h.replace('<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>', '') + '</div>';
+    var p2 = document.getElementById('pvMinhaEsc'); if (p2) p2.innerHTML = h;
   }, true);
   /* ---------- Mensagens dentro do app ---------- */
   var msgsL = null, avisouMsg = false;
@@ -408,8 +414,8 @@
     if (e.dataset.depois && window[e.dataset.depois]) try { window[e.dataset.depois](e); } catch (x) {}
   }, true);
   window.pvMinhaEscalaCard = function () {
-    setTimeout(function () { carregaMinhaEsc().then(function (x) { var el = document.getElementById('pvMinhaEsc'); if (!el) return; var h = minhaEscalaHtml(x.e, x.c); el.innerHTML = h ? '<header><h3>Minha escala</h3></header><div class="body" style="padding:4px 18px 16px">' + h.replace('<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>', '') + '</div>' : ''; el.style.display = h ? '' : 'none'; }); }, 0);
-    return '<section class="card" id="pvMinhaEsc" style="margin:0 0 14px;display:none"><header><h3>Minha escala</h3></header></section>';
+    setTimeout(function () { carregaMinhaEsc().then(function (x) { var el = document.getElementById('pvMinhaEsc'); if (!el) return; var h = minhaEscalaHtml(x.e, x.c, true); el.innerHTML = h; el.style.display = h ? '' : 'none'; }); }, 0);
+    return '<section id="pvMinhaEsc" aria-label="Minha escala" style="margin:0 0 18px;display:none"></section>';
   };
   var PASSOS_WZ = [
     { id: 'inicio', titulo: 'Atualize o seu cadastro', html: function (p) {
@@ -569,11 +575,11 @@
       var q = r && !r.error && r.data; if (!q) return;
       var acc = q.acc || {}, pode = function (k) { return acc[k] && acc[k] !== 'n'; };
       var abas = [['inicio', 'Início']];
-      if (pode('membros')) abas.push(['cad', 'Meu cadastro']);
       if ((pode('escala') || pode('ministerios')) && ((q.escalas || []).length || (q.ministerios || []).length)) abas.push(['min', 'Meu ministério']);
       if (pode('agenda')) abas.push(['ag', 'Agenda']);
+      if (pode('membros')) abas.push(['cad', 'Meu cadastro']); // sempre na ponta direita
       if (abas.length < 2) return;
-      var chip = d.querySelector('.chip'); if (chip && q.perfil === 'voluntario') chip.textContent = chip.textContent + ' · Voluntário';
+      var chip = d.querySelector('.chip'); if (chip && q.perfil === 'voluntario' && !/Voluntário/.test(chip.textContent)) chip.textContent = chip.textContent + ' · Voluntário';
       var h1 = d.querySelector('.ap-top');
       var IC = { inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', cad: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', min: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', ag: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', esc: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 14l3 3 5-6"/>' };
       var sv = function (k) { return '<svg viewBox="0 0 24 24">' + IC[k] + '</svg>'; };
@@ -587,12 +593,9 @@
       var me = String(p.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
       var nl = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); };
       var nomeH = function (s) { return nl(s) === me ? '<b>' + escT(s) + '</b>' : escT(s); };
-      var fmtN = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (s || '—'); };
       function htmlAba(k) {
         if (k === 'cad') {
-          var li = function (l, v) { return '<div style="border-top:1px solid #e6e6ea;padding:8px 0"><div style="font-size:13px;color:#6b6b70">' + l + '</div><div>' + escT(v || '—') + '</div></div>'; };
-          return '<h2 style="font-size:18px;margin:4px 0 6px">Meu cadastro</h2>' + li('Nome completo', p.nome) + li('Celular', p.celular) + li('E-mail', p.email) + li('Nascimento', fmtN(p.nasc)) + li('Vínculo', TIPOS[p.tipoPortal] || 'Visitante') + li('Hub', p.hub) +
-            '<p style="font-size:13px;color:#6b6b70;margin:10px 0">Documentos e endereço ficam só com o RH. Mudanças passam pela conferência da administração.</p><button type="button" class="sec" id="pvAtuCad" style="margin:0">Atualizar meus dados</button>';
+          return cadastroHtml(p) + '<button type="button" class="sec" id="pvAtuCad" style="margin:0">Atualizar meus dados</button>';
         }
         if (k === 'min') {
           var ms = (q.ministerios || []).map(function (m) { var L = [m.resp].concat(m.lideres || []).filter(Boolean); return '<div style="border-top:1px solid #e6e6ea;padding:8px 0"><b>' + escT(m.nome) + '</b>' + (m.area ? ' <span style="color:#6b6b70;font-size:13px">· ' + escT(m.area) + '</span>' : '') + (L.length ? '<div style="font-size:14px">Liderança: ' + L.filter(function (x, i) { return L.indexOf(x) === i; }).map(escT).join(', ') + '</div>' : '') + '</div>'; }).join('');
@@ -620,14 +623,45 @@
       });
     });
   }
+  function caminhoHtml(p) {
+    var feitos = PASSOS_P.filter(function (x) { return x[1](p); }).length, tot = PASSOS_P.length;
+    return '<div class="lbl">Seu caminho na Verdade Igreja</div><div class="big">' + feitos + ' de ' + tot + ' passos</div><div class="ap-bar"><i style="width:' + Math.round(feitos / tot * 100) + '%"></i></div>' +
+      '<ul class="passos">' + PASSOS_P.map(function (x) { var ok = x[1](p); return '<li>' + (ok ? '<span class="ok">✓</span>' : '<span class="no"></span>') + escT(x[0]) + '</li>'; }).join('') + '</ul>';
+  }
+  function cadastroHtml(p) {
+    var m = String(p.nasc || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    var li = function (l, v) { return '<div style="border-top:1px solid #e6e6ea;padding:8px 0"><div style="font-size:13px;color:#6b6b70">' + l + '</div><div>' + escT(v || '—') + '</div></div>'; };
+    return '<h2 style="font-size:18px;margin:4px 0 6px">Meu cadastro</h2>' + li('Nome completo', p.nome) + li('Celular', p.celular) + li('E-mail', p.email) + li('Nascimento', m ? m[3] + '/' + m[2] + '/' + m[1] : p.nasc) + li('Vínculo', TIPOS[p.tipoPortal] || 'Visitante') + li('Hub', p.hub) +
+      '<p style="font-size:13px;color:#6b6b70;margin:10px 0">Documentos e endereço ficam só com o RH. Mudanças passam pela conferência da administração.</p>';
+  }
+  /* Início do Portal: mesmo topo da tela da pessoa, para todos os perfis */
+  var meusP = null;
+  function meusDados() {
+    if (!meusP) meusP = Promise.resolve(sb.rpc('meus_dados')).then(function (r) { if (r.error) { meusP = null; return null; } return r.data || null; }, function () { meusP = null; return null; });
+    return meusP;
+  }
+  window.pvTopo = function (nome, perfil, data, extra) {
+    meusDados().then(function (p) { var el = document.getElementById('pvCam'); if (el && p) el.innerHTML = caminhoHtml(p); });
+    return '<div class="ap-home"><div class="ap-top"><h1 style="flex:1;margin:0;font-weight:400"><span class="ap-oi" style="display:block">Olá' + (nome ? ',' : '!') + '</span>' + (nome ? '<span class="ap-nome" style="display:block">' + escT(nome) + '!</span>' : '') + '</h1>' + extra + '</div>' +
+      '<div style="margin:-14px 0 18px">' + (perfil ? '<span class="chip">' + escT(perfil) + '</span>' : '') + '<div class="ap-dt">' + escT(data) + '</div></div>' +
+      '<div class="ap-duo"><div class="ap-cam" id="pvCam"></div>' + window.pvMinhaEscalaCard() + '</div></div>';
+  };
+  window.pvMeuCadastro = function () {
+    var box = document.getElementById('mbox'), md = document.getElementById('modal'); if (!box || !md) return;
+    var fecha = '<div style="display:flex;justify-content:flex-end"><button class="x" data-a="mFechar" aria-label="Fechar">×</button></div>';
+    box.innerHTML = '<div style="padding:18px 20px">' + fecha + '<p>Carregando…</p></div>'; md.hidden = false;
+    meusDados().then(function (p) {
+      box.innerHTML = '<div style="padding:18px 20px">' + fecha + (p ? cadastroHtml(p) + '<button type="button" class="btn pri" id="pvAtuCadP" style="width:100%">Atualizar meus dados</button>' : '<h2>Meu cadastro</h2><p>Não encontramos o seu cadastro. Fale com a administração.</p>') + '</div>';
+      var b = document.getElementById('pvAtuCadP');
+      if (b) b.onclick = function () { b.disabled = true; sb.rpc('meu_perfil').then(function (r) { if (r.error || !r.data) { b.disabled = false; alertaPv('Não consegui abrir agora. Tente de novo.'); return; } md.hidden = true; abrePrimeiroAcesso(false, ''); }); };
+    });
+  };
   function telaPessoa(dados) {
     function mostra(p) {
       if (!p) { telaCelular('Não encontramos o seu cadastro. Tente de novo.'); return; }
-      var feitos = PASSOS_P.filter(function (x) { return x[1](p); }).length, tot = PASSOS_P.length;
       var d = tela('<div class="ap-top"><div><div class="ap-oi">Olá,</div><div class="ap-nome">' + escT(String(p.nome || '').split(' ')[0]) + '!</div><span class="chip">' + escT(TIPOS[p.tipoPortal] || 'Visitante') + '</span></div></div>' +
         '<h1 style="position:absolute;left:-9999px">Olá</h1>' +
-        '<div class="ap-cam"><div class="lbl">Seu caminho na Verdade Igreja</div><div class="big">' + feitos + ' de ' + tot + ' passos</div><div class="ap-bar"><i style="width:' + Math.round(feitos / tot * 100) + '%"></i></div>' +
-        '<ul class="passos">' + PASSOS_P.map(function (x) { var ok = x[1](p); return '<li>' + (ok ? '<span class="ok">✓</span>' : '<span class="no"></span>') + escT(x[0]) + '</li>'; }).join('') + '</ul></div>' +
+        '<div class="ap-cam">' + caminhoHtml(p) + '</div>' +
         '<div id="pvMinhaEscP"></div><div id="pvMsgsP"></div><div class="pvPushBox">' + pushBotao() + '</div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
       d.classList.add('app');
       carregaMsgs(); quadroPessoa(d, p);
@@ -1192,7 +1226,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.54';
+  var PV_VERSAO = '1.55';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

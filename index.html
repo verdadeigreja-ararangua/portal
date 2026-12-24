@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=58"></script>
+<script src="shim.js?v=59"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@
    PICTURE: o próprio trabalho — módulos com números, lista do que fazer hoje, chamada da classe
    COLOUR and TYPE: preto e branco da logo, cinzas de apoio; vermelho só para atraso, verde só no botão do WhatsApp; IBM Plex Sans
    LAYOUT: menu lateral preto fixo (vira barra no topo no celular), conteúdo em cards brancos sobre cinza claro */
-:root{color-scheme:light dark;
+:root{color-scheme:light;/* visual único: claro para todos os perfis */
 --bg:light-dark(#f2f2f3,#0d0d0f);--card:light-dark(#ffffff,#17171a);--ink:light-dark(#0b0b0c,#f4f4f5);--mut:light-dark(#5e5e66,#a1a1aa);
 --pan:light-dark(#efeff1,#232327);--pan2:light-dark(#f8f8f9,#1c1c20);--line:light-dark(#e1e1e4,#2f2f35);
 --acc:light-dark(#0b0b0c,#f4f4f5);--accink:light-dark(#ffffff,#0b0b0c);--side:#0b0b0c;--yel:#ffdd32;
@@ -611,12 +611,6 @@ pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
  .mods .mod:first-child *{color:#0b0b0c}
  .btn,.chip,.inp{border-radius:14px}
  .hello h1,.phead h1{font-size:26px;line-height:1.15}
- #pvBot{position:fixed;left:10px;right:10px;bottom:10px;z-index:30;height:66px;background:var(--card);border-radius:24px;box-shadow:0 8px 28px rgba(0,0,0,.16);display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:center}
- #pvBot button{background:none;border:0;color:var(--mut);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 0;min-width:0}
- #pvBot button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
- #pvBot button.on{color:var(--ink,#0b0b0c);font-weight:700}
- #pvBot .ctr{justify-self:center;width:64px;height:64px;border-radius:32px;background:#0b0b0c;color:var(--yel);margin-top:-34px;box-shadow:0 8px 20px rgba(0,0,0,.25);border:5px solid var(--bg)}
- #pvBot .ctr svg{width:26px;height:26px}
  body.mnav #pvBot{display:none}
 }
 @media(min-width:901px){#pvBot{display:none}}
@@ -631,9 +625,9 @@ pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
 select,select.inp{appearance:none;-webkit-appearance:none;border-radius:14px;border:1px solid var(--line);background-color:var(--card);color:var(--ink,inherit);padding:0 40px 0 14px;min-height:44px;font:inherit;cursor:pointer;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230b0b0c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 select:focus,select.inp:focus{outline:2px solid var(--yel);outline-offset:1px}
-@media(prefers-color-scheme:dark){select,select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23f4f4f5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}}
 details>summary{border-radius:14px}
 .sheet,.modal>div,.mdl,.bgbox{border-radius:24px}
+.efil{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin:14px 0;max-width:560px}.efil label{font-size:13px;font-weight:600;color:var(--mut)}.efil select{display:block;width:100%;margin-top:4px;font-size:16px;color:var(--ink);text-overflow:ellipsis}
 .dw .sheet{border-radius:24px 0 0 24px;overflow:hidden}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -671,17 +665,19 @@ let ag=0;const vt=()=>{ag=0;for(const t of document.querySelectorAll('#app table
 new MutationObserver(()=>{if(!ag)ag=requestAnimationFrame(vt)}).observe(document.body,{childList:true,subtree:true});vt();
 })();
 
-(()=>{const I={inicio:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',pessoas:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',busca:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/>',escala:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
+(()=>{const I={inicio:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',pessoas:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',escala:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 14l3 3 5-6"/>',busca:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/>',hubs:'<path d="M3 11l9-7 9 7v9H3z"/><circle cx="12" cy="14" r="2.5"/>',cad:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
  const sv=k=>'<svg viewBox="0 0 24 24">'+I[k]+'</svg>';
  window.botNav=function(v){let b=document.getElementById('pvBot');const pd=(()=>{try{return navPode()}catch(e){return ()=>true}})();
   if(!b){b=document.createElement('nav');b.id='pvBot';b.setAttribute('aria-label','Navegação');document.body.appendChild(b);
    b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const k=x.dataset.k;
+    if(k==='cad'){window.pvMeuCadastro();return}
     if(k==='busca'){const g=document.getElementById('bgBtn');if(g)g.click();return}
+    if(k==='escala'&&!x.dataset.a){const m=document.getElementById('apDatas');if(m)m.scrollIntoView({behavior:'smooth',block:'start'});else go('inicio');return}
     if(k==='menu'){const m=document.querySelector('.mnavt');if(m)m.click();return}})}
-  const it=[['inicio','Início'],pd('pessoas')?['pessoas','Pessoas']:null,['busca',''],pd('escala')?['escala','Escala']:null,['menu','Menu']];
-  const lado=[it[0],it[1]||['__','']],dir=[it[3]||['__',''],it[4]];
-  const btn=x=>x[0]==='__'?'<span></span>':x[0]==='busca'?'<button type="button" class="ctr" data-k="busca" aria-label="Buscar pessoa">'+sv('busca')+'</button>':'<button type="button" data-k="'+x[0]+'"'+(x[0]!=='menu'?' data-a="nav" data-v="'+x[0]+'"':'')+(v===x[0]?' class="on"':'')+'>'+sv(x[0])+'<span>'+x[1]+'</span></button>';
-  b.innerHTML=[...lado,['busca',''],...dir].map(btn).join('')}})();
+  const it=[['inicio','Início'],pd('pessoas')?['pessoas','Pessoas']:pd('agenda')?['agenda','Agenda']:pd('hubs')?['hubs','Hubs']:['busca','Buscar'],['escala',''],['menu','Menu'],['cad','Cadastro']];
+  const nv=k=>k==='menu'||k==='cad'||k==='busca'||(k==='escala'&&!pd('escala'))?'':' data-a="nav" data-v="'+k+'"';
+  const btn=x=>'<button type="button" data-k="'+x[0]+'"'+nv(x[0])+(x[0]==='escala'?' class="ctr" aria-label="Escala"':v===x[0]?' class="on"':'')+'>'+sv(x[0])+(x[1]?'<span>'+x[1]+'</span>':'')+'</button>';
+  b.innerHTML=it.map(btn).join('')}})();
 </script>
 <script>
 {
@@ -1809,9 +1805,9 @@ function escDia(d){const t=timeDe(d),P={};
  return Object.values(P).sort((a,c)=>norm(a.nome).localeCompare(norm(c.nome)))}
 function msgConf(o,d){const per=[...new Set(o.it.map(i=>i.k))];const quando=per.length>1?'de manhã e à noite':per[0]==='m'?'de manhã':'à noite';
  return `Oi, ${prim(o.nome)}! Tudo bem? Passando para confirmar sua escala na Verdade neste domingo, ${fmt(d)}${ceia(d)?' (dia de Ceia)':''}, ${quando}:\n`+o.it.map(i=>`• ${i.b} – ${i.f} (${PER[i.k].toLowerCase()})`).join('\n')+`\n\nPosso contar com você? 🙏`}
-function pConf(){const E=S.esc,d=E.dom,t=timeDe(d),L=escDia(d),C=S.conf[d]||{};
+function pConf(bs){const nb=new Set(bs.map(b=>b.nome)),E=S.esc,d=E.dom,t=timeDe(d),L=escDia(d).filter(o=>o.it.some(i=>nb.has(i.b))),C=S.conf[d]||{};
  const st=o=>C[o.key]?.s||'';const n={ok:L.filter(o=>st(o)==='ok').length,nao:L.filter(o=>st(o)==='nao').length,env:L.filter(o=>C[o.key]?.env).length};
- const grp=`*Escala de ${fmt(d)} · Time ${t}${ceia(d)?' · Ceia':''}*\n`+[...S.escala].sort((a,c)=>(a.ordem||99)-(c.ordem||99)).map(b=>{const ls=(b.linhas||[]).flatMap((l,li)=>['m','n'].map(k=>[l,k,escNomes(escV(b,li,k,t,d))]).filter(x=>x[2].length).map(([l,k,ns])=>`${fTxt(b,(b.linhas||[]).indexOf(l),l)} (${PER[k].toLowerCase()}): ${ns.map(x=>(membroDe(x)?.nome)||x).join(', ')}`));return ls.length?`\n*${b.nome}*\n`+ls.join('\n'):''}).join('');
+ const grp=`*Escala de ${fmt(d)} · Time ${t}${ceia(d)?' · Ceia':''}*\n`+bs.map(b=>{const ls=(b.linhas||[]).flatMap((l,li)=>['m','n'].map(k=>[l,k,escNomes(escV(b,li,k,t,d))]).filter(x=>x[2].length).map(([l,k,ns])=>`${fTxt(b,(b.linhas||[]).indexOf(l),l)} (${PER[k].toLowerCase()}): ${ns.map(x=>(membroDe(x)?.nome)||x).join(', ')}`));return ls.length?`\n*${b.nome}*\n`+ls.join('\n'):''}).join('');
  return `<div class="row" style="margin:6px 0 14px"><select class="inp" data-esc="dom" style="width:auto">${domingos(26).map(x=>`<option value="${x}" ${x===d?'selected':''}>${fmtA(x)} · Time ${timeDe(x)}${ceia(x)?' · Ceia':''}</option>`).join('')}</select><button class="btn sm" data-a="pConfGrp">Copiar escala para o grupo</button></div>
  <div class="pgrid" style="margin-bottom:14px"><div class="pg"><span>Escalados</span><b>${L.length}</b></div><div class="pg"><span>Mensagem enviada</span><b>${n.env}</b></div><div class="pg"><span>Confirmaram</span><b>${n.ok}</b></div><div class="pg alta"><span>Não podem</span><b>${n.nao}</b></div></div>
  <p class="small muted">Toque em Enviar pelo app: a mensagem vai pelo Portal, já escrita. A pessoa confirma pelo app, ou você marca a resposta aqui. Quem não pode aparece em vermelho na escala desse dia.</p>
@@ -2148,7 +2144,7 @@ document.addEventListener('click',ev=>{const s=ev.target.closest&&ev.target.clos
 
 
 /* ---------- Escala geral ---------- */
-S.escala=[];S.esc={modo:'dom',dom:'',per:'m',q:'',edit:'',tur:''};
+S.escala=[];S.esc={modo:'dom',dom:'',per:'m',q:'',edit:'',tur:'',fm:'',ft:''};
 const ESC_ANCORA='2027-01-03',ESC_ANCORA_T=4;
 const timeDe=d=>{const w=Math.round((pd(d)-pd(ESC_ANCORA))/(7*864e5));return ((ESC_ANCORA_T-1+w)%6+6)%6+1};
 const ceia=d=>+d.slice(8,10)<=7;
@@ -2294,6 +2290,18 @@ const ehPlayB=b=>/(^|-)play(-|$)/.test(b.id||'');
 const PLAY_ORD=['gestao-play','multimidia-play','louvor-play','check-in-play','play-1','play-2','play-3','play-4','play-5','play-6','play-atipicas'];
 function escAgrupa(bs){const out=[],pl=[];for(const b of bs){if(ehPlayB(b)){if(!pl.length)out.push({grupo:'play',bs:pl});pl.push(b)}else out.push(b)}pl.sort((a,c)=>(PLAY_ORD.indexOf(a.id)+1||99)-(PLAY_ORD.indexOf(c.id)+1||99));return out}
 function escPlayLid(){const f=(S.portal.faixas||[]).find(x=>x.id==='play');return f?((f.coord&&f.coord.length)?f.coord.join(' e '):f.lider||''):''}
+/* filtro duplo da escala: ministério (todos, os meus ou um) + time. PV_ESC traz as escalas e os times que a pessoa lidera */
+function escMeus(){const e=window.PV_ESC||{};return new Set([...(e.escalas||[]),...(e.times||[]).map(x=>x.esc)])}
+const escCols=()=>S.esc.ft?[+S.esc.ft-1]:[0,1,2,3,4,5];
+function escFiltro(todos){const E=S.esc,ids=escMeus(),meus=todos.filter(b=>ids.has(b.id)),varios=meus.length>1&&meus.length<todos.length,um=E.modo==='min',porDia=E.modo==='dom'||E.modo==='conf';
+ let m=E.fm;if(m&&m!=='meus'&&!todos.some(b=>b.id===m))m='';if(m==='meus'&&!varios)m='';if(um&&!m)m=varios?'meus':(meus[0]||todos[0]).id;
+ const bs=!m?todos:m==='meus'?meus:todos.filter(b=>b.id===m),t=porDia?timeDe(E.dom):+E.ft||0;
+ const op=b=>`<option value="${esc(b.id)}" ${b.id===m?'selected':''}>${esc(b.nome)}</option>`,resto=todos.filter(b=>!varios||!ids.has(b.id));
+ const bar=`<div class="efil"><label>Ministério<select class="inp" data-esc-f="fm">${um?'':`<option value="">Todos</option>`}${varios?`<option value="meus" ${m==='meus'?'selected':''}>Meus ministérios (${meus.length})</option><optgroup label="Que eu lidero">${meus.map(op).join('')}</optgroup>`:''}<optgroup label="${varios?'Outros':'Ministérios'}">${resto.filter(b=>!ehPlayB(b)).map(op).join('')}</optgroup>${resto.some(ehPlayB)?`<optgroup label="Play">${resto.filter(ehPlayB).map(op).join('')}</optgroup>`:''}</select></label>
+ <label>Time<select class="inp" data-esc-f="ft">${porDia?'':'<option value="">Todos</option>'}${[1,2,3,4,5,6].map(i=>`<option value="${i}" ${i===t?'selected':''}>Time ${i}</option>`).join('')}</select></label></div>`;
+ return {bs,bar}}
+document.addEventListener('change',ev=>{const k=ev.target.dataset&&ev.target.dataset.escF;if(!k)return;const E=S.esc,v=ev.target.value;
+ if(k==='ft'&&(E.modo==='dom'||E.modo==='conf'))E.dom=domingos(26).find(d=>timeDe(d)===+v)||E.dom;else E[k]=v;render()});
 function escTimeSec(b,sub){const E=S.esc,ed=E.edit===b.id;const hd=sub?`<div class="row" style="gap:8px;align-items:center;padding:12px 18px 6px;border-top:1px solid var(--line)"><b>${esc(b.nome)}</b><span class="small muted">líder ${esc(b.lider?.[E.per==='m'?'manha':'noite']||'a definir')}</span><span class="sp"></span><button class="bed" data-a="pEsc" data-k="edit" data-v="${ed?'':esc(b.id)}">${ed?'Fechar':'Editar'}</button></div>`:`<header class="bh"><div><h2>${esc(b.nome)}</h2><p>${esc(PER[E.per])} · líder ${esc(b.lider?.[E.per==='m'?'manha':'noite']||'a definir')}</p></div><span class="sp"></span><button class="bed" data-a="pEsc" data-k="edit" data-v="${ed?'':esc(b.id)}">${ed?'Fechar':'Editar'}</button></header>`;
  return (sub?`<div id="es-${esc(b.id)}">`:`<section class="bsec" id="es-${esc(b.id)}">`)+hd+`
    ${ed?`<form class="bform" data-es="${esc(b.id)}"><datalist id="escNomes">${[...new Set(pessoasUni().map(o=>o.nome))].sort().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
@@ -2302,21 +2310,17 @@ function escTimeSec(b,sub){const E=S.esc,ed=E.edit===b.id;const hd=sub?`<div cla
     <div class="scroll" style="margin-top:12px"><table class="etab ed"><thead><tr><th>Função</th>${[1,2,3,4,5,6].map(i=>`<th>Time ${i}</th>`).join('')}<th></th></tr></thead><tbody id="esRows">${(b.linhas||[]).map(l=>escRow(l,E.per)).join('')}</tbody></table></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-a="pEscRow">+ Função</button><span class="tiny muted">Escreva X onde não existe vaga e FALTA onde a vaga está aberta.</span></div>
     <div class="row" style="margin-top:12px"><button class="btn pri">Salvar ${esc(b.nome)}</button><button type="button" class="btn" data-a="pEsc" data-k="edit" data-v="">Cancelar</button></div></form>`
-   :`<div class="scroll"><table class="etab"><thead><tr><th>Função</th>${[1,2,3,4,5,6].map(i=>`<th>Time ${i}</th>`).join('')}</tr></thead><tbody>${(b.linhas||[]).map((l,li)=>`<tr class="${ehLT(b,li)?'ltr':''}"><td>${fHtml(b,li,l)}</td>${[0,1,2,3,4,5].map(i=>`<td class="ecl" data-ec="${esc(b.id)}|${li}|${E.per}|${i+1}">${cel1((l[E.per]||[])[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}`+(sub?'</div>':'</section>')}
+   :`<div class="scroll"><table class="etab"><thead><tr><th>Função</th>${escCols().map(i=>`<th>Time ${i+1}</th>`).join('')}</tr></thead><tbody>${(b.linhas||[]).map((l,li)=>`<tr class="${ehLT(b,li)?'ltr':''}"><td>${fHtml(b,li,l)}</td>${escCols().map(i=>`<td class="ecl" data-ec="${esc(b.id)}|${li}|${E.per}|${i+1}">${cel1((l[E.per]||[])[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}`+(sub?'</div>':'</section>')}
 /* ---------- Escala por ministério (15/12): um ministério, os 6 times de manhã e à noite, e quem serve nele ---------- */
-function escPorMin(bs){const E=S.esc,ops=[];escAgrupa(bs).forEach(x=>{if(x.grupo)x.bs.forEach(b=>ops.push({b,play:1}));else ops.push({b:x})});
- if(!ops.length)return '';if(!ops.some(o=>o.b.id===E.min))E.min=ops[0].b.id;
- const b=ops.find(o=>o.b.id===E.min).b,tp=timeDe(domingos(1)[0]),sv=v=>{v=String(v||'').trim();return v&&!/^x$/i.test(v)};
- const opt=o=>`<option value="${esc(o.b.id)}" ${o.b.id===b.id?'selected':''}>${esc(o.b.nome)}</option>`;
- const sel=`<div class="row" style="margin:6px 0 14px"><select class="inp" data-esc-min="1" style="width:auto;min-width:240px" aria-label="Escolher ministério"><optgroup label="Ministérios">${ops.filter(o=>!o.play).map(opt).join('')}</optgroup>${ops.some(o=>o.play)?`<optgroup label="Play">${ops.filter(o=>o.play).map(opt).join('')}</optgroup>`:''}</select><span class="small muted">Os 6 times de manhã e à noite. O time do próximo domingo está marcado. Toque num nome para trocar.</span></div>`;
+function escPorMin(bs){return `<p class="small muted" style="margin:0 0 14px">Os times de manhã e à noite. O time do próximo domingo está marcado. Toque num nome para trocar.</p>`+bs.map(escUmMin).join('')}
+function escUmMin(b){const tp=timeDe(domingos(1)[0]),sv=v=>{v=String(v||'').trim();return v&&!/^x$/i.test(v)},cols=escCols();
  const tab=k=>{const tem=(b.linhas||[]).some(l=>(l[k]||[]).some(sv));const lid=(b.lider||{})[k==='m'?'manha':'noite'];
-  return `<section class="bsec"><header class="bh"><div><h2>${esc(b.nome)} · ${PER[k]}</h2><p>líder ${esc(lid||'a definir')}</p></div></header>${tem?`<div class="scroll"><table class="etab"><thead><tr><th>Função</th>${[1,2,3,4,5,6].map(i=>`<th${i===tp?' style="background:var(--yel);color:#0b0b0c"':''}>Time ${i}${i===tp?' · próximo':''}</th>`).join('')}</tr></thead><tbody>${(b.linhas||[]).map((l,li)=>`<tr class="${ehLT(b,li)?'ltr':''}"><td>${fHtml(b,li,l)}</td>${[0,1,2,3,4,5].map(i=>`<td class="ecl" data-ec="${esc(b.id)}|${li}|${k}|${i+1}">${cel1((l[k]||[])[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="small muted" style="padding:12px 18px;margin:0">Este ministério não serve no culto da ${k==='m'?'manhã':'noite'}.</p>`}</section>`};
+  return `<section class="bsec"><header class="bh"><div><h2>${esc(b.nome)} · ${PER[k]}</h2><p>líder ${esc(lid||'a definir')}</p></div></header>${tem?`<div class="scroll"><table class="etab"><thead><tr><th>Função</th>${cols.map(c=>c+1).map(i=>`<th${i===tp?' style="background:var(--yel);color:#0b0b0c"':''}>Time ${i}${i===tp?' · próximo':''}</th>`).join('')}</tr></thead><tbody>${(b.linhas||[]).map((l,li)=>`<tr class="${ehLT(b,li)?'ltr':''}"><td>${fHtml(b,li,l)}</td>${cols.map(i=>`<td class="ecl" data-ec="${esc(b.id)}|${li}|${k}|${i+1}">${cel1((l[k]||[])[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="small muted" style="padding:12px 18px;margin:0">Este ministério não serve no culto da ${k==='m'?'manhã':'noite'}.</p>`}</section>`};
  const P=new Map();let falta=0;
- (b.linhas||[]).forEach((l,li)=>['m','n'].forEach(k=>(l[k]||[]).forEach((v,i)=>{if(/^falta$/i.test(String(v||'').trim()))falta++;escNomes(v).forEach(x=>{const mb=membroDe(x),key=mb?'m'+mb.cod:'n'+norm(x);const o=P.get(key)||{nome:mb?mb.nome:x,it:[]};o.it.push({k,t:i+1,f:fTxt(b,li,l)});P.set(key,o)})})));
+ (b.linhas||[]).forEach((l,li)=>['m','n'].forEach(k=>(l[k]||[]).forEach((v,i)=>{if(!cols.includes(i))return;if(/^falta$/i.test(String(v||'').trim()))falta++;escNomes(v).forEach(x=>{const mb=membroDe(x),key=mb?'m'+mb.cod:'n'+norm(x);const o=P.get(key)||{nome:mb?mb.nome:x,it:[]};o.it.push({k,t:i+1,f:fTxt(b,li,l)});P.set(key,o)})})));
  const L=[...P.values()].sort((a,c)=>norm(a.nome).localeCompare(norm(c.nome)));
  const pes=`<section class="card" style="margin-bottom:18px"><header><h3>Quem serve em ${esc(b.nome)}</h3><span class="count">${L.length}</span>${falta?`<span class="falta">${falta} vaga${falta>1?'s':''} em aberto</span>`:''}</header><div class="body">${L.length?`<div class="mlist two" style="margin-top:8px">${L.map(o=>`<div class="mrow2"><span class="mn">${pesLink(o.nome)}</span><span class="ml" style="flex-basis:100%">${esc((()=>{const G=new Map();o.it.sort((a,c)=>a.k.localeCompare(c.k)||a.t-c.t).forEach(h=>{const g=PER[h.k]+' T'+h.t;const a=G.get(g)||G.set(g,[]).get(g);if(!a.includes(h.f))a.push(h.f)});return [...G].map(([g,fs])=>g+': '+fs.join(', ')).join(' · ')})())}</span></div>`).join('')}</div>`:'<div class="empty">Ninguém escalado neste ministério.</div>'}</div></section>`;
- return sel+tab('m')+tab('n')+pes}
-document.addEventListener('change',ev=>{const s=ev.target;if(s&&s.matches&&s.matches('[data-esc-min]')){S.esc.min=s.value;render()}});
+ return tab('m')+tab('n')+pes}
 function pEscala(){
  const E=S.esc;if(!E.dom)E.dom=domingos(1)[0];
  const prox=domingos(1)[0],tp=timeDe(prox);
@@ -2324,7 +2328,7 @@ function pEscala(){
   `<div class="eprox"><div><span>Próximo domingo</span><b>${fmt(prox)} · Time ${tp}</b>${ceia(prox)?'<em>Ceia</em>':''}</div><div class="eprox2">${domingos(6,addD(prox,7)).map(d=>`<span>${fmt(d)} <b>T${timeDe(d)}</b>${ceia(d)?' · Ceia':''}</span>`).join('')}</div></div>`;
  const modos=`<div class="chips bnav" style="margin-top:14px">${[['dom','Por domingo'],['conf','Confirmar escala'],['time','Por time'],['min','Por ministério'],['pessoa','Por pessoa']].map(([k,n])=>`<button class="chip ${E.modo===k?'on':''}" data-a="pEsc" data-k="modo" data-v="${k}">${n}</button>`).join('')}</div>`;
  if(!S.escala.length)return head+`<div class="empty" style="margin-top:16px"><b>A escala ainda está vazia.</b><br>${S.admin||!db?'<button class="btn pri" data-a="pEscImp" style="margin-top:10px">Importar a escala da planilha</button>':'Peça para quem administra o portal importar a planilha.'}</div>`;
- const bs=[...S.escala].sort((a,b)=>(a.ordem||99)-(b.ordem||99));
+ const todos=[...S.escala].sort((a,b)=>(a.ordem||99)-(b.ordem||99)),F=E.modo==='pessoa'?{bs:todos,bar:''}:escFiltro(todos),bs=F.bs;
  let body='';
  if(E.modo==='dom'){const t=timeDe(E.dom);
   const tu=E.tur||'',ks=tu?[tu]:['m','n'],sv=v=>{v=String(v||'').trim();return v&&v!=='X'};
@@ -2343,7 +2347,7 @@ function pEscala(){
    <table class="etab">${thead}<tbody>${rowsH(b,ls)}</tbody></table></section>`}).join('');
   body=`<div class="row" style="margin:6px 0 10px"><select class="inp" data-esc="dom" style="width:auto">${domingos(26).map(d=>`<option value="${d}" ${d===E.dom?'selected':''}>${fmtA(d)} · Time ${timeDe(d)}${ceia(d)?' · Ceia':''}</option>`).join('')}</select><span class="small muted">Mostrando o <b>Time ${t}</b> ${tu==='m'?'de manhã':tu==='n'?'à noite':'de manhã e à noite'}. Toque num nome para trocar (só neste domingo ou de vez).</span></div>
   ${indBox(E.dom)}${turnos}<div class="egrid">${cards}</div>`}
- else if(E.modo==='conf'){body=pConf()}
+ else if(E.modo==='conf'){body=pConf(bs)}
  else if(E.modo==='min'){body=escPorMin(bs)}
  else if(E.modo==='time'){
   body=`<div class="chips bnav">${['m','n'].map(k=>`<button class="chip ${E.per===k?'on':''}" data-a="pEsc" data-k="per" data-v="${k}">${PER[k]}</button>`).join('')}</div>
@@ -2357,7 +2361,7 @@ function pEscala(){
    return `<section class="card" style="margin-bottom:12px" data-pn="${esc(o.nome)}"><header><h3>${esc(o.nome)}</h3>${cel?`<a class="btn sm wa" href="${esc(wa(cel,txt))}" target="_blank" rel="noopener">Mandar escala no WhatsApp</a>`:'<span class="tiny muted">sem telefone no portal</span>'}</header><div class="body">
     <ul class="plan" style="margin-top:10px">${o.it.map(h=>`<li><b>${esc(h.b.nome)}</b> · ${esc(fTxt(h.b,(h.b.linhas||[]).indexOf(h.l),h.l))} · ${PER[h.k]} · Time ${h.t}</li>`).join('')}</ul>
     <p class="small" style="margin:10px 0 0"><b>Próximas datas:</b> ${datas.map(d=>fmt(d)+(ceia(d)?' (Ceia)':'')).join(', ')}</p><div class="row" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><input class="inp" name="novo" list="ecNomesP" placeholder="Quem entra no lugar" style="flex:1;min-width:180px"><button class="btn sm" data-et="troca">Trocar em tudo</button><button class="btn sm" data-et="sai" style="color:#b42318">Tirar da escala</button></div></div></section>`}).join(''):'<p class="muted">Ninguém com esse nome na escala.</p>'}`}
- return head+modos+body;
+ return head+modos+F.bar+(body||'<p class="muted">Ninguém escalado com esse filtro.</p>');
 }
 
 /* ---------- Edição rápida da escala ---------- */
@@ -3117,7 +3121,7 @@ function navPerfil(){try{if(S.admin)return S.verComo||'';const e=eq(UID);return 
 function navPode(){let p=null;try{const id=navPerfil(),P=(S.portal&&S.portal.perfis)||[];p=id&&!PFIXO(id)?P.find(x=>x.id===id)||null:null;if(p&&!(S.admin&&S.verComo))for(const ap of autoPerfis(eq(UID)))if(ap!==p.id){const q=P.find(x=>x.id===ap);if(q)p=perfisJuntos(p,q)}}catch(x){p=null}
  return k=>{if(k==='acessos'||k==='usuarios')return !!S.admin;if(k==='config')return souCfg();if(k==='financeiro'&&window.PV_ESC&&!(window.PV_MAIOR||window.PV_ESC.tesoureiro))return false;if(!p)return true;const t=k in NAVK?NAVK[k]:k;if(!t)return true;const l=(p.acc||{})[t];return !l||l!=='n'}}
 document.addEventListener('click',ev=>{if(!ev.target.closest('[data-a="vcSair"]'))return;ev.stopImmediatePropagation();S.verComo='';render()},true);
-function navBuild(v){try{window.botNav&&botNav(NAVA[v]||v)}catch(e){}
+function navBuild(v){try{window.botNav&&botNav(v)}catch(e){}
  const cur=NAVA[v]||v,ni=contInterf();
  const b=(k,n)=>`<button class="navb${k===cur?' on':''}" data-a="nav" data-v="${k}">${ico(k)}<span>${n}</span>${k==='interf'&&ni?`<b class="nbad">${ni}</b>`:''}</button>`;
  const O=navO();{const gc=(NAVG.find(x=>x[2].some(i=>i[0]===cur))||[])[0];if(NAVC!==cur){NAVC=cur;if(gc){O.clear();O.add(gc)}}if(O.size>1){const f=[...O][0];O.clear();O.add(f)}}
@@ -3184,7 +3188,6 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a="docPe
 function pInicio(){
  const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq'||!!(window.PV_ESC&&window.PV_ESC.conexao),all=ehPast(pf)||pf==='administrador'||pf==='coordbase'||pf==='faixalider'||!pf;
  const A=S.pessoas.filter(p=>!p.arquivado),c={};for(const p of A){const e=etapa(p);c[e]=(c[e]||0)+1}
- const hr=new Date().getHours(),sau=hr<5?'Boa noite':hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
  const dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  const cards=[],souPastor=ehPast(pf)||!!(window.PV_ESC&&window.PV_ESC.pastor)||!!window.PV_MAIOR,souRHi=!!window.PV_MAIOR||!!(window.PV_ESC&&window.PV_ESC.rh);
  const mes=hoje().slice(0,7),mesN=MESF[+mes.slice(5)-1].toLowerCase();
@@ -3227,7 +3230,7 @@ function pInicio(){
  {const lidQ=!!(window.PV_ESC&&(window.PV_ESC.lider||(window.PV_ESC.times||[]).length));if(souRHi||lidQ){const rp=souRHi?((S.rhPend&&S.rhPend.itens)||[]).length:0;let ni=0;try{ni=contInterf()}catch(e){}const nd=docPend().length;if(rp||ni||nd)cards.push(dbCard('interf',souRHi?'Atenção':'Atenção no seu quadrado',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+dbLn('Falta documento',nd,1,' data-a="docPendAbrir" role="button" style="cursor:pointer"')+(souRHi?dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"'):'<p class="tiny muted" style="margin:6px 0 0">Toque para ver e ajudar o RH a resolver.</p>')))}}
  const vc=S.admin?`<label class="tiny muted" style="display:flex;gap:6px;align-items:center">Ver como<select class="inp" id="verComo" style="width:auto;min-height:32px;padding:2px 8px"><option value="">Meu perfil</option>${S.portal.perfis.filter(p=>!['membro','visitante','tesouraria','playeq'].includes(p.id)).map(p=>`<option value="${p.id}" ${S.verComo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`:'';
  const ok=k=>all||(S.portal.perfis.find(p=>p.id===pf)?.acc?.[k]||'n')!=='n';
- return `<div class="phead"><div><h1>${sau}${ME?', '+esc(prim(ME)):''}</h1><p>Verdade Araranguá · ${dt}${pf&&!ehPast(pf)?' · '+esc(perfNome(pf)):''}</p></div><span class="sp"></span>${vc}</div>`+(souPastor?hojeFaixa(pf,all):'')+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+(window.pvMinhaEscalaCard?window.pvMinhaEscalaCard():'')+confPendCard()+
+ return window.pvTopo(ME?prim(ME):'',pf?perfNome(pf):S.admin?'Administrador':'','Verdade Araranguá · '+dt,vc)+(souPastor?hojeFaixa(pf,all):'')+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+confPendCard()+
  `<div class="dbg">${cards.join('')}</div>
  <h2 class="small muted" style="margin:22px 0 8px;font-weight:600">Atalhos</h2>
 
@@ -3235,7 +3238,7 @@ function pInicio(){
  ${S.admin?`<button class="pmod" data-a="nav" data-v="acessos"><span class="ic">${ico('acessos')}</span><span><h2>Perfis de acesso</h2><p>Quem pode ver ou editar cada aba.</p></span></button>`:''}</div>`;
 }
 Object.assign(ICO,{seta:'<path d="M5 12h14M13 6l6 6-6 6"/>',checklist:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'});
-{const st=document.createElement('style');st.textContent='.dbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}.dbc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.dbc[role=button]{cursor:pointer}.dbc.w2{grid-column:span 2}@media(max-width:620px){.dbc.w2{grid-column:span 1}}.dbc h3{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 10px;color:var(--mut)}.dbc h3 .i{width:18px;height:18px}.dbig{font-size:30px;font-weight:700;line-height:1.1}.dbl{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.dbl:last-child{border-bottom:0}.dbl[data-a]{cursor:pointer}.dtr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dtr button{border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}.dtr button.ac{background:var(--acc);color:var(--accink);border-color:transparent}.dtr .i{width:16px;height:16px;color:var(--mut)}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='.dbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}.dbc{background:var(--card);border:1px solid light-dark(transparent,#2f2f35);border-radius:22px;padding:16px 18px;box-shadow:0 4px 18px rgba(0,0,0,.06)}.dbc[role=button]{cursor:pointer}.dbc.w2{grid-column:span 2}@media(max-width:620px){.dbc.w2{grid-column:span 1}}.dbc h3{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 10px;color:var(--mut)}.dbc h3 .i{width:18px;height:18px}.dbig{font-size:30px;font-weight:700;line-height:1.1}.dbl{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.dbl:last-child{border-bottom:0}.dbl[data-a]{cursor:pointer}.dtr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dtr button{border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}.dtr button.ac{background:var(--acc);color:var(--accink);border-color:transparent}.dtr .i{width:16px;height:16px;color:var(--mut)}';document.head.appendChild(st)}
 document.addEventListener('change',ev=>{if(ev.target.id==='verComo'){S.verComo=ev.target.value;render()}},true);
 
 const LEMA={celebracao:'Programar, executar e auxiliar',edificacao:'Ensinar, treinar e capacitar',alcance:'Evangelizar, ajudar e restaurar',apoio:'Facilitar, organizar e apoiar'};
