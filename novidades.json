@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.46",
+      "data": "2026-12-24",
+      "itens": [
+        "Escala Geral lida uma vez por dia: as mudanças aparecem para a administradora maior aprovar antes de mudar o Portal"
+      ]
+    },
+    {
       "versao": "1.45",
       "data": "2026-12-24",
       "itens": [

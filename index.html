@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=49"></script>
+<script src="shim.js?v=50"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2188,7 +2188,11 @@ async function escMinSync(){if(EMS||!db||!S.admin||!S.escala.length||!S.mins.len
  catch(e){console.warn('escMinSync',e)}finally{EMS=false;renAgenda()}}
 async function escSync(manual){
  if(ESCSYNC||!db||!S.admin)return;ESCSYNC=true;S.escSyncSt='lendo';if(S.view==='escala')render();
- try{const mcp=await claude.use('mcp');if(!mcp){S.escSyncSt='semconector';if(manual)toast('A ligação com o Google Drive não está disponível neste aparelho');return}
+ try{let rows=null;const mcp=typeof claude!=='undefined'&&claude.use?await Promise.resolve().then(()=>claude.use('mcp')).catch(()=>null):null;
+  if(!mcp){const d=await db.doc('config/escrows').get();const x=d&&d.exists?d.data():null;
+   if(!x||!Array.isArray(x.rows)||x.rows.length<5){S.escSyncSt='semconector';if(manual)toast('A leitura diária da planilha ainda não trouxe dados');return}
+   rows=x.rows.map(r=>Array.isArray(r)?r.map(v=>v==null?'':String(v)):[])}
+  else{
   let r;try{r=await mcp.callTool('Google Drive','download_file_content',{fileId:ESC_PLAN,exportMimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},{cache:false})}
   catch(e){const c=e&&e.code;S.escSyncSt=c==='needs_reauth'?'reconectar':c==='server_not_connected'?'semdrive':c==='approval_required'||c==='not_in_manifest'||c==='consent_required'?'permissao':'erro';
    if(manual)toast(c==='needs_reauth'?'Reconecte o Google Drive em Configurações → Conectores':c==='server_not_connected'?'Adicione o Google Drive em Configurações → Conectores':S.escSyncSt==='permissao'?'Permita o acesso ao Google Drive para ler a planilha':'Não consegui ler a planilha agora');return}
@@ -2199,7 +2203,7 @@ async function escSync(manual){
   await xlsxLib();const wb=XLSX.read(b64.replace(/\s/g,''),{type:'base64'});
   const nm=wb.SheetNames.find(n=>norm(n)==='escala geral');if(!nm){S.escSyncSt='erro';if(manual)toast('Não achei a aba ESCALA GERAL na planilha');return}
   const ws=wb.Sheets[nm];if(ws['!ref']){const R=XLSX.utils.decode_range(ws['!ref']);R.s.c=0;R.s.r=0;ws['!ref']=XLSX.utils.encode_range(R)}
-  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,blankrows:true});
+  rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,blankrows:true})}
   const P=escParse(rows);if(P.length<5){S.escSyncSt='erro';if(manual)toast('A aba ESCALA GERAL parece vazia; não mudei nada');return}
   const H=(S.escSync&&S.escSync.h)||{},nh={},pend=[];let mud=0;const novos=[];let ord=Math.max(0,...S.escala.map(b=>b.ordem||0));
   for(const b of P){const data={tipo:b.tipo,lider:b.lider,linhas:b.linhas},h=escHash(data);nh[b.id]=h;const ex=S.escala.find(x=>x.id===b.id);
@@ -2232,7 +2236,7 @@ async function escPendAcao(acao,id){const P=S.escPend;if(!P)return;const it=P.it
   toast(acao==='ok'?'Mudança aplicada no portal':'Mudança ignorada; o portal continua como estava')}catch(e){toast('Não consegui salvar agora')}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ep]');if(!b)return;e.stopImmediatePropagation();escPendAcao(b.dataset.ep,b.dataset.k)},true);
 function escSyncBar(){if(!S.admin&&!S.escSync)return '';const x=S.escSync,st=S.escSyncSt;
- const msg=st==='lendo'?'Lendo a planilha…':st==='semconector'?'Este aparelho não lê o Google Drive; a escala é atualizada quando alguém abre o portal com o Drive ligado.':st==='semdrive'?'Adicione o Google Drive em Configurações → Conectores para sincronizar.':st==='reconectar'?'Reconecte o Google Drive em Configurações → Conectores.':st==='permissao'?'Toque em Sincronizar e permita o acesso ao Google Drive.':st==='erro'?'Não consegui ler a planilha da última vez.':'';
+ const msg=st==='lendo'?'Lendo a planilha…':st==='semconector'?'A planilha é lida uma vez por dia; ainda não há leitura nova.':st==='semdrive'?'Adicione o Google Drive em Configurações → Conectores para sincronizar.':st==='reconectar'?'Reconecte o Google Drive em Configurações → Conectores.':st==='permissao'?'Toque em Sincronizar e permita o acesso ao Google Drive.':st==='erro'?'Não consegui ler a planilha da última vez.':'';
  return `<div class="card" style="margin:12px 0 0;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span class="small" style="flex:1;min-width:220px">🔄 Sincronizada com a planilha <b>ESCALA DE VOLUNTÁRIOS</b>${x&&x.em?' · última leitura '+esc(fmtH(x.em)):''}${msg?'<br><span class="tiny muted">'+esc(msg)+'</span>':''}<br><span class="tiny muted">Mudanças fixas: faça na planilha. Trocas temporárias continuam aqui no portal.</span></span>${S.admin?`<button class="btn sm" data-es-sync="1" ${st==='lendo'?'disabled':''}>Sincronizar agora</button>`:''}</div>`}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-es-sync]'))return;e.stopImmediatePropagation();escSync(true)},true);
 setInterval(()=>{if(document.visibilityState==='visible')escSync(false)},5*60*1000);
