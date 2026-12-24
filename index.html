@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=17"></script>
+<script src="shim.js?v=18"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1671,7 +1671,7 @@ document.addEventListener('submit',async ev=>{const f=ev.target;if(!['fMx','fArr
  try{if(f.id==='fMx'){const p={};for(const k of MXF){if(!f.elements[k])continue;let v=String(fd.get(k)??'').replace(/\s+/g,' ').trim();if(k==='cel'||k==='cpf'||k==='cep')v=dig(v);
    if(k==='nasc'){const b=brIso(v);if(b===null){toast('Data de nascimento inválida. Use dd/mm/aaaa.');return}v=b||''}
    if(k==='nome'&&!v){toast('Preencha o nome');return}const cur=k==='cel'?dig(m.cel):String(m[k]??'');if(v!==cur)p[k]=v}
-  const arr=String(fd.get('arr')||'');if(arr&&arr!==vincK(m.tipo))p.tipo=arr;
+  const arr=String(fd.get('arr')||'');if(arr&&arr!==vincK(m.tipo)){p.tipo=arr;p.arrol=[...((S.mext[cod]||{}).arrol||[]).map(x=>({...x})),{d:hoje(),t:arr,o:'Alterado em Dados › Na igreja',em:agora(),por:UID||''}]}
   if(!Object.keys(p).length){toast('Nada mudou');return}await mSalvar(cod,p);toast('Salvo')}
  else if(f.id==='fArr'){const d=String(fd.get('d')||''),t=String(fd.get('t')||'');if(!d||!t){toast('Preencha a data e o tipo');return}
   await mxArrSet(cod,[...((S.mext[cod]||{}).arrol||[]).map(x=>({...x})),{d,t,o:String(fd.get('o')||'').trim(),em:agora(),por:UID||''}]);toast('Arrolamento registrado')}
