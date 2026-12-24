@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.38",
+      "data": "2026-12-24",
+      "itens": [
+        "Atenção: Falta documento (termo e antecedentes) com o nome de cada pessoa do seu quadrado e botão para avisar o RH"
+      ]
+    },
+    {
       "versao": "1.37",
       "data": "2026-12-24",
       "itens": [

@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=41"></script>
+<script src="shim.js?v=42"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3085,6 +3085,22 @@ function meuPerfil(){if(S.verComo)return S.verComo;const e=eq(UID);if(e&&e.perfi
 const perfNome=id=>(S.portal.perfis.find(p=>p.id===id)||{}).nome||'';
 function dbCard(ic,t,body,go,w2){return `<section class="dbc${w2?' w2':''}"${go?` data-a="nav" data-v="${go}" role="button" tabindex="0"`:''}><h3>${ico(ic)}<span>${t}</span></h3>${body}</section>`}
 const dbLn=(a,b,hot,act)=>`<div class="dbl"${act||''}><span>${a}</span><b class="${hot&&b?'late':''}">${b}</b></div>`;
+/* documentos do voluntário: termo assinado (todos) e antecedentes criminais (Play, ou quando o RH marcou que falta) */
+function docPend(){const E=window.PV_ESC,todos=!!window.PV_MAIOR||!!(E&&E.rh);let nomesMin=null;
+ if(!todos&&E&&E.tudoVer){const ids=new Set([...(E.mins||[])]);nomesMin=new Set((S.mins||[]).filter(g=>ids.has(g.id)).map(g=>norm(g.nome)))}
+ const L=[];try{for(const p of rhIdx().L){const at=(p.mins||[]).filter(m=>!m.s||m.s==='Ativo');if(!at.length)continue;
+  const meus=nomesMin?at.filter(m=>nomesMin.has(norm(m.m))):at;if(!meus.length)continue;
+  const falta=[];if(!/^ok$/i.test(String(p.ass||'').trim()))falta.push('Termo de voluntário'+(/ver rh/i.test(p.ass||'')?' (ver com o RH)':''));
+  const play=at.some(m=>/play/i.test(m.b||'')||/play/i.test(m.m||'')),an=String(p.ant||'').trim();
+  if(/falta|ver rh/i.test(an)||(play&&!/^(sim|menor de idade)$/i.test(an)))falta.push('Antecedentes criminais'+(/ver rh/i.test(an)?' (ver com o RH)':''));
+  if(falta.length)L.push({id:p.id,nome:tc(p.nome),falta,mins:meus.map(m=>m.m)})}}catch(e){}
+ return L.sort((a,b)=>norm(a.nome).localeCompare(norm(b.nome)))}
+function docPendAbrir(){const L=docPend();
+ $('#mbox').innerHTML=`<div style="padding:18px 20px"><div class="row"><h2 class="sp" style="margin:0">Falta documento</h2><button class="x" data-a="mFechar" aria-label="Fechar">×</button></div>
+ <p class="small muted" style="margin:4px 0 12px">${L.length} pessoa${L.length==1?'':'s'} do seu quadrado. Converse com cada uma e avise o RH para resolver.</p>
+ <div style="max-height:60vh;overflow-y:auto">${L.map(p=>`<div class="pr" style="flex-wrap:wrap;gap:6px"><span class="nm" style="flex:1 1 220px"><b>${esc(p.nome)}</b><small>${esc(p.falta.join(' · '))}<br>${esc(p.mins.join(', '))}</small></span><button type="button" class="btn sm" data-pvpedrh="${esc(p.id)}" data-nome="${esc(p.nome)}" data-texto="${esc('Documento pendente: '+p.falta.join(' e ')+' ('+p.mins.join(', ')+'). O líder vai ajudar a resolver.')}">Avisar o RH</button></div>`).join('')||'<p class="muted">Ninguém com documento pendente.</p>'}</div></div>`;
+ $('#modal').hidden=false}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a="docPendAbrir"]');if(!b)return;ev.stopImmediatePropagation();docPendAbrir()},true);
 function pInicio(){
  const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq'||!!(window.PV_ESC&&window.PV_ESC.conexao),all=ehPast(pf)||pf==='administrador'||pf==='coordbase'||pf==='faixalider'||!pf;
  const A=S.pessoas.filter(p=>!p.arquivado),c={};for(const p of A){const e=etapa(p);c[e]=(c[e]||0)+1}
@@ -3128,7 +3144,7 @@ function pInicio(){
  if(min){const m=S.mins.find(m=>lids(m).some(l=>mesmaPessoa(l.nome,ME)));
   if(m){let at=0,sh=0,te=0;try{const I=lkIdx();for(const p of rhIdx().L){if(!(p.mins||[]).some(x=>(!x.s||x.s==='Ativo')&&norm(x.m)===norm(m.nome)))continue;at++;const mb=membroDe(p.nome);if(!(mb&&I.hC.has(mb.cod)))sh++;if(/falta/i.test(p.ass||''))te++}}catch(e){}
    cards.push(dbCard('ministerios','Meu ministério · '+esc(m.nome),dbLn('Voluntários ativos',at||(m.membros||[]).length)+dbLn('Sem Hub',sh)+dbLn('Termo pendente',te,1),'ministerios'))}}
- {const lidQ=!!(window.PV_ESC&&(window.PV_ESC.lider||(window.PV_ESC.times||[]).length));if(souRHi||lidQ){const rp=souRHi?((S.rhPend&&S.rhPend.itens)||[]).length:0;let ni=0;try{ni=contInterf()}catch(e){}if(rp||ni)cards.push(dbCard('interf',souRHi?'Atenção':'Atenção no seu quadrado',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+(souRHi?dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"'):'<p class="tiny muted" style="margin:6px 0 0">Toque para ver e ajudar o RH a resolver.</p>')))}}
+ {const lidQ=!!(window.PV_ESC&&(window.PV_ESC.lider||(window.PV_ESC.times||[]).length));if(souRHi||lidQ){const rp=souRHi?((S.rhPend&&S.rhPend.itens)||[]).length:0;let ni=0;try{ni=contInterf()}catch(e){}const nd=docPend().length;if(rp||ni||nd)cards.push(dbCard('interf',souRHi?'Atenção':'Atenção no seu quadrado',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+dbLn('Falta documento',nd,1,' data-a="docPendAbrir" role="button" style="cursor:pointer"')+(souRHi?dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"'):'<p class="tiny muted" style="margin:6px 0 0">Toque para ver e ajudar o RH a resolver.</p>')))}}
  const vc=S.admin?`<label class="tiny muted" style="display:flex;gap:6px;align-items:center">Ver como<select class="inp" id="verComo" style="width:auto;min-height:32px;padding:2px 8px"><option value="">Meu perfil</option>${S.portal.perfis.filter(p=>!['membro','visitante','tesouraria','playeq'].includes(p.id)).map(p=>`<option value="${p.id}" ${S.verComo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`:'';
  const ok=k=>all||(S.portal.perfis.find(p=>p.id===pf)?.acc?.[k]||'n')!=='n';
  return `<div class="phead"><div><h1>${sau}${ME?', '+esc(prim(ME)):''}</h1><p>Verdade Araranguá · ${dt}${pf&&!ehPast(pf)?' · '+esc(perfNome(pf)):''}</p></div><span class="sp"></span>${vc}</div>`+(souPastor?hojeFaixa(pf,all):'')+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+(window.pvMinhaEscalaCard?window.pvMinhaEscalaCard():'')+confPendCard()+

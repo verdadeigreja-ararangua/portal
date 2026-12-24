@@ -956,6 +956,14 @@
     f.reset(); if (b) b.disabled = false; alertaPv('Pedido enviado ao RH');
   }, true);
 
+  document.addEventListener('click', async function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-pvpedrh]'); if (!b) return; ev.preventDefault(); ev.stopImmediatePropagation();
+    b.disabled = true;
+    var nm = ''; try { var eq = meuId && mapa('equipe').get(meuId); nm = (eq && eq.nome) || (usuario && usuario.email) || ''; } catch (x) {}
+    var r = await sb.from('pedidos_rh').insert({ igreja_id: CFG.igreja, ref: 'rhx:' + b.dataset.pvpedrh, nome: b.dataset.nome, texto: b.dataset.texto, quem: usuario && usuario.id, quem_nome: nm });
+    if (r.error) { alertaPv('Não deu para avisar: ' + r.error.message); b.disabled = false; return; }
+    b.textContent = '✓ RH avisado'; alertaPv('RH avisado');
+  }, true);
   /* ---------- Avisos do Administrador para o administrador maior ---------- */
   var avisosL = null;
   function cardAvisos() {
@@ -1074,7 +1082,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.37';
+  var PV_VERSAO = '1.38';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
