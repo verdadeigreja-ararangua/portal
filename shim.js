@@ -329,7 +329,7 @@
     var s = document.getElementById('pvSino');
     if (!s) {
       var st = document.createElement('style');
-      st.textContent = '#pvSino{position:fixed;top:10px;right:12px;z-index:9990;width:42px;height:42px;border-radius:21px;border:1px solid #d4d4d8;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}#pvSino b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e5484d;color:#fff;font:700 12px/20px system-ui;padding:0 5px}#pvSinoP{position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.35);display:flex;justify-content:flex-end}#pvSinoP>div{background:#fff;color:#0b0b0c;width:min(440px,100%);height:100%;overflow-y:auto;overflow-x:hidden;padding:16px 18px;box-sizing:border-box}';
+      st.textContent = '#pvSino{position:fixed;top:10px;right:12px;z-index:9990;width:42px;height:42px;border-radius:21px;border:1px solid #d4d4d8;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}@media(max-width:900px){#pvSino{top:auto;bottom:18px;right:16px;width:50px;height:50px;border-radius:25px;font-size:22px}}#pvSino b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e5484d;color:#fff;font:700 12px/20px system-ui;padding:0 5px}#pvSinoP{position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.35);display:flex;justify-content:flex-end}#pvSinoP>div{background:#fff;color:#0b0b0c;width:min(440px,100%);height:100%;overflow-y:auto;overflow-x:hidden;padding:16px 18px;box-sizing:border-box}';
       document.head.appendChild(st);
       s = document.createElement('button'); s.id = 'pvSino'; s.type = 'button'; s.setAttribute('aria-label', 'Mensagens'); document.body.appendChild(s);
       s.onclick = sinoAbre;
@@ -1106,7 +1106,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.48';
+  var PV_VERSAO = '1.49';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.49",
+      "data": "2026-12-24",
+      "itens": [
+        "No celular, o sininho fica no canto de baixo, sem cobrir o menu"
+      ]
+    },
+    {
       "versao": "1.48",
       "data": "2026-12-24",
       "itens": [
