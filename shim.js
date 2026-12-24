@@ -215,6 +215,72 @@
   function campo(rot, nome, val, extra) { return '<label class="fld">' + rot + '<input name="' + nome + '" value="' + escT(val || '') + '" ' + (extra || '') + '></label>'; }
   function selecao(rot, nome, lista, val, vazio, extra) { return '<label class="fld">' + rot + '<select name="' + nome + '" ' + (extra || '') + ' style="display:block;width:100%;margin-top:6px;min-height:46px;border:1px solid #d4d4d8;border-radius:10px;padding:0 10px;font:inherit;font-size:16px;background:#fff">' + opts(lista, val, vazio) + '</select></label>'; }
   function aviso(t) { return '<div style="background:#fff8d6;border:1px solid #f3df7a;color:#5c4a00;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;margin:0 0 14px">' + t + '</div>'; }
+  /* "Onde você serve": junta tudo de um mesmo ministério numa linha só (líder, RH, times) */
+  function chaveMin(n) {
+    return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9 ]/g, ' ')
+      .split(/\s+/).filter(function (w) { return w && ['tec', 'de', 'do', 'da', 'dos', 'das', 'e'].indexOf(w) < 0; }).map(function (w) { return w.length > 3 ? w.replace(/s$/, '') : w; });
+  }
+  function dist(a, b) { var m = a.length, n = b.length, d = []; for (var i = 0; i <= m; i++) { d[i] = [i]; } for (var j = 0; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+  function mesmoMin(a, b) {
+    var A = chaveMin(a), B = chaveMin(b), ca = A.join(''), cb = B.join('');
+    if (ca === cb) return true;
+    if (A.length === B.length && A.every(function (w, k) { return w.indexOf(B[k]) === 0 || B[k].indexOf(w) === 0; })) return true;
+    return Math.min(ca.length, cb.length) >= 8 && dist(ca, cb) <= 2;
+  }
+  function agrupaServico(L) {
+    var areas = {}, out = [], grupos = [];
+    L.forEach(function (x) {
+      if (x.tipo === 'responsavel') { var k = x.area || 'Ministérios'; if (!areas[k]) { areas[k] = { tipo: 'responsavelArea', area: k, ministerios: [], itens: [] }; out.push(areas[k]); } areas[k].ministerios.push(x.ministerio); areas[k].itens.push(x); return; }
+      var g = null; for (var i = 0; i < grupos.length; i++) if (mesmoMin(grupos[i].nome, x.ministerio)) { g = grupos[i]; break; }
+      if (!g) { g = { tipo: 'grupo', nome: x.ministerio, base: '', situacao: '', lider: false, turnosLider: [], liderTime: [], times: [], itens: [] }; grupos.push(g); }
+      g.itens.push(x);
+      if (x.tipo === 'ministerio') { g.nome = x.ministerio || g.nome; g.base = x.base || g.base; g.situacao = x.situacao || g.situacao; }
+      else if (x.tipo === 'liderMin') { g.lider = true; g.base = g.base || x.area || ''; g.nome = x.ministerio || g.nome; }
+      else if (x.tipo === 'lider') { if (g.turnosLider.indexOf(x.turno) < 0) g.turnosLider.push(x.turno); }
+      else if (x.tipo === 'liderTime') g.liderTime.push(x);
+      else if (x.tipo === 'time') g.times.push(x);
+    });
+    return out.concat(grupos);
+  }
+  function listaTimes(arr) {
+    var por = {}; arr.forEach(function (t) { (por[t.turno] = por[t.turno] || []).indexOf(+t.time) < 0 && por[t.turno].push(+t.time); });
+    return Object.keys(por).map(function (tu) { var n = por[tu].sort(function (a, b) { return a - b; }); return (n.length > 1 ? 'Times ' + n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : 'Time ' + n[0]) + ' (' + tu.toLowerCase() + ')'; }).join(' · ');
+  }
+  function descGrupo(g) {
+    var papeis = [];
+    if (g.lider || g.turnosLider.length) papeis.push('Líder do ministério' + (g.turnosLider.length && !g.lider && g.turnosLider.length < 2 ? ' (' + g.turnosLider[0].toLowerCase() + ')' : ''));
+    if (g.liderTime.length) papeis.push('Líder do time · ' + listaTimes(g.liderTime));
+    var fun = []; g.times.forEach(function (t) { if (t.funcao && fun.indexOf(t.funcao) < 0 && !mesmoMin(t.funcao, g.nome)) fun.push(t.funcao); });
+    var semLid = g.times.filter(function (t) { return !g.liderTime.some(function (l) { return +l.time === +t.time && l.turno === t.turno; }); });
+    if (semLid.length) papeis.push('Escala: ' + listaTimes(semLid));
+    if (fun.length) papeis.push(fun.join(', '));
+    return '<b>' + escT(g.nome) + '</b>' + (g.base && !mesmoMin(g.base, g.nome) ? ' · ' + escT(g.base) : '') + (g.situacao ? ' · ' + escT(g.situacao) : '') +
+      (papeis.length ? '<br><span class="rod" style="margin:0">' + escT(papeis.join(' · ')) + '</span>' : '');
+  }
+  /* ---------- Minha escala: onde serve, próximas datas e choques de time ---------- */
+  var ESC_ANC = '2027-01-03', ESC_ANC_T = 4;
+  function timeDoDia(iso) { var w = Math.round((Date.parse(iso + 'T12:00:00') - Date.parse(ESC_ANC + 'T12:00:00')) / (7 * 864e5)); return ((ESC_ANC_T - 1 + w) % 6 + 6) % 6 + 1; }
+  function proxDomingos(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); var L = []; for (var i = 0; i < n; i++) { L.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); } return L; }
+  function minhaEscalaHtml(E) {
+    var it = (E && E.itens) || []; if (!it.length) return '';
+    var tn = function (k) { return k === 'm' ? 'manhã' : 'noite'; }, br = function (iso) { var p = iso.split('-'); return p[2] + '/' + p[1]; };
+    // choques: no mesmo time e turno, em ministérios diferentes (Edição de Comunicação não conta, é na segunda)
+    var por = {}; it.forEach(function (x) { if (/edi[cç][aã]o/i.test(x.funcao || '')) return; var k = x.time + x.turno; (por[k] = por[k] || []); if (!por[k].some(function (y) { return mesmoMin(y.ministerio, x.ministerio); })) por[k].push(x); });
+    var choques = Object.keys(por).filter(function (k) { return por[k].length > 1; }).map(function (k) { return por[k]; });
+    var pastor = /\((pr|pra)\.?\s/i.test(E.nome || '');
+    var alerta = choques.length && !pastor ? '<div style="background:#fff4d6;border:1px solid #f0c040;border-radius:12px;padding:10px 12px;margin:10px 0;color:#0b0b0c"><b>Atenção: você está em mais de um ministério no mesmo time.</b>' +
+      choques.map(function (g) { return '<div style="margin-top:6px">Time ' + g[0].time + ' (' + tn(g[0].turno) + '): ' + g.map(function (x) { return escT(x.ministerio) + (x.liderMin ? ' (líder: ' + escT(x.liderMin) + ')' : ''); }).join(' e ') + '</div>'; }).join('') +
+      '<div style="margin-top:6px">Converse com os seus líderes para ver como fica.</div></div>' : '';
+    var onde = {}; it.forEach(function (x) { var k = x.ministerio; (onde[k] = onde[k] || []).push(x); });
+    var lista = Object.keys(onde).map(function (k) { return '<li><b>' + escT(k) + '</b> · ' + escT(listaTimes(onde[k].map(function (x) { return { time: x.time, turno: tn(x.turno).replace(/^./, function (c) { return c.toUpperCase(); }) }; }))) + '</li>'; }).join('');
+    var datas = proxDomingos(8).map(function (d) { var t = timeDoDia(d), qs = it.filter(function (x) { return +x.time === t; }); return qs.length ? '<li><b>' + br(d) + '</b> · Time ' + t + ': ' + qs.map(function (x) { return escT(x.ministerio) + ' (' + tn(x.turno) + (x.funcao && !mesmoMin(x.funcao, x.ministerio) ? ', ' + escT(x.funcao) : '') + ')'; }).join(', ') + '</li>' : ''; }).join('');
+    return '<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>' + alerta + '<ul style="margin:0 0 8px;padding-left:18px">' + lista + '</ul>' +
+      '<p style="margin:10px 0 4px;font-weight:600">Próximas datas</p><ul style="margin:0;padding-left:18px">' + (datas || '<li>Nenhuma data nas próximas 8 semanas.</li>') + '</ul>';
+  }
+  window.pvMinhaEscalaCard = function () {
+    setTimeout(function () { sb.rpc('minha_escala', { p_igreja: CFG.igreja }).then(function (r) { var el = document.getElementById('pvMinhaEsc'); if (!el) return; var h = minhaEscalaHtml(r && r.data); el.innerHTML = h ? '<div class="body" style="padding:4px 18px 16px">' + h.replace('<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>', '') + '</div>' : ''; el.style.display = h ? '' : 'none'; }); }, 0);
+    return '<section class="card" id="pvMinhaEsc" style="margin:0 0 14px;display:none"><header><h3>Minha escala</h3></header></section>';
+  };
   var PASSOS_WZ = [
     { id: 'inicio', titulo: 'Atualize o seu cadastro', html: function (p) {
         return '<p>Olá, <b>' + escT(String(p.pessoa.nome || '').split(' ')[0]) + '</b>! Para fazer parte do Portal, precisamos que você confira e complete o seu cadastro. Leva uns 5 minutos.</p>' +
@@ -327,16 +393,17 @@
         if (!WZ.novos.length && !WZ.remover.length) return Promise.resolve();
         return salvaWZ('familia', { novos: WZ.novos, remover: WZ.remover }).then(function () { WZ.novos = []; WZ.remover = []; }); } },
     { id: 'servico', titulo: 'Onde você serve', html: function (p) {
-        if (!p.servicoAgrupado) { var g = {}, out = []; (p.servico || []).forEach(function (x) { if (x.tipo === 'responsavel') { var k = x.area || 'Ministérios'; if (!g[k]) { g[k] = { tipo: 'responsavelArea', area: k, ministerios: [] }; out.unshift(g[k]); } g[k].ministerios.push(x.ministerio); } else out.push(x); }); p.servico = out; p.servicoAgrupado = true; }
+        if (!p.servicoAgrupado) { p.servico = agrupaServico(p.servico || []); p.servicoAgrupado = true; }
         var it = (p.servico || []).map(function (s, i) {
-          var t = s.tipo === 'responsavelArea' ? 'Responsável pela base <b>' + escT(s.area) + '</b><br><span class="rod" style="margin:0">' + escT(s.ministerios.join(', ')) + '</span>' : s.tipo === 'liderMin' ? 'Líder de ' + escT(s.ministerio) + (s.area ? ' · ' + escT(s.area) : '') : s.tipo === 'time' ? escT(s.ministerio) + ' · Time ' + escT(s.time) + ' · ' + escT(s.turno) + (s.funcao ? ' · ' + escT(s.funcao) : '') : s.tipo === 'lider' ? 'Líder de ' + escT(s.ministerio) + ' · ' + escT(s.turno) : escT(s.ministerio) + (s.base ? ' · ' + escT(s.base) : '') + (s.situacao ? ' · ' + escT(s.situacao) : '');
+          var t = s.tipo === 'responsavelArea' ? 'Responsável pela base <b>' + escT(s.area) + '</b><br><span class="rod" style="margin:0">' + escT(s.ministerios.join(', ')) + '</span>' : descGrupo(s);
           return '<div class="opc" style="cursor:default;flex-wrap:wrap"><span style="flex:1">' + t + '</span><span style="display:flex;gap:10px"><label style="display:flex;gap:4px;align-items:center"><input type="radio" name="s' + i + '" value="1" checked>Certo</label><label style="display:flex;gap:4px;align-items:center"><input type="radio" name="s' + i + '" value="0">Não</label></span></div>'; }).join('');
         return (it ? '<p>É isso que o Portal tem sobre onde você serve. Confira:</p>' + it : '<p>Não encontramos você em nenhum ministério ou time no Portal.</p>') +
           selecao('Quer servir em outro ministério?', 'novoMin', p.ministerios || [], '', 'Não, por enquanto') +
           '<label class="fld">Observação<textarea name="obs" rows="3" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #d4d4d8;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px" placeholder="Ex.: saí do time 3, mudei para a noite, quero ajudar no Louvor…"></textarea></label>' +
           aviso('Qualquer mudança do que está no Portal vai para validação da administração antes de valer.'); },
       salvar: function (f) {
-        var nao = (WZ.p.servico || []).map(function (s, i) { return f.get('s' + i) === '0' ? s : null; }).filter(Boolean), novo = f.get('novoMin') || '', obs = String(f.get('obs') || '').trim();
+        var nao = []; (WZ.p.servico || []).forEach(function (s, i) { if (f.get('s' + i) === '0') { if (s.itens) nao = nao.concat(s.itens); else nao.push(s); } });
+        var novo = f.get('novoMin') || '', obs = String(f.get('obs') || '').trim();
         return salvaWZ('servico', { tudoCerto: !nao.length && !novo && !obs ? 'true' : 'false', naoConfere: nao, novoMinisterio: novo, obs: obs }); } },
     { id: 'fim', titulo: 'Tudo certo!', html: function (p) {
         return '<p>Obrigado! O seu cadastro foi atualizado.</p><p class="rod">O que precisa de validação (vínculo, mudanças em onde serve ou no nome) vai para a administração. Você pode acompanhar pelo Portal.</p>' + (WZ.demo ? aviso('Esta foi uma <b>prévia</b>: nada foi salvo.') : ''); },
@@ -371,8 +438,9 @@
       if (!p) { telaCelular('Não encontramos o seu cadastro. Tente de novo.'); return; }
       var d = tela('<span class="chip">' + escT(TIPOS[p.tipoPortal] || 'Visitante') + '</span><h1>Olá, ' + escT(String(p.nome || '').split(' ')[0]) + '!</h1><p>Que bom ter você na família <b>Verdade Igreja</b>. Este é o seu caminho:</p>' +
         '<ul class="passos">' + PASSOS_P.map(function (x) { var ok = x[1](p); return '<li>' + (ok ? '<span class="ok">✓</span>' : '<span class="no"></span>') + escT(x[0]) + '</li>'; }).join('') + '</ul>' +
-        '<p class="rod" style="margin-top:0">Em breve você vai poder marcar aqui os passos que já fez e acompanhar cursos, escala e agenda.</p><button class="sec" id="pvSairP">Sair</button>');
+        '<div id="pvMinhaEscP"></div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
       d.querySelector('#pvSairP').onclick = function () { user.sair(); };
+      sb.rpc('minha_escala', { p_igreja: CFG.igreja }).then(function (r) { var el = d.querySelector('#pvMinhaEscP'); if (el) el.innerHTML = minhaEscalaHtml(r && r.data); });
     }
     if (dados) { mostra(dados); return; }
     tela('<h1>Carregando…</h1>');
@@ -705,7 +773,7 @@
     if (v.tipo === 'nome') return 'De "' + (d.de || '') + '" para "' + (d.para || '') + '"';
     if (v.tipo === 'escalada') return 'Já fez: ' + (d.marcados || []).map(function (m) { return m.nome + (m.ano ? ' (' + m.ano + ')' : ''); }).join(', ') + (d.obs ? ' · Obs.: ' + d.obs : '');
     if (v.tipo === 'servico') {
-      var t = []; (d.naoConfere || []).forEach(function (s) { t.push('Não confere: ' + (s.tipo === 'responsavelArea' ? 'Responsável pela base ' + s.area : s.tipo === 'liderMin' ? 'Líder de ' + s.ministerio : s.tipo === 'time' ? s.ministerio + ' · Time ' + s.time + ' · ' + s.turno : s.tipo === 'lider' ? 'Líder de ' + s.ministerio + ' · ' + s.turno : s.ministerio)); });
+      var t = []; (d.naoConfere || []).forEach(function (s) { t.push('Não confere: ' + (s.tipo === 'responsavelArea' ? 'Responsável pela base ' + s.area : s.tipo === 'liderMin' ? 'Líder de ' + s.ministerio : s.tipo === 'liderTime' ? 'Líder do time ' + s.time + ' (' + s.turno + ') em ' + s.ministerio : s.tipo === 'time' ? s.ministerio + ' · Time ' + s.time + ' · ' + s.turno : s.tipo === 'lider' ? 'Líder de ' + s.ministerio + ' · ' + s.turno : s.ministerio)); });
       if (d.novoMinisterio) t.push('Quer servir em: ' + d.novoMinisterio); if (d.obs) t.push('Obs.: ' + d.obs); return t.join(' · ');
     }
     return JSON.stringify(d);
@@ -902,7 +970,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.27';
+  var PV_VERSAO = '1.28';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

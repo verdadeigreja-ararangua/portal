@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.28",
+      "data": "2026-12-24",
+      "itens": [
+        "Líder do time: vem da escala (★ Líder do time, primeira linha) e vê só o time dele; no Integra, cuida de quem do time não está em Hub",
+        "Onde você serve: uma linha por ministério, juntando líder, RH e times",
+        "Minha escala: onde serve, próximas datas e aviso quando está em dois ministérios no mesmo time"
+      ]
+    },
+    {
       "versao": "1.27",
       "data": "2026-12-23",
       "itens": [
