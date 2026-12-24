@@ -1,6 +1,16 @@
 {
   "versoes": [
     {
+      "versao": "1.23",
+      "data": "2026-12-23",
+      "itens": [
+        "Administrador só vê os cadastros; alterações são pedidas ao RH",
+        "Botão “Pedir alteração ao RH” na ficha, e quadro de pedidos no Início para o RH",
+        "Documentos, RG e CPF: só o RH e o administrador maior veem",
+        "Saiu o campo Área da ficha do usuário"
+      ]
+    },
+    {
       "versao": "1.22",
       "data": "2026-12-23",
       "itens": [

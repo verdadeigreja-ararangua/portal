@@ -522,7 +522,9 @@
     }, function () { return null; });
   }
   window.pvPodeEditar = function (col, id) {
-    var e = window.PV_ESC; if (!e || e.tudoEditar) return true; if (e.rh && (col === 'rhx' || col === 'pessoas' || col === 'membros')) return true;
+    var e = window.PV_ESC; if (!e) return true;
+    if (col === 'pessoas' || col === 'membros') return !!(e.rh || (e.tudoEditar && e.perfil !== 'administrador'));
+    if (e.tudoEditar) return true; if (e.rh && col === 'rhx') return true;
     if (col === 'ministerios') return (e.mins || []).indexOf(id) >= 0;
     if (col === 'hubs') return (e.hubs || []).indexOf(id) >= 0;
     if (col === 'escala') return (e.escalas || []).indexOf(id) >= 0;
@@ -534,6 +536,7 @@
     carregado = (async function () {
       var gp = idbLe(), ep = pegaEscopo();
       var g = await gp; await ep;
+      if (window.PV_ESC && window.PV_ESC.rh && !souMaior) setTimeout(function () { carregaPedidos().then(function (L) { if (L.length) alertaPv(L.length + (L.length === 1 ? ' pedido' : ' pedidos') + ' de alteração de cadastro (veja no Início)'); }); }, 2500);
       if (g && g.esc !== escHash) g = null;
       if (g && g.linhas && g.linhas.length && g.user === (usuario && usuario.id)) {
         g.linhas.forEach(function (l) { mapa(l[0]).set(l[1], l[2]); });
@@ -767,6 +770,40 @@
     alertaPv('Atendimento registrado'); carregaAtend(f.dataset.cod);
   }, true);
 
+  /* ---------- Pedidos de alteração de cadastro ao RH ---------- */
+  function podeCadastro() { var e = window.PV_ESC; return !e || !!(e.rh || (e.tudoEditar && e.perfil !== 'administrador')); }
+  window.pvPedidoForm = function (ref, nome) {
+    if (podeCadastro()) return '';
+    return '<div class="sec" style="padding-bottom:0"><div class="banner" style="margin:0">Só o RH e o administrador maior alteram cadastros. Viu algo errado? Peça a alteração:' +
+      '<form id="pvPedF" data-ref="' + escH(ref) + '" data-nome="' + escH(nome || '') + '" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="inp" name="t" required maxlength="500" placeholder="O que precisa mudar" style="flex:1 1 240px"><button class="btn sm pri">Pedir alteração ao RH</button></form></div></div>';
+  };
+  var pedidosL = null;
+  window.pvPedidosCard = function () {
+    var e = window.PV_ESC; if (!(souMaior || (e && e.rh))) return '';
+    if (pedidosL === null) { setTimeout(carregaPedidos, 0); return '<section class="card" id="pvPed" style="margin:0 0 14px"><header><h3>Pedidos de alteração de cadastro</h3></header><div class="body"><p class="small muted">Carregando…</p></div></section>'; }
+    if (!pedidosL.length) return '<section class="card" id="pvPed" style="display:none"></section>';
+    return '<section class="card" id="pvPed" style="margin:0 0 14px"><header><h3>Pedidos de alteração de cadastro</h3><span class="count">' + pedidosL.length + '</span></header><div class="body">' +
+      pedidosL.map(function (p) {
+        return '<div class="pr" style="flex-wrap:wrap;gap:8px"><span class="nm" style="flex:1 1 260px"><b>' + escH(p.nome || p.ref) + '</b> · ' + escH(p.texto) + '<small>Pedido por ' + escH(p.quem_nome || '') + ' · ' + escH(fmtD(p.em)) + '</small></span>' +
+          '<span style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" placeholder="Resposta (opcional)" data-pedresp="' + p.id + '" style="min-height:32px;width:170px"><button type="button" class="btn sm pri" data-pvx="pedfeito" data-id="' + p.id + '">Feito</button></span></div>';
+      }).join('') + '</div></section>';
+  };
+  async function carregaPedidos() {
+    var r = await sb.from('pedidos_rh').select('id,ref,nome,texto,quem_nome,em').eq('igreja_id', CFG.igreja).is('feito_em', null).order('em');
+    pedidosL = (r && r.data) || [];
+    var el = document.getElementById('pvPed'); if (el) el.outerHTML = window.pvPedidosCard();
+    return pedidosL;
+  }
+  document.addEventListener('submit', async function (ev) {
+    var f = ev.target; if (!f || f.id !== 'pvPedF') return; ev.preventDefault(); ev.stopImmediatePropagation();
+    var t = String(new FormData(f).get('t') || '').trim(); if (!t) return;
+    var b = f.querySelector('button'); if (b) b.disabled = true;
+    var nm = ''; try { var eq = meuId && mapa('equipe').get(meuId); nm = (eq && eq.nome) || (usuario && usuario.email) || ''; } catch (x) {}
+    var r = await sb.from('pedidos_rh').insert({ igreja_id: CFG.igreja, ref: f.dataset.ref, nome: f.dataset.nome, texto: t, quem: usuario && usuario.id, quem_nome: nm });
+    if (r.error) { alertaPv('Não deu para enviar: ' + r.error.message); if (b) b.disabled = false; return; }
+    f.reset(); if (b) b.disabled = false; alertaPv('Pedido enviado ao RH');
+  }, true);
+
   /* ---------- Avisos do Administrador para o administrador maior ---------- */
   var avisosL = null;
   function cardAvisos() {
@@ -835,6 +872,12 @@
       if (ra.error) { alertaPv('Não deu para apagar: ' + ra.error.message); return; }
       var ep = document.getElementById('pvAtp'); if (ep) carregaAtend(ep.dataset.cod); return;
     }
+    if (b.dataset.pvx === 'pedfeito') {
+      var inp = document.querySelector('[data-pedresp="' + b.dataset.id + '"]');
+      var rp = await sb.rpc('pedido_rh_feito', { p_igreja: CFG.igreja, p_id: +b.dataset.id, p_resposta: inp ? inp.value : '' });
+      if (rp.error) { alertaPv('Não deu: ' + rp.error.message); return; }
+      alertaPv('Pedido marcado como feito'); carregaPedidos(); return;
+    }
     if (b.dataset.pvx === 'avvisto' || b.dataset.pvx === 'avtodos') {
       var ids = b.dataset.pvx === 'avvisto' ? [+b.dataset.id] : (avisosL || []).map(function (x) { return x.id; });
       var rv = await sb.rpc('avisos_vistos', { p_igreja: CFG.igreja, p_ids: ids });
@@ -859,7 +902,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.22';
+  var PV_VERSAO = '1.23';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
