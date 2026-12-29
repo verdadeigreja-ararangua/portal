@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.58",
+      "data": "2026-12-29",
+      "itens": [
+        "Usuários: a contagem de inativos não fica mais negativa"
+      ]
+    },
+    {
       "versao": "1.57",
       "data": "2026-12-29",
       "itens": [

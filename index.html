@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=61"></script>
+<script src="shim.js?v=62"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -4270,7 +4270,7 @@ const usCont=id=>{const n=[...S.equipe,...usPes()].filter(e=>e.ativo!==false&&(u
 function pUsuarios(){const A=[...S.equipe,...usPes()].filter(e=>e.ativo!==false),semP=A.filter(e=>!usPerf(e)).length,L=usLista();
  return phead('Usuários','Quem entra no Portal, com qual perfil e o que pode ver. Toque numa pessoa para abrir.')+
  (hoje()<'2026-12-22'&&semP?'<div class="banner" style="margin:0 0 14px">Os perfis da equipe ficam <b>sem definir até segunda, 21/12</b>. Enquanto isso, quem está “Sem perfil” continua vendo o menu inteiro, como hoje.</div>':'')+
- `<div class="usk"><div><b>${A.length}</b><span>usuários ativos</span></div><div><b>${semP}</b><span>sem perfil (veem tudo)</span></div><div><b>${A.length-semP}</b><span>com perfil</span></div><div><b>${S.equipe.length-A.length}</b><span>inativos</span></div></div>
+ `<div class="usk"><div><b>${A.length}</b><span>usuários ativos</span></div><div><b>${semP}</b><span>sem perfil (veem tudo)</span></div><div><b>${A.length-semP}</b><span>com perfil</span></div><div><b>${S.equipe.filter(e=>e.ativo===false).length}</b><span>inativos</span></div></div>
  <div class="ustl"><input class="inp" id="usQ" value="${esc(S.usQ||'')}" placeholder="Buscar por nome" aria-label="Buscar usuário"><select class="inp" id="usPf" aria-label="Perfil"><option value="">Todos os perfis</option><option value="-" ${S.usPf==='-'?'selected':''}>Sem perfil</option>${S.portal.perfis.map(p=>`<option value="${esc(p.id)}" ${S.usPf===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select><select class="inp" id="usSt" aria-label="Situação">${[['ativos','Ativos'],['inativos','Inativos'],['todos','Todos']].map(([k,n])=>`<option value="${k}" ${(S.usSt||'ativos')===k?'selected':''}>${n}</option>`).join('')}</select></div>
  <section class="card">${L.map(e=>`<button type="button" class="usr" ${e.pessoa?`data-a="open" data-id="${esc(e.pid||'')}"`:`data-us="${esc(e.id)}"`}><span class="av">${esc(ini(e.nome))}</span><span class="nm"><b>${esc(e.nome||'Sem nome')}</b><small>${e.desde?'desde '+esc(fmtA(e.desde)):''}</small></span><span class="c3">${usTag(e)}</span><span class="c4">${usSit(e)}</span><span class="muted" aria-hidden="true">›</span></button>`).join('')||'<div class="empty">Ninguém com esse filtro.</div>'}</section>
  <p class="tiny muted" style="margin-top:10px">Quem entra no Portal pela primeira vez aparece aqui sozinho. Administrador é quem tem o papel de administrador na lista de acesso: vê e edita tudo.</p>`+(window.pvConvites?window.pvConvites():'')}
