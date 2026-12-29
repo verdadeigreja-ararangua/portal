@@ -578,7 +578,7 @@
     var barra = '<div style="display:flex;gap:4px;margin:0 0 14px">' + LST.map(function (x, j) { return '<span style="flex:1;height:4px;border-radius:4px;background:' + (j <= WZ.i ? '#0b0b0c' : '#e1e1e4') + '"></span>'; }).join('') + '</div>';
     var d = tela((WZ.demo ? '<div style="background:#ffdd32;color:#0b0b0c;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;margin:0 0 12px">Prévia do primeiro acesso · nada é salvo</div>' : '') + barra +
       '<span class="chip">Etapa ' + (WZ.i + 1) + ' de ' + n + '</span><h1>' + escT(P.titulo) + '</h1><form id="wzF" novalidate>' + P.html(WZ.p) +
-      '<button class="gbtn" type="submit" style="margin-top:6px">' + (WZ.i === 0 ? 'Começar' : ult ? (WZ.demo ? 'Fechar prévia' : 'Entrar no Portal') : 'Salvar e continuar') + '</button></form><div class="er">' + escT(msg || '') + '</div>' +
+      '<button class="gbtn" type="submit" style="margin-top:6px">' + (WZ.i === 0 && !WZ.lista ? 'Começar' : ult ? (WZ.demo ? 'Fechar prévia' : 'Entrar no Portal') : 'Salvar e continuar') + '</button></form><div class="er">' + escT(msg || '') + '</div>' +
       (WZ.i > 0 && !ult ? '<button type="button" class="lnk2" id="wzVolta">Voltar</button>' : '') + (WZ.demo && !ult ? ' <button type="button" class="lnk2" id="wzSai" style="margin-left:14px">Sair da prévia</button>' : ''));
     var main = d.querySelector('.main'); if (main) main.scrollTop = 0;
     if (P.depois) P.depois(d);
@@ -1260,7 +1260,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.60';
+  var PV_VERSAO = '1.61';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

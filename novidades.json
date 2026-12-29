@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.61",
+      "data": "2026-12-29",
+      "itens": [
+        "Pergunta do Hub para quem já entrou: botão \"Salvar e continuar\""
+      ]
+    },
+    {
       "versao": "1.60",
       "data": "2026-12-29",
       "itens": [
