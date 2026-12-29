@@ -210,14 +210,16 @@
       privado: {}, familia: [{ id: 'f1', paraNome: 'Exemplo de Esposo', grau: 'Esposo(a)', moraJunto: true, status: 'confirmado' }],
       pedidos: [{ id: 'p1', deNome: 'Exemplo de Filha', grau: 'Mãe' }], validacoes: [],
       servico: [{ tipo: 'ministerio', base: 'Celebração', ministerio: 'Boas Vindas', situacao: 'Ativo' }, { tipo: 'time', ministerio: 'Recepção', funcao: 'Recepção', time: 3, turno: 'Noite' }, { tipo: 'lider', ministerio: 'Boas Vindas', turno: 'Manhã' }],
-      ministerios: ['Áudio', 'Boas Vindas', 'Conexão', 'Intercessão', 'Louvor', 'Mídia', 'Play 5 Noite', 'Recepção'] };
+      ministerios: ['Áudio', 'Boas Vindas', 'Conexão', 'Intercessão', 'Louvor', 'Mídia', 'Play 5 Noite', 'Recepção'],
+      hubs: { meus: [{ id: 'hx', nome: 'Hub de Mulheres - Exemplo' }], todos: [{ id: 'hx', nome: 'Hub de Mulheres - Exemplo' }, { id: 'hy', nome: 'Hub de Casais - Exemplo' }] } };
   }
   function soEscalada() { return PASSOS_WZ.filter(function (x) { return x.id === 'escalada' || x.id === 'fim'; }); }
   function abrePrimeiroAcesso(demo, modo) {
     if (demo) { WZ = { demo: true, p: demoPerfil(), i: 0, novos: [], remover: [] }; passoWZ(); return; }
     tela('<h1>Carregando…</h1>');
-    sb.rpc('meu_perfil').then(function (r) {
-      if (r.error || !r.data) { telaPessoa(); return; }
+    Promise.all([sb.rpc('meu_perfil'), sb.rpc('meu_perfil_hub')]).then(function (rr) {
+      var r = rr[0]; if (r.error || !r.data) { telaPessoa(); return; }
+      r.data.hubs = (rr[1] && !rr[1].error && rr[1].data) || { meus: [], todos: [] };
       WZ = { demo: false, p: r.data, i: 0, novos: [], remover: [], lista: modo === 'escalada' ? soEscalada() : null }; passoWZ();
     });
   }
@@ -535,6 +537,29 @@
         var nao = []; (WZ.p.servico || []).forEach(function (s, i) { if (f.get('s' + i) === '0') { if (s.itens) nao = nao.concat(s.itens); else nao.push(s); } });
         var novo = f.get('novoMin') || '', obs = String(f.get('obs') || '').trim();
         return salvaWZ('servico', { tudoCerto: !nao.length && !novo && !obs ? 'true' : 'false', naoConfere: nao, novoMinisterio: novo, obs: obs }); } },
+    { id: 'hub', titulo: 'Hub', html: function (p) {
+        var H = p.hubs || { meus: [], todos: [] }, meus = H.meus || [], tem = meus.length > 0;
+        var rad = function (n, v, t, ck) { return '<label style="display:flex;gap:6px;align-items:center"><input type="radio" name="' + n + '" value="' + v + '"' + (ck ? ' checked' : '') + '>' + t + '</label>'; };
+        return '<p>Você participa de um Hub?</p><div style="display:flex;gap:18px;margin:0 0 14px">' + rad('emHub', 'sim', 'Sim', tem) + rad('emHub', 'nao', 'Não', !tem) + '</div>' +
+          '<div id="wzHubSim"' + (tem ? '' : ' style="display:none"') + '>' +
+          (tem ? '<p>No Portal você está ' + (meus.length > 1 ? 'nestes Hubs' : 'neste Hub') + '. Confira:</p>' + meus.map(function (h, i) {
+            return '<div class="opc" style="cursor:default;flex-wrap:wrap"><span style="flex:1">' + escT(h.nome) + '</span><span style="display:flex;gap:10px">' + rad('h' + i, '1', 'Estou', true) + rad('h' + i, '0', 'Saí', false) + '</span></div>'; }).join('') : '') +
+          selecao(tem ? 'Está em outro Hub que não aparece aqui?' : 'Em qual Hub você está?', 'novoHub', (H.todos || []).filter(function (h) { return !meus.some(function (m) { return m.id === h.id; }); }).map(function (h) { return [h.id, h.nome]; }), '', tem ? 'Não, só esses' : 'Escolha o Hub') +
+          '</div><label class="fld">Observação<textarea name="obsHub" rows="2" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #d4d4d8;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px" placeholder="Ex.: mudei de Hub, quero entrar em um Hub…"></textarea></label>' +
+          aviso('Qualquer mudança do que está no Portal vai para validação da administração antes de valer.'); },
+      depois: function (d) {
+        var box = d.querySelector('#wzHubSim');
+        d.querySelectorAll('input[name=emHub]').forEach(function (r) { r.onchange = function () { box.style.display = r.value === 'sim' && r.checked ? '' : 'none'; }; });
+      },
+      salvar: function (f) {
+        var H = WZ.p.hubs || { meus: [] }, em = f.get('emHub'), sair = [];
+        if (!em) return Promise.reject('Responda se você participa de um Hub.');
+        if (em === 'sim') (H.meus || []).forEach(function (h, i) { if (f.get('h' + i) === '0') sair.push(h); });
+        var novo = em === 'sim' ? (f.get('novoHub') || '') : '';
+        if (em === 'sim' && !(H.meus || []).length && !novo) return Promise.reject('Escolha em qual Hub você está.');
+        var dados = { emHub: em, sair: sair, novo: novo, obs: String(f.get('obsHub') || '').trim() };
+        if (WZ.demo) return Promise.resolve();
+        return sb.rpc('perfil_hub_salvar', { p_dados: dados }).then(function (r) { if (r.error) throw r.error; }); } },
     { id: 'fim', titulo: 'Tudo certo!', html: function (p) {
         return '<p>Obrigado! O seu cadastro foi atualizado.</p><p class="rod">O que precisa de validação (vínculo, mudanças em onde serve ou no nome) vai para a administração. Você pode acompanhar pelo Portal.</p>' + (WZ.demo ? aviso('Esta foi uma <b>prévia</b>: nada foi salvo.') : ''); },
       salvar: function () { return salvaWZ('concluir', {}); } }
@@ -960,7 +985,7 @@
     var el = document.getElementById('pvConv'); if (el) el.outerHTML = window.pvConvites();
   }
   var PAP = { admin: 'Administrador', editor: 'Editor', leitor: 'Só leitura' };
-  var TIPOV = { vinculo: 'Vínculo com a igreja', nome: 'Mudança de nome', servico: 'Onde serve', escalada: 'Escalada' };
+  var TIPOV = { vinculo: 'Vínculo com a igreja', nome: 'Mudança de nome', servico: 'Onde serve', escalada: 'Escalada', hub: 'Hub' };
   function descVal(v) {
     var d = v.dados || {};
     if (v.tipo === 'vinculo') return 'Declarou: ' + (d.valor || '') + (d.desde ? ' · desde ' + d.desde : '') + (d.obs ? ' · ' + d.obs : '');
@@ -969,6 +994,12 @@
     if (v.tipo === 'servico') {
       var t = []; (d.naoConfere || []).forEach(function (s) { t.push('Não confere: ' + (s.tipo === 'responsavelArea' ? 'Responsável pela base ' + s.area : s.tipo === 'liderMin' ? 'Líder de ' + s.ministerio : s.tipo === 'liderTime' ? 'Líder do time ' + s.time + ' (' + s.turno + ') em ' + s.ministerio : s.tipo === 'time' ? s.ministerio + ' · Time ' + s.time + ' · ' + s.turno : s.tipo === 'lider' ? 'Líder de ' + s.ministerio + ' · ' + s.turno : s.ministerio)); });
       if (d.novoMinisterio) t.push('Quer servir em: ' + d.novoMinisterio); if (d.obs) t.push('Obs.: ' + d.obs); return t.join(' · ');
+    }
+    if (v.tipo === 'hub') {
+      var u = []; if (d.emHub === 'nao') u.push('Disse que não está em Hub');
+      (d.sair || []).forEach(function (h) { u.push('Saiu de: ' + h.nome); });
+      if (d.novoNome) u.push('Está em: ' + d.novoNome); if (d.obs) u.push('Obs.: ' + d.obs);
+      return u.join(' · ') || 'Conferiu o Hub';
     }
     return JSON.stringify(d);
   }
@@ -1192,7 +1223,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.58';
+  var PV_VERSAO = '1.59';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
