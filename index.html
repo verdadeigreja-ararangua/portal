@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=59"></script>
+<script src="shim.js?v=60"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -635,6 +635,10 @@ select:focus,select.inp:focus{outline:2px solid var(--yel);outline-offset:1px}
 details>summary{border-radius:14px}
 .sheet,.modal>div,.mdl,.bgbox{border-radius:24px}
 .dw .sheet{border-radius:24px 0 0 24px;overflow:hidden}
+
+/* ===== fundo amarelo sempre com letra preta (modo claro e escuro) ===== */
+[style*="background:#fff8e1"],[style*="background:#fff6c2"],[style*="background:#fff4d6"],[style*="background:#fff8d6"],[style*="background:#fff9dc"],[style*="background:#fff4c2"],[style*="background:#fff1dc"],[style*="background:#ffdd32"],[style*="background:#ffd60a"],[style*="background:var(--yel)"]{color:#0b0b0c!important}
+[style*="background:#fff8e1"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:#fff6c2"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:#fff4d6"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:#fff8d6"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:#fff9dc"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:#fff4c2"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:#fff1dc"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:#ffdd32"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:#ffd60a"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small),[style*="background:var(--yel)"] :is(b,strong,span,p,li,small,summary,div,a,label,h2,h3,.muted,.tiny,.small){color:#0b0b0c!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -775,6 +779,7 @@ const Q={};
 function write(path,mode,data){
   {const [c0,i0]=path.split('/');if(window.pvPodeEditar&&!window.pvPodeEditar(c0,i0)){toast(c0==='pessoas'||c0==='membros'?'Só o RH e o administrador maior editam cadastros. Use “Pedir alteração ao RH”.':'Você só pode editar onde é líder.');return Promise.reject(Object.assign(new Error('fora do escopo'),{code:'escopo'}))}}
   if(mode!=='del'&&!path.startsWith('equipe/'))data={...data,alt:{por:UID||'',em:agora()}};
+  if(!db&&window.PV_VERSAO){toast('Sem ligação com o banco agora. Feche e abra o Portal e tente de novo.');return Promise.reject(Object.assign(new Error('sem banco'),{code:'semdb'}))}
   const run=async()=>{
     if(db){const r=db.doc(path);try{if(mode==='set')await r.set(data);else if(mode==='update')await r.update(data);else await r.delete();marcaSalvo()}catch(e){LASTERR={code:e&&e.code,em:Date.now()};toast(e?.code==='quota_exceeded'?'Banco cheio: '+e.message:e?.code==='invalid_argument'?'Você só pode editar onde é líder.':'Não foi possível salvar. Tente de novo.');throw e}}
     else local(path,mode,data);

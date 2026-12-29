@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.56",
+      "data": "2026-12-29",
+      "itens": [
+        "Quadros com fundo amarelo sempre com letra preta, também no modo escuro do celular",
+        "Aplicar no portal só confirma depois de salvar de verdade no banco"
+      ]
+    },
+    {
       "versao": "1.55",
       "data": "2026-12-29",
       "itens": [
