@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.60",
+      "data": "2026-12-29",
+      "itens": [
+        "Volta o visual que o Cícero fez em 24/12 (1.55 e 1.56): Início igual para todos, app sempre claro, menu do celular claro, mais respiro nas laterais, barra de baixo com Cadastro e Menu na ponta",
+        "Volta o filtro duplo da Escala geral (ministério e time)",
+        "Quem já entrou no Portal antes responde a pergunta do Hub ao abrir"
+      ]
+    },
+    {
       "versao": "1.59",
       "data": "2026-12-29",
       "itens": [
