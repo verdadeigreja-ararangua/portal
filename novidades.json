@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.73",
+      "data": "2027-01-01",
+      "itens": [
+        "Início: aniversariantes de hoje no alto da tela, logo abaixo de \"Para fazer hoje\""
+      ]
+    },
+    {
       "versao": "1.72",
       "data": "2027-01-01",
       "itens": [

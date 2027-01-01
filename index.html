@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=76"></script>
+<script src="shim.js?v=77"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3416,8 +3416,6 @@ function pInicio(){
    dbLn('Escalados',L.length)+dbLn('Confirmaram',ok)+dbLn('Sem resposta',sem,1)+dbLn('Não podem',nao.length,1)+dbLn('Trocas neste domingo',tr)+dbLn('Avisaram que não podem',ind,1)+
    (nao.length?`<p class="tiny late" style="margin:6px 0 0">Não podem: ${nao.slice(0,5).map(o=>esc(prim(o.nome))).join(', ')}${nao.length>5?'…':''}</p>`:'')+
    `<button class="btn sm" style="margin-top:8px" data-a="escConfGo" data-v="${d}">Confirmar escala</button>`))}
- /* 4. aniversariantes de hoje */
- cards.push(aniCard());
  /* 5. atendimento pastoral */
  if(souPastor)cards.push(atCard(all));
  /* 6. redes sociais e ministrações */
@@ -3431,7 +3429,7 @@ function pInicio(){
  if(podePend()){{const rp=souRHi?((S.rhPend&&S.rhPend.itens)||[]).length:0;let ni=0;try{ni=PEND_TUDO()||pendLid()?contInterf():0}catch(e){}const nd=docPend().length;if(rp||ni||nd)cards.push(dbCard('interf',PEND_TUDO()?'Atenção':'Atenção no seu quadrado',(PEND_TUDO()||pendLid()?dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"'):'')+dbLn('Falta documento',nd,1,' data-a="docPendAbrir" role="button" style="cursor:pointer"')+(souRHi?dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"'):'<p class="tiny muted" style="margin:6px 0 0">Toque para ver e ajudar o RH a resolver.</p>')))}}
  const vc=S.admin?`<label class="tiny muted" style="display:flex;gap:6px;align-items:center">Ver como<select class="inp" id="verComo" style="width:auto;min-height:32px;padding:2px 8px"><option value="">Meu perfil</option>${S.portal.perfis.filter(p=>!['membro','visitante','tesouraria','playeq'].includes(p.id)).map(p=>`<option value="${p.id}" ${S.verComo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`:'';
  const ok=k=>all||(S.portal.perfis.find(p=>p.id===pf)?.acc?.[k]||'n')!=='n';
- return window.pvTopo(ME?prim(ME):'',pf?perfNome(pf):S.admin?'Administrador':'','Verdade Araranguá · '+dt,vc)+(souPastor?hojeFaixa(pf,all):'')+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+confPendCard()+
+ return window.pvTopo(ME?prim(ME):'',pf?perfNome(pf):S.admin?'Administrador':'','Verdade Araranguá · '+dt,vc)+(souPastor?hojeFaixa(pf,all):'')+`<div style="margin:14px 0">${aniCard()}</div>`+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+confPendCard()+
  `<div class="dbg">${cards.join('')}</div>
  <h2 class="small muted" style="margin:22px 0 8px;font-weight:600">Atalhos</h2>
 
