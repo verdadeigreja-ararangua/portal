@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.64",
+      "data": "2027-01-01",
+      "itens": [
+        "Backup automático dos dados toda madrugada",
+        "Configurações › Geral: situação do backup para os administradores e botão \"Baixar backup\" para o administrador maior"
+      ]
+    },
+    {
       "versao": "1.63",
       "data": "2027-01-01",
       "itens": [
