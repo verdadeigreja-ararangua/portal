@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=75"></script>
+<script src="shim.js?v=76"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -881,7 +881,7 @@ function faltasTurma(t){
 }
 function fill(txt,p,x={}){
   const h=hubDe(p?.hub);
-  return String(txt||'').replace(/\{(\w+)\}/g,(m,k)=>({nome:prim(p?.nome),nome_completo:tc(p?.nome),pedido:p?.oracao||'',voluntario:ME||nomeDe(p?.responsavel)||nomeDe(respMes())||'',bairro:p?.bairro||'',hub:hubNome(p?.hub),lider_hub:lidNomes(h),aula_nome:x.aula!=null?AULAS[x.aula]||'':'',evento:x.evento||'',data_evento:x.data?fmt(x.data):'',aula:x.aula!=null?String(x.aula+1):''}[k]??m));
+  return String(txt||'').replace(/\{(\w+)\}/g,(m,k)=>({nome:prim(p?.nome),nome_completo:tc(p?.nome),pedido:p?.oracao||'',voluntario:ME||nomeDe(p?.responsavel)||nomeDe(respMes())||'',bairro:p?.bairro||'',hub:hubNome(p?.hub),lider_hub:lidNomes(h),aula_nome:x.aula!=null?AULAS[x.aula]||'':'',evento:x.evento||'',data_evento:x.data?fmt(x.data):'',aula:x.aula!=null?String(x.aula+1):'',...(x.ani||{})}[k]??m));
 }
 
 /* ---------- vistas ---------- */
@@ -1281,6 +1281,8 @@ function vMensagens(){
   return `<div class="row"><h1 class="sp">Mensagens prontas</h1><button class="btn pri" data-a="addModelo">+ Novo modelo</button></div>
   <p class="muted">O app troca as palavras entre chaves pelos dados de cada pessoa na hora de abrir o WhatsApp. Antes de enviar, ainda dá para editar o texto.</p>
   <div class="ph">${['{nome}','{nome_completo}','{pedido}','{voluntario}','{bairro}','{hub}','{lider_hub}','{evento}','{data_evento}','{aula}','{aula_nome}'].map(x=>`<code>${x}</code>`).join('')}</div>
+  <p class="small muted" style="margin:10px 0 6px">Aniversário tem um modelo para cada vínculo: pastor, líder de Hub, líder de ministério, líder de time, quem serve ou caminha junto, e geral. O Portal escolhe sozinho. A abertura e o versículo mudam de uma pessoa da equipe para outra. Só nesses modelos:</p>
+  <div class="ph">${['{abertura}','{versiculo}','{eu}','{cargo}','{grupo}','{juntos}','{pastor}'].map(x=>`<code>${x}</code>`).join('')}</div>
   <div style="display:grid;gap:14px;margin-top:14px">${ms.length?ms.map(m=>`<form class="card" data-mid="${esc(m.id)}"><header><input class="inp" name="titulo" value="${esc(m.titulo)}" style="flex:1 1 220px;min-height:40px;font-weight:700"><select class="inp" name="uso" style="width:auto;min-height:40px">${USOS.map(([k,n])=>`<option value="${k}" ${m.uso===k?'selected':''}>${n}</option>`).join('')}</select></header>
    <div class="body"><textarea class="inp" name="texto" rows="5" style="margin-top:10px">${esc(m.texto)}</textarea><div class="row" style="margin-top:10px"><button class="btn dark sm" data-a="salvarModelo">Salvar</button><span class="sp"></span><button type="button" class="btn sm" data-a="delModelo" data-confirm="1">Excluir</button></div></div></form>`).join(''):'<div class="empty">Nenhum modelo ainda.</div>'}</div>`;
 }
@@ -1548,6 +1550,7 @@ function openMsg(pid,uso,x={}){
   const ev=x.ev?S.eventos.find(e=>e.id===x.ev):null;
   const ex={evento:ev?(ev.nome||PN[ev.passo]):'',data:ev?.data,aula:x.aula};
   if(!ev&&uso==='fundamento'){const t=S.turmas.filter(t=>t.ativa&&t.aulas[0]>=hoje()).sort((a,b)=>a.aulas[0].localeCompare(b.aulas[0]))[0];if(t){ex.evento=t.nome;ex.data=t.aulas[0]}}
+  if(ms.some(m=>m.uso==='aniversario'))try{ex.ani=aniVars({nome:tcN(p.nome),o:{p}});if(uso==='aniversario'){const am=aniMod(ex.ani.rel),i=ms.indexOf(am);if(i>0)ms.unshift(ms.splice(i,1)[0])}}catch(e){}
   MSG={pid,ms,ex,mi:ms[0]?.id||'',evId:ev?.id||''};
   $('#mbox').innerHTML=`<div class="row"><h2 class="sp">Mensagem para ${esc(prim(p.nome))}</h2><button class="x" style="background:var(--pan);color:var(--ink)" data-a="mFechar" aria-label="Fechar">×</button></div>
    <p class="small muted">${esc(p.celular)}</p>
@@ -3350,13 +3353,39 @@ function docPendAbrir(){if(!podePend())return;const L=docPend(),CH=DPC();
  $('#modal').hidden=false}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a="docPendAbrir"]');if(!b)return;ev.stopImmediatePropagation();docPendAbrir()},true);
 /* aniversariantes de hoje, com a mensagem pronta (modelo "Aniversário", que se edita em Mensagens) */
-const ANI_PAD='Feliz aniversário, {nome}! 🎉\n\nQue Deus te abençoe muito neste novo ano de vida.\n\n📖 *"O Senhor te abençoe e te guarde."*\nNúmeros 6:24\n\nCom carinho,\nVerdade Igreja';
-const aniMsg=x=>{const m=[...S.modelos].sort((a,b)=>(a.ordem||0)-(b.ordem||0)).find(m=>m.uso==='aniversario'&&m.texto);return fill(m?m.texto:ANI_PAD,{...(x.o.p||{}),nome:x.nome})};
+/* cada pessoa da equipe manda um texto diferente: o vínculo dela com o aniversariante escolhe o modelo (campo rel), e a abertura e o versículo mudam de uma pessoa para outra */
+const ANI_PAD='{abertura}\n\nQue Deus te abençoe muito neste novo ano de vida.\n\n{versiculo}\n\nCom carinho,\n{eu}\n{cargo}';
+const ANI_AB=['Feliz aniversário, {n}! 🎉','Parabéns, {n}! 🎂','{n}, hoje é o seu dia! 🎉','Oi, {n}! Feliz aniversário! 🥳','{n}, parabéns pelo seu dia! 🎈'];
+const ANI_VS=[['O Senhor te abençoe e te guarde; o Senhor faça resplandecer o seu rosto sobre ti e tenha misericórdia de ti.','Números 6:24-25'],['Este é o dia que fez o Senhor; regozijemo-nos e alegremo-nos nele.','Salmos 118:24'],['O Senhor guardará a tua entrada e a tua saída, desde agora e para sempre.','Salmos 121:8'],['Deleita-te também no Senhor, e ele te concederá o que deseja o teu coração.','Salmos 37:4'],['Ensina-nos a contar os nossos dias, de tal maneira que alcancemos corações sábios.','Salmos 90:12'],['Não temas, porque eu sou contigo; não te assombres, porque eu sou o teu Deus.','Isaías 41:10'],['Certamente que a bondade e a misericórdia me seguirão todos os dias da minha vida.','Salmos 23:6'],['Porque eu bem sei os pensamentos que penso de vós, diz o Senhor; pensamentos de paz e não de mal, para vos dar o fim que esperais.','Jeremias 29:11'],['Conceda-te conforme o teu coração, e cumpra todo o teu desígnio.','Salmos 20:4'],['Eu te louvarei, porque de um modo terrível e tão maravilhoso fui formado; maravilhosas são as tuas obras.','Salmos 139:14'],['Confia no Senhor de todo o teu coração, e não te estribes no teu próprio entendimento.','Provérbios 3:5'],['Aquele que em vós começou a boa obra a aperfeiçoará até ao Dia de Jesus Cristo.','Filipenses 1:6']];
+const aniQuem=(nome,cod,ficha)=>{const k=limpa(nome),L=pessoasUni();return (cod&&L.find(o=>o.membro&&o.membro.cod===cod))||(ficha&&L.find(o=>o.ficha&&o.ficha.id===ficha.id))||L.find(o=>limpa(o.nome)===k)||null};
+/* ministérios da pessoa: cadastro, escala e RH (só os ativos) */
+const aniMins=(nome,o)=>{const M=new Map();if(o)for(const m of o.mins)M.set(norm(m),m);const k=limpa(nome);try{for(const r of rhIdx().L)if(limpa(r.nome)===k)for(const m of r.mins||[])if(m.m&&(!m.s||m.s==='Ativo')&&!M.has(norm(m.m)))M.set(norm(m.m),m.m)}catch(e){}return M};
+function aniVinc(x){const e=window.PV_ESC||{},tit=String(ME||'').match(/\(\s*(pra?)\.?\s+([^)]*)\)/i),eu=tit?(/^pra$/i.test(tit[1])?'Pra. ':'Pr. ')+tit[2].trim():tc(String(ME||'').replace(/\(.*?\)/g,' ').replace(/\s+/g,' ').trim());
+ const b={eu,cargo:'Verdade Igreja',grupo:'',juntos:'na Verdade Igreja',pastor:tit&&/^pra$/i.test(tit[1])?'sua pastora':'seu pastor'},curto=h=>{const n=String(h).replace(/\s+-\s+.*$/,'').trim();return /^hub/i.test(n)?n:'Hub '+n};
+ if(tit)return {...b,rel:'pastor',rot:'como '+(b.pastor.split(' ')[1])};
+ if(!ME)return {...b,eu:'',rel:'geral',rot:'em nome da igreja'};
+ const o=aniQuem(x.nome,x.o.cod,x.o.p),mo=aniQuem(ME),hx=o?[...o.hubs]:[],mx=aniMins(x.nome,o);
+ if(x.o.hub&&!hx.includes(x.o.hub))hx.push(x.o.hub);
+ const hl=hx.find(n=>{const h=S.hubs.find(h=>h.nome===n);return h&&lids(h).some(l=>mesmaPessoa(l.nome,ME))});
+ if(hl)return {...b,rel:'hub',grupo:curto(hl),cargo:'Líder do '+curto(hl),rot:'como líder do Hub'};
+ const ml=S.mins.find(m=>(mx.has(norm(m.nome))||(o&&o.minIds.has(m.id)))&&lids(m).some(l=>mesmaPessoa(l.nome,ME)));
+ if(ml)return {...b,rel:'ministerio',grupo:ml.nome,cargo:'Líder do ministério '+ml.nome,rot:'como líder do ministério'};
+ for(const t of e.times||[]){const bl=S.escala.find(q=>q.id===t.esc);if(bl&&o&&o.esc.some(q=>q.b===bl.nome&&q.k===t.t&&+q.t===+t.i))return {...b,rel:'time',grupo:bl.nome,cargo:'Líder do Time '+t.i+' · '+bl.nome,rot:'como líder do time'}}
+ const ms=new Set(e.mins||[]),mb=S.mins.find(m=>ms.has(m.id)&&(mx.has(norm(m.nome))||(o&&o.minIds.has(m.id)))),fx=(S.portal.faixas||[]).find(f=>(e.faixas||[]).includes(f.id)),bs=BASES.find(q=>(e.bases||[]).includes(q[0]));
+ if(mb&&(fx||bs))return {...b,rel:'ministerio',grupo:mb.nome,cargo:'Liderança '+(fx?fx.nome:bs[1]),rot:'como liderança'};
+ const hm=mo&&hx.find(n=>mo.hubs.has(n));if(hm)return {...b,rel:'colega',grupo:curto(hm),juntos:'no nosso Hub',rot:'de quem é do mesmo Hub'};
+ const mm=aniMins(ME,mo),mc=[...mx.keys()].find(k=>mm.has(k));if(mc)return {...b,rel:'colega',grupo:mx.get(mc),juntos:'no ministério '+mx.get(mc),rot:'de quem serve junto'};
+ return {...b,rel:'geral',rot:'em nome da igreja'}}
+function aniVars(x){const v=aniVinc(x),y=hoje().slice(0,4);let h=0;for(const c of limpa(x.nome)+y)h=(h*31+c.charCodeAt(0))>>>0;
+ const E=[...new Set(S.equipe.map(e=>norm(e.nome)))].sort(),i=h+Math.max(0,E.indexOf(norm(ME))),vs=ANI_VS[i%ANI_VS.length];
+ return {...v,abertura:ANI_AB[i%ANI_AB.length].replace('{n}',prim(x.nome)),versiculo:'📖 *"'+vs[0]+'"*\n'+vs[1]}}
+const aniMod=rel=>{const L=S.modelos.filter(m=>m.uso==='aniversario'&&m.texto).sort((a,b)=>(a.ordem||0)-(b.ordem||0));return L.find(m=>m.rel===rel)||L.find(m=>m.rel==='geral')||L[0]};
+const aniMsg=x=>{const ani=aniVars(x),m=aniMod(ani.rel);return fill(m?m.texto:ANI_PAD,{...(x.o.p||{}),nome:x.nome},{ani}).replace(/\n{3,}/g,'\n\n').trim()};
 const aniCel=x=>{const c=[x.o.cel,x.o.p&&x.o.p.celular].find(c=>dig(c).length>=10);return c||celDe(x.nome)};
 const ANE=()=>{try{const o=JSON.parse(localStorage.getItem('pv-animsg')||'{}')||{};return o.d===hoje()?o.n||[]:[]}catch(e){return []}};
 function aniHoje(){const h=hoje(),md=h.slice(5),y=+h.slice(0,4),bis=new Date(y,1,29).getMonth()===1;return aniColeta().filter(x=>{const n=x.nasc.slice(5);return n===md||(!bis&&md==='02-28'&&n==='02-29')}).sort((a,b)=>a.nome.localeCompare(b.nome))}
 function aniCard(){const L=aniHoje(),E=ANE(),m=MESF[+hoje().slice(5,7)-1].toLowerCase();
- return dbCard('aniver','Aniversariantes de hoje',(L.length?L.map(x=>{const c=aniCel(x),ja=E.includes(x.nome);return `<div class="dbl" style="align-items:center"><span><b>${esc(x.nome)}</b><br><span class="tiny ${ja?'':'muted'} anp"${ja?' style="color:#14692f"':''}>${ja?'Mensagem aberta hoje':c?'Mensagem pronta':'Sem telefone no Portal'}</span></span>${c?`<a class="evw ${ja?'ja':''}" href="${esc(wa(c,aniMsg(x)))}" target="_blank" rel="noopener" data-aniwa="${esc(x.nome)}" aria-label="Mandar parabéns para ${esc(x.nome)} no WhatsApp" title="Mandar parabéns no WhatsApp">${EV_WA}</a>`:''}</div>`}).join(''):'<p class="small muted" style="margin:0">Ninguém faz aniversário hoje.</p>')+
+ return dbCard('aniver','Aniversariantes de hoje',(L.length?L.map(x=>{const c=aniCel(x),ja=E.includes(x.nome);return `<div class="dbl" style="align-items:center"><span><b>${esc(x.nome)}</b><br><span class="tiny ${ja?'':'muted'} anp"${ja?' style="color:#14692f"':''}>${ja?'Mensagem aberta hoje':c?'Mensagem pronta, '+esc(aniVinc(x).rot):'Sem telefone no Portal'}</span></span>${c?`<a class="evw ${ja?'ja':''}" href="${esc(wa(c,aniMsg(x)))}" target="_blank" rel="noopener" data-aniwa="${esc(x.nome)}" aria-label="Mandar parabéns para ${esc(x.nome)} no WhatsApp" title="Mandar parabéns no WhatsApp">${EV_WA}</a>`:''}</div>`}).join(''):'<p class="small muted" style="margin:0">Ninguém faz aniversário hoje.</p>')+
   `<button type="button" class="btn sm" style="margin-top:10px" data-a="nav" data-v="aniver" data-animes="1">Aniversariantes de ${m}</button>`)}
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-animes]')){S.anMes='';return}const b=ev.target.closest('[data-aniwa]');if(!b)return;const n=ANE();if(!n.includes(b.dataset.aniwa))n.push(b.dataset.aniwa);try{localStorage.setItem('pv-animsg',JSON.stringify({d:hoje(),n}))}catch(e){}b.classList.add('ja');const s=b.closest('.dbl').querySelector('.anp');if(s){s.textContent='Mensagem aberta hoje';s.classList.remove('muted');s.style.color='#14692f'}},true);
 function pInicio(){

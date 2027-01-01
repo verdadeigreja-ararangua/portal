@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.72",
+      "data": "2027-01-01",
+      "itens": [
+        "Mensagem de aniversário conforme o vínculo: pastor, líder de Hub, de ministério, de time, quem serve junto ou geral",
+        "Cada pessoa da equipe manda um texto e um versículo diferente, com a própria assinatura"
+      ]
+    },
+    {
       "versao": "1.71",
       "data": "2027-01-01",
       "itens": [
