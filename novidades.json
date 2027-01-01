@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.66",
+      "data": "2027-01-01",
+      "itens": [
+        "\"Falta documento\" e \"Atenção\" no Início aparecem só para o RH, os administradores e quem lidera ministério ou base"
+      ]
+    },
+    {
       "versao": "1.65",
       "data": "2027-01-01",
       "itens": [
