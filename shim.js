@@ -319,8 +319,11 @@
       '<p style="margin:10px 0 4px;font-weight:600">Próximas datas</p><p style="margin:0 0 6px;font-size:13px;color:#6b6b70">' + (confLigada() ? 'Confirme cada domingo em que você serve.' : 'A confirmação de cada domingo começa em 01/01/2027.') + '</p><ul style="margin:0;padding-left:18px">' + (datas || '<li>Nenhuma data nas próximas 8 semanas.</li>') + '</ul>';
   }
   var avisouConf = false;
-  function carregaMinhaEsc() {
-    return Promise.all([sb.rpc('minha_escala', { p_igreja: CFG.igreja }), sb.rpc('minha_confirmacoes', { p_igreja: CFG.igreja })]).then(function (rs) {
+  /* ao redesenhar a tela, reaproveita a resposta de até 30 s atrás; ações da pessoa sempre buscam de novo */
+  var RECEM = {};
+  function recem(k, usa, fn) { var x = RECEM[k]; if (usa && x && Date.now() - x.t < 30000) return x.p; var p = Promise.resolve(fn()); RECEM[k] = { t: Date.now(), p: p }; p.then(function (r) { if (r && (r.error || (r[0] && r[0].error))) delete RECEM[k]; }, function () { delete RECEM[k]; }); return p; }
+  function carregaMinhaEsc(usa) {
+    return recem('esc', usa === true, function () { return Promise.all([sb.rpc('minha_escala', { p_igreja: CFG.igreja }), sb.rpc('minha_confirmacoes', { p_igreja: CFG.igreja })]); }).then(function (rs) {
       var e = rs[0] && rs[0].data, c = (rs[1] && rs[1].data) || {};
       // segunda a sábado: lembra quem ainda não confirmou o próximo domingo em que serve
       try { var it = (e && e.itens) || [], dow = new Date().getDay(); if (!avisouConf && confLigada() && it.length && dow >= 1 && dow <= 6) { var d = proxDomingos(1)[0], t = timeDoDia(d); if (it.some(function (x) { return +x.time === t; }) && !c[d]) { avisouConf = true; alertaPv('Confirme a sua escala deste domingo (Time ' + t + ')'); } } } catch (x) {}
@@ -349,8 +352,8 @@
     }).join('');
     return (cardMode ? '' : '<h2 style="font-size:18px;margin:18px 0 6px">Mensagens' + (nl ? ' (' + nl + ' nova' + (nl > 1 ? 's' : '') + ')' : '') + '</h2>') + it;
   }
-  function carregaMsgs() {
-    return sb.from('mensagens').select('id,titulo,texto,de_nome,criado_em,lida_em').eq('igreja_id', CFG.igreja).order('criado_em', { ascending: false }).limit(40).then(function (r) {
+  function carregaMsgs(usa) {
+    return recem('msg', usa === true, function () { return sb.from('mensagens').select('id,titulo,texto,de_nome,criado_em,lida_em').eq('igreja_id', CFG.igreja).order('criado_em', { ascending: false }).limit(40); }).then(function (r) {
       msgsL = (r && r.data) || [];
       var nl = msgsL.filter(function (m) { return !m.lida_em; }).length;
       if (nl && !avisouMsg) { avisouMsg = true; alertaPv(nl + (nl > 1 ? ' mensagens novas' : ' mensagem nova') + ' no Portal'); }
@@ -407,7 +410,7 @@
     b.disabled = true; try { await ativarPush(); } catch (x) { alertaPv('Não deu para ativar: ' + (x.message || x)); }
     document.querySelectorAll('.pvPushBox').forEach(function (el) { el.innerHTML = pushBotao(); });
   }, true);
-  window.pvMsgCard = function () { setTimeout(carregaMsgs, 0); return '<div class="pvPushBox" style="margin:0 0 8px">' + pushBotao() + '</div><section class="card" id="pvMsgs" style="margin:0 0 14px;display:none"></section>'; };
+  window.pvMsgCard = function () { setTimeout(function () { carregaMsgs(true); }, 0); return '<div class="pvPushBox" style="margin:0 0 8px">' + pushBotao() + '</div><section class="card" id="pvMsgs" style="margin:0 0 14px;display:none"></section>'; };
   document.addEventListener('click', async function (ev) {
     var b = ev.target.closest && ev.target.closest('.pvMsgLida'); if (b) { ev.preventDefault(); ev.stopImmediatePropagation(); await sb.rpc('msg_lidas', { p_igreja: CFG.igreja, p_ids: [+b.dataset.id] }); carregaMsgs(); return; }
     var e = ev.target.closest && ev.target.closest('[data-pvmsg]'); if (!e) return; ev.preventDefault(); ev.stopImmediatePropagation();
@@ -419,7 +422,7 @@
     if (e.dataset.depois && window[e.dataset.depois]) try { window[e.dataset.depois](e); } catch (x) {}
   }, true);
   window.pvMinhaEscalaCard = function () {
- setTimeout(function () { carregaMinhaEsc().then(function (x) { var el = document.getElementById('pvMinhaEsc'); if (!el) return; var h = minhaEscalaHtml(x.e, x.c, true); el.innerHTML = h; el.style.display = h ? '' : 'none'; }); }, 0);
+ setTimeout(function () { carregaMinhaEsc(true).then(function (x) { var el = document.getElementById('pvMinhaEsc'); if (!el) return; var h = minhaEscalaHtml(x.e, x.c, true); el.innerHTML = h; el.style.display = h ? '' : 'none'; }); }, 0);
  return '<section id="pvMinhaEsc" aria-label="Minha escala" style="margin:0 0 18px;display:none"></section>';
   };
   var PASSOS_WZ = [
@@ -768,13 +771,15 @@
   }
   function snapD(c, id) { var m = mapa(c), ex = m.has(id), v = m.get(id); return { id: id, exists: ex, data: function () { return ex ? clone(v) : undefined; }, metadata: { fromCache: false } }; }
   var fila = new Set(), agendado = false;
+  /* avisa o app dos dados novos; a tela é desenhada uma vez só no fim (PV_LOTE) */
+  function chama(fn, v) { window.PV_LOTE = (window.PV_LOTE || 0) + 1; try { fn(v); } finally { window.PV_LOTE--; } }
   function avisa(c, id) {
     fila.add(c + '\u0000' + id);
     if (agendado) return; agendado = true;
     setTimeout(function () {
       agendado = false; var L = Array.from(fila); fila.clear(); var cs = new Set();
-      L.forEach(function (k) { var p = k.split('\u0000'); cs.add(p[0]); (ouvD[p[0] + '/' + p[1]] || new Set()).forEach(function (fn) { try { fn(snapD(p[0], p[1])); } catch (e) { console.error(e); } }); });
-      cs.forEach(function (c) { (ouvC[c] || new Set()).forEach(function (fn) { try { fn(snapC(c)); } catch (e) { console.error(e); } }); });
+      L.forEach(function (k) { var p = k.split('\u0000'); cs.add(p[0]); (ouvD[p[0] + '/' + p[1]] || new Set()).forEach(function (fn) { try { chama(fn, snapD(p[0], p[1])); } catch (e) { console.error(e); } }); });
+      cs.forEach(function (c) { (ouvC[c] || new Set()).forEach(function (fn) { try { chama(fn, snapC(c)); } catch (e) { console.error(e); } }); });
     }, 30);
   }
   /* Guarda uma cópia dos dados no aparelho (IndexedDB) para abrir na hora; depois busca só o que mudou. */
@@ -790,13 +795,24 @@
     clearTimeout(gravaT);
     gravaT = setTimeout(function () {
       var L = []; Object.keys(cache).forEach(function (c) { cache[c].forEach(function (v, id) { L.push([c, id, v]); }); });
-      idb().then(function (d) { d.transaction('kv', 'readwrite').objectStore('kv').put({ marca: marca, user: usuario && usuario.id, esc: escHash, linhas: L }, IDBK); }).catch(function () {});
+      idb().then(function (d) { d.transaction('kv', 'readwrite').objectStore('kv').put({ marca: marca, user: usuario && usuario.id, esc: escHash, escopo: window.PV_ESC || null, linhas: L }, IDBK); }).catch(function () {});
     }, 1500);
   }
   window.pvLimpaAparelho = function () { return idb().then(function (d) { return new Promise(function (ok) { var t = d.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = ok; t.onerror = ok; }); }).catch(function () {}); };
   function poe(x) { mapa(x.colecao).set(x.id, x.data); if (x.atualizado_em && x.atualizado_em > marca) marca = x.atualizado_em; }
+  async function quantos() {
+    var r = await sb.from('docs').select('id', { count: 'exact', head: true }).eq('igreja_id', CFG.igreja);
+    if (r.error || r.count == null) throw (r.error || new Error('contagem'));
+    return r.count;
+  }
   async function baixa(desde) {
     var de = 0, passo = 1000, todos = [];
+    if (!desde) { // primeira vez no aparelho: baixa as páginas ao mesmo tempo
+      var n = await quantos(), ps = [];
+      for (var i = 0; i <= Math.floor(n / passo); i++) ps.push(sb.from('docs').select('colecao,id,data,atualizado_em').eq('igreja_id', CFG.igreja).order('colecao').order('id').range(i * passo, (i + 1) * passo - 1));
+      (await Promise.all(ps)).forEach(function (r) { if (r.error) throw r.error; todos = todos.concat(r.data); });
+      return todos;
+    }
     for (;;) {
       var q = sb.from('docs').select('colecao,id,data,atualizado_em').eq('igreja_id', CFG.igreja);
       if (desde) q = q.gte('atualizado_em', desde);
@@ -818,12 +834,17 @@
     return S;
   }
   async function sincroniza() {
-    var h0 = escHash; await pegaEscopo();
+    var h0 = escHash; await pegaEscopo(); if (escFalhou) return; // sem internet: segue com o que está no aparelho
     if (h0 && escHash !== h0) { await window.pvLimpaAparelho(); location.reload(); return; }
     var novos = await baixa(marca), mud = false;
     novos.forEach(function (x) { var a = mapa(x.colecao).get(x.id); if (JSON.stringify(a) !== JSON.stringify(x.data)) { mud = true; avisa(x.colecao, x.id); } poe(x); });
+    // só confere a lista inteira quando a quantidade não bate (alguma coisa foi apagada)
+    var aqui = Object.keys(cache).reduce(function (s, c) { return s + cache[c].size; }, 0);
+    if (await quantos() === aqui) { if (mud || novos.length) idbGrava(); return; }
     var ids = await idsNoBanco();
     Object.keys(cache).forEach(function (c) { Array.from(cache[c].keys()).forEach(function (id) { if (!ids.has(c + '\u0000' + id)) { cache[c].delete(id); mud = true; avisa(c, id); } }); });
+    var falta = false; ids.forEach(function (k) { var i = k.indexOf('\u0000'); if (!mapa(k.slice(0, i)).has(k.slice(i + 1))) falta = true; });
+    if (falta) (await baixa('')).forEach(function (x) { if (!mapa(x.colecao).has(x.id)) { mud = true; avisa(x.colecao, x.id); } poe(x); });
     if (mud || novos.length) idbGrava();
   }
   function ouveMudancas() {
@@ -836,13 +857,14 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) recarrega(); });
   }
   /* O que cada líder vê: do quadrado dele para baixo (o banco filtra; aqui só guardamos para a tela). */
-  var escHash = '';
+  var escHash = '', escFalhou = false;
   function pegaEscopo() {
     return sb.rpc('meu_escopo', { p_igreja: CFG.igreja }).then(function (r) {
+      escFalhou = !r || !!r.error; if (escFalhou && window.PV_ESC) return window.PV_ESC;
       window.PV_ESC = (r && r.data) || null; escHash = (window.PV_ESC && window.PV_ESC.hash) || '';
       setTimeout(function () { try { if (typeof window.render === 'function') window.render(); } catch (x) {} }, 0);
       return window.PV_ESC;
-    }, function () { return null; });
+    }, function () { escFalhou = true; return window.PV_ESC || null; });
   }
   window.pvPodeEditar = function (col, id) {
     var e = window.PV_ESC; if (!e) return true;
@@ -857,14 +879,23 @@
   function carrega() {
     if (carregado) return carregado;
     carregado = (async function () {
-      var gp = idbLe(), ep = pegaEscopo();
-      var g = await gp; await ep;
-      if (window.PV_ESC && window.PV_ESC.rh && !souMaior) setTimeout(function () { carregaPedidos().then(function (L) { if (L.length) alertaPv(L.length + (L.length === 1 ? ' pedido' : ' pedidos') + ' de alteração de cadastro (veja no Início)'); }); }, 2500);
-      if (g && g.esc !== escHash) g = null;
-      if (g && g.linhas && g.linhas.length && g.user === (usuario && usuario.id)) {
+      var avisaRH = function () { if (window.PV_ESC && window.PV_ESC.rh && !souMaior) setTimeout(function () { carregaPedidos().then(function (L) { if (L.length) alertaPv(L.length + (L.length === 1 ? ' pedido' : ' pedidos') + ' de alteração de cadastro (veja no Início)'); }); }, 2500); };
+      var g = await idbLe();
+      var meu = !!(g && g.linhas && g.linhas.length && g.user === (usuario && usuario.id));
+      // já tem cópia no aparelho com o acesso da pessoa: abre na hora e confere o acesso e as novidades por trás
+      if (meu && g.escopo && g.esc) {
+        window.PV_ESC = g.escopo; escHash = g.esc;
         g.linhas.forEach(function (l) { mapa(l[0]).set(l[1], l[2]); });
         marca = g.marca || '';
         ouveMudancas();
+        setTimeout(function () { sincroniza().then(avisaRH).catch(function () {}); }, 50);
+        return;
+      }
+      await pegaEscopo(); avisaRH();
+      if (meu && g.esc === escHash) {
+        g.linhas.forEach(function (l) { mapa(l[0]).set(l[1], l[2]); });
+        marca = g.marca || '';
+        ouveMudancas(); idbGrava();
         setTimeout(function () { sincroniza().catch(function () {}); }, 50);
         return;
       }
@@ -897,7 +928,7 @@
       id: id, path: path,
       onSnapshot: function (fn, ferr) {
         var k = c + '/' + id; (ouvD[k] || (ouvD[k] = new Set())).add(fn);
-        carrega().then(function () { fn(snapD(c, id)); }, function (e) { if (ferr) ferr(erro(e)); });
+        carrega().then(function () { chama(fn, snapD(c, id)); }, function (e) { if (ferr) ferr(erro(e)); });
         return function () { ouvD[k].delete(fn); };
       },
       get: function () { return carrega().then(function () { return snapD(c, id); }); },
@@ -929,7 +960,7 @@
         doc: function (id) { return docRef(c + '/' + id); },
         onSnapshot: function (fn, ferr) {
           (ouvC[c] || (ouvC[c] = new Set())).add(fn);
-          carrega().then(function () { fn(snapC(c)); }, function (e) { if (ferr) ferr(erro(e)); });
+          carrega().then(function () { chama(fn, snapC(c)); }, function (e) { if (ferr) ferr(erro(e)); });
           return function () { ouvC[c].delete(fn); };
         },
         get: function () { return carrega().then(function () { return snapC(c); }); }
@@ -1260,7 +1291,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.62';
+  var PV_VERSAO = '1.63';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
@@ -1287,19 +1318,32 @@
   };
   /* Aviso de atualização: cada aparelho escolhe quando atualizar */
   var regSW = null, avisoFechado = false;
-  function aplica() {
-    var w = regSW && regSW.waiting;
-    if (w) { w.postMessage('atualizar'); setTimeout(function () { location.reload(); }, 4000); }
-    else location.reload();
+  /* Antes de atualizar, busca a versão mais nova: uma atualização cobre todas as que ficaram pendentes */
+  function maisNova() {
+    if (!regSW) return Promise.resolve();
+    return regSW.update().catch(function () {}).then(function () {
+      var n = regSW.installing; if (!n) return;
+      return new Promise(function (ok) { n.addEventListener('statechange', function () { if (n.state !== 'installing') ok(); }); if (n.state !== 'installing') ok(); });
+    });
   }
+  function aplica() {
+    Promise.race([maisNova(), new Promise(function (ok) { setTimeout(ok, 15000); })]).then(function () {
+      var w = regSW && regSW.waiting;
+      if (w) { w.postMessage('atualizar'); setTimeout(function () { location.reload(); }, 4000); }
+      else location.reload();
+    });
+  }
+  /* itens de todas as versões que este aparelho ainda não tem */
+  function pendentes(j) { var V = (j && j.versoes) || [], i = V.findIndex(function (v) { return v.versao === PV_VERSAO; }); return V.slice(0, i < 0 ? 1 : i); }
   function mostraAviso() {
-    if (avisoFechado || document.getElementById('pvAtu')) return;
+    if (avisoFechado) return;
     pegaNovidades().then(function (j) {
-      var ult = j && j.versoes && j.versoes[0];
+      var ja = document.getElementById('pvAtu'); if (ja) ja.remove(); // chegou outra: fica um aviso só, com a mais nova
+      var ult = j && j.versoes && j.versoes[0], itens = [].concat.apply([], pendentes(j).map(function (v) { return v.itens || []; }));
       var d = document.createElement('div'); d.id = 'pvAtu';
       d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:#0b0b0c;color:#fff;border-radius:16px;padding:14px 16px;z-index:10001;box-shadow:0 10px 30px rgba(0,0,0,.35);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif';
       d.innerHTML = '<div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#ffd60a;color:#0b0b0c;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap">Novo</span><div style="flex:1"><b>Nova atualização do Portal' + (ult ? ' · versão ' + escH(ult.versao) : '') + '</b>' +
-        (ult && ult.itens ? '<ul style="margin:6px 0 0;padding-left:18px;color:#d4d4d8">' + ult.itens.slice(0, 4).map(function (t) { return '<li>' + escH(t) + '</li>'; }).join('') + '</ul>' : '') +
+        (itens.length ? '<ul style="margin:6px 0 0;padding-left:18px;color:#d4d4d8">' + itens.slice(0, 4).map(function (t) { return '<li>' + escH(t) + '</li>'; }).join('') + (itens.length > 4 ? '<li>e mais ' + (itens.length - 4) + '</li>' : '') + '</ul>' : '') +
         '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" data-pvx="depois" style="background:transparent;color:#d4d4d8;border:1px solid #3f3f46;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer">Depois</button><button type="button" data-pvx="atualizar" style="background:#ffd60a;color:#0b0b0c;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer">Atualizar agora</button></div></div></div>';
       document.body.appendChild(d);
     });

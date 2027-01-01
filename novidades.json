@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.63",
+      "data": "2027-01-01",
+      "itens": [
+        "O Portal abre mais rápido no celular e trava menos ao carregar",
+        "Com internet fraca, abre com os dados que já estão no aparelho",
+        "Uma atualização só: ao tocar em \"Atualizar agora\", vai direto para a versão mais nova, mesmo que outras tenham ficado para trás"
+      ]
+    },
+    {
       "versao": "1.62",
       "data": "2027-01-01",
       "itens": [

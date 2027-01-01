@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=66"></script>
+<script src="shim.js?v=67"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -720,7 +720,9 @@ const fmtA=s=>s?fmt(s)+'/'+s.slice(2,4):'—';
 const dias=(a,b=hoje())=>a?Math.round((pd(b)-pd(a))/864e5):0;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
 const domingo=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return iso(d)};
-const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const norm0=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+/* guarda o resultado: o mesmo nome é comparado milhares de vezes */
+const NORMC=new Map();const norm=s=>{s=String(s||'');if(s.length>120)return norm0(s);let r=NORMC.get(s);if(r===undefined){if(NORMC.size>30000)NORMC.clear();r=norm0(s);NORMC.set(s,r)}return r};
 const dig=s=>String(s||'').replace(/\D/g,'');
 const tc=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
 const prim=n=>tc(String(n||'').trim().split(/\s+/)[0]||'');
@@ -1599,9 +1601,9 @@ document.addEventListener('change',ev=>{if(ev.target.id==='docFile'){anexarDocs(
 /* filtro de líderes por ministério (aba Bases) */
 const ATALHOS=['Multimídia','Louvor','Iluminação','Conexão','Recepção','Boas Vindas','Gestão de Culto','Comunicação','Stories','Fotografia'];
 function celDe(nome){const n=norm(nome);if(!n)return '';{const mb=membroDe(nome);if(mb){const c=celMembro(mb);if(c)return c}}
- for(const h of S.hubs){for(const l of [...(h.lideres||[]),...(h.membros||[])])if(norm(l.nome)===n&&dig(l.cel).length>=10)return dig(l.cel)}
- for(const m of S.mins)for(const l of m.lideres||[])if(norm(l.nome)===n&&dig(l.cel).length>=10)return dig(l.cel);
- return ''}
+ return celIdx().get(n)||''}
+let CELI=null,CELV=-1;function celIdx(){if(CELI&&CELV===LKV)return CELI;const M=new Map(),p=l=>{const c=dig(l.cel);if(c.length>=10){const k=norm(l.nome);if(k&&!M.has(k))M.set(k,c)}};
+ for(const h of S.hubs){(h.lideres||[]).forEach(p);(h.membros||[]).forEach(p)}for(const m of S.mins)(m.lideres||[]).forEach(p);CELV=LKV;return CELI=M}
 function bResultados(){const q=norm(S.bq||'');const R=[];
  for(const [k,n] of BASES)for(const m of S.mins.filter(m=>norm(m.area)===norm(n)&&norm(m.nome).includes(q)).sort((a,b)=>(a.ordem||999)-(b.ordem||999))){
   const ls=lids(m);R.push({min:m.nome,onde:n+(m.resp?' · '+m.resp:''),id:m.id,ls:ls.map(l=>{const c=dig(l.cel);return {nome:l.nome,cel:c.length>=10?c:celDe(l.nome),hub:c.length<10}})})}
@@ -1814,7 +1816,8 @@ getJ('membros.json').then(a=>a||[]).then(a=>{S.mbase=Array.isArray(a)?a:[];MI=nu
 
 /* ---------- Confirmação da escala do dia ---------- */
 S.conf={};
-function escDia(d){const t=timeDe(d),P={};
+const ESCD=new Map();let ESCDV=-1;function escDia(d){if(ESCDV!==LKV){ESCD.clear();ESCDV=LKV}let r=ESCD.get(d);if(!r)ESCD.set(d,r=escDia0(d));return r.slice()}
+function escDia0(d){const t=timeDe(d),P={};
  for(const b of [...S.escala].sort((a,c)=>(a.ordem||99)-(c.ordem||99)))for(const [li,l] of (b.linhas||[]).entries())for(const k of ['m','n'])escNomes(escV(b,li,k,t,d)).forEach(x=>{const mb=membroDe(x);const key=mb?'m'+mb.cod:'n'+norm(x);
   const o=P[key]||(P[key]={key,nome:mb?mb.nome:tc(x),mb,cel:mb?celMembro(mb):celDe(x),it:[]});o.it.push({b:b.nome,f:l.funcao,k})});
  return Object.values(P).sort((a,c)=>norm(a.nome).localeCompare(norm(c.nome)))}
@@ -2562,7 +2565,9 @@ S.cursos=[];S.cturmas=[];S.indisp={};S.agenda=[];S.presenca={};S.comunic=[];S.fa
 S.eTab='';S.cu={sel:'',q:''};S.ag={t:'cal',sel:'',edit:'',mes:'',f:''};S.cm={g:'',v:'',txt:'',feito:{}};
 const keyP=nome=>{const mb=membroDe(nome);return mb?mb.cod:'n'+norm(nome).replace(/[^a-z0-9]/g,'').slice(0,40)};
 const linkM=nome=>{const mb=membroDe(nome);return mb?`<button class="lnk" data-a="pMopen" data-id="${esc(mb.cod)}">${esc(mb.nome)}</button>`:esc(tcN(nome))};
-let NOMES=null;const nomesDL=id=>`<datalist id="${id}">${(NOMES||(NOMES=escNomesLista())).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+let NOMES=null;const nomesDL=id=>`<datalist id="${id}" data-nl="1"></datalist>`;
+/* a lista de nomes só é montada quando a pessoa toca no campo */
+document.addEventListener('focusin',ev=>{const k=ev.target.getAttribute&&ev.target.getAttribute('list'),d=k&&document.getElementById(k);if(d&&d.dataset.nl==='1'){d.dataset.nl='2';d.insertAdjacentHTML('beforeend',(NOMES||(NOMES=escNomesLista())).map(n=>`<option value="${esc(n)}">`).join(''))}});
 const brl=v=>{const n=Number(String(v||'').replace(/\./g,'').replace(',','.'));return isFinite(n)&&n>0?n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''};
 const dsave=async(path,data,msg)=>{try{if(db)await db.doc(path).set(data);if(msg)toast(msg);return true}catch(e){toast('Não consegui salvar. Tente de novo.');return false}};
 const ddel=async path=>{try{if(db)await db.doc(path).delete();return true}catch(e){toast('Não consegui apagar.');return false}};
@@ -3006,7 +3011,7 @@ function rhForm(p){const novo=!p.id;return `<form id="fRH" class="card" data-id=
  <label class="f">Hub<input class="inp" name="hub" value="${esc(p.hub||'')}" placeholder="Sem Hub / A confirmar / nome do Hub"></label><label class="f">Menor de idade / responsável<input class="inp" name="menor" value="${esc(p.menor||'')}" placeholder="Sim — responsável: Nome"></label>
  <label class="f full">Observações<input class="inp" name="obs" value="${esc(p.obs||'')}"></label></div>
  <div class="lbl" style="margin-top:12px">Ministérios</div><div id="rhMs">${(p.mins||[]).map((m,i)=>rhMinRow(m)).join('')}</div><button type="button" class="btn sm" data-y="rhAddMin" style="margin-top:6px">+ Ministério</button>
- <datalist id="rhMinL">${Object.keys(S.rhb.mins).map(m=>`<option value="${esc(m)}">`).join('')}</datalist><datalist id="rhMb">${(NOMES||(NOMES=escNomesLista())).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <datalist id="rhMinL">${Object.keys(S.rhb.mins).map(m=>`<option value="${esc(m)}">`).join('')}</datalist><datalist id="rhMb" data-nl="1"></datalist>
  <div class="row" style="margin-top:12px"><button class="btn pri">${novo?'Cadastrar':'Salvar'}</button><button type="button" class="btn" data-y="rhX">Cancelar</button>${novo?'':'<span style="flex:1"></span><button type="button" class="btn" data-y="rhDel" data-id="'+esc(p.id)+'" style="color:#b42318">Tirar do RH</button>'}</div></form>`}
 const rhMinRow=m=>`<div class="eqr" style="grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) 40px"><input class="inp" name="mm" value="${esc(m.m||'')}" list="rhMinL" placeholder="Ministério"><select class="inp" name="ms">${['Ativo','Saiu'].map(x=>`<option${(m.s||'Ativo')===x?' selected':''}>${x}</option>`).join('')}</select><button type="button" class="rm" data-y="rhRmMin" aria-label="Tirar">×</button></div>`;
 async function rhSalvar(id,patch,msg){const cur=S.rhx[id]||{};const o={...cur,...patch,alt:{por:quem(),em:agora()}};if(await dsave('rhx/'+id,o,msg)){S.rhx[id]=o;RHI=null;RHC=null;render()}}
@@ -4023,7 +4028,9 @@ document.addEventListener('submit',ev=>{
  const again=f.dataset.pa==='setfl'?null:document.querySelector(`form[data-pa="${f.dataset.pa}"]${f.dataset.b?`[data-b="${f.dataset.b}"]`:''}${f.dataset.f?`[data-f="${f.dataset.f}"]`:''} input`);if(again)again.focus();
 },true);
 
+let REND_T=0;
 function render(){LKC=null;LKV++;
+  if(window.PV_LOTE>0){if(!REND_T)REND_T=setTimeout(()=>{REND_T=0;render()},30);return} /* chegaram vários dados juntos: desenha uma vez só */
   const a=document.activeElement,aid=a&&a.id&&$('#app').contains(a)?a.id:'',ss=aid&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null;
   const opens=[...document.querySelectorAll('#app details')].map(d=>d.open);
   if((S.view==='mensagens'||S.view==='config'||$('#app form.bform'))&&$('#app form[data-dirty]'))return;
