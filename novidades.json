@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.70",
+      "data": "2027-01-01",
+      "itens": [
+        "Início: só os aniversariantes de hoje, com WhatsApp, mensagem e versículo prontos, e botão para os do mês",
+        "Início: quem ainda não confirmou a escala aparece por ministério, e abre com um toque",
+        "Menu Cadastro corrigido: a equipe volta a ver o próprio cadastro"
+      ]
+    },
+    {
       "versao": "1.69",
       "data": "2027-01-01",
       "itens": [

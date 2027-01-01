@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=73"></script>
+<script src="shim.js?v=74"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1837,13 +1837,15 @@ function pConf(bs){const nb=new Set(bs.map(b=>b.nome)),E=S.esc,d=E.dom,t=timeDe(
  </tbody></table></div>
  <textarea id="grpTxt" hidden>${esc(grp)}</textarea>`}
 /* terça a sábado: o líder do time e o líder do ministério veem quem ainda não confirmou o próximo domingo */
+const CFGA=new Set();document.addEventListener('toggle',ev=>{const d=ev.target;if(!d.dataset||!d.dataset.cfg||!d.isConnected)return;d.open?CFGA.add(d.dataset.cfg):CFGA.delete(d.dataset.cfg)},true);
+{const st=document.createElement('style');st.textContent='.cfg{border:1px solid var(--line);border-radius:14px;margin:0 0 8px;padding:0 14px}.cfg>summary{display:flex;align-items:center;gap:10px;min-height:50px;cursor:pointer;font-weight:600;list-style:none}.cfg>summary::-webkit-details-marker{display:none}.cfg>summary>span:first-child{flex:1}.cfg>summary:after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 2px}.cfg[open]>summary:after{transform:rotate(225deg);margin-top:4px}';document.head.appendChild(st)}
 function confPendCard(){if(hoje()<'2027-01-01')return '';const e=window.PV_ESC;if(!e||e.tudoEditar||!(S.escala||[]).length)return '';const dow=new Date().getDay();if(dow<2||dow>6)return '';
  const d=domingos(1)[0],t=timeDe(d),C=S.conf[d]||{},meus=new Set(e.escalas||[]),tms=(e.times||[]).filter(x=>+x.i===t);if(!meus.size&&!tms.length)return '';
  const eu=n=>{const a=norm(String(ME||'').replace(/\(.*?\)/g,'')).split(' '),b=norm(String(n||'').replace(/\(.*?\)/g,'')).split(' ');return a.length>1&&b.length>1&&a[0]===b[0]&&a[a.length-1]===b[b.length-1]};
  const P={};for(const b of S.escala)for(const [li,l] of (b.linhas||[]).entries())for(const k of ['m','n']){if(!(meus.has(b.id)||tms.some(x=>x.esc===b.id&&x.t===k)))continue;
   escNomes(escV(b,li,k,t,d)).forEach(x=>{if(eu(x))return;const mb=membroDe(x),key=mb?'m'+mb.cod:'n'+norm(x);if(C[key]&&C[key].s)return;const o=P[key]||(P[key]={key,nome:mb?mb.nome:tc(x),cel:mb?celMembro(mb):celDe(x),it:[]});o.it.push({b:b.nome,f:l.funcao,k})})}
- const L=Object.values(P).sort((a,c)=>norm(a.nome).localeCompare(norm(c.nome)));if(!L.length)return '';
- return `<section class="card" style="margin:0 0 14px"><header><h3>Ainda não confirmaram · ${fmt(d)} · Time ${t}</h3><span class="count">${L.length}</span></header><div class="body"><p class="small muted" style="margin:8px 0">Chame cada um para confirmar. A mensagem vai pelo app, já escrita.</p>${L.map(o=>`<div class="pr"><span class="nm">${esc(o.nome)}<small>${o.it.map(i=>esc(i.b)+' · '+esc(i.f)+' ('+PER[i.k].toLowerCase()+')').join(' · ')}</small></span>${btnApp(o.nome,'Confirme a sua escala de domingo, '+fmt(d),msgConf(o,d),' data-tipo="conf"')}</div>`).join('')}</div></section>`}
+ const L=Object.values(P).sort((a,c)=>norm(a.nome).localeCompare(norm(c.nome)));if(!L.length)return '';const G={};for(const o of L)for(const b of new Set(o.it.map(i=>i.b)))(G[b]=G[b]||[]).push(o);
+ return `<section class="card" style="margin:0 0 14px"><header><h3>Ainda não confirmaram · ${fmt(d)} · Time ${t}</h3><span class="count">${L.length}</span></header><div class="body"><p class="small muted" style="margin:8px 0">Toque no ministério para ver quem falta. A mensagem vai pelo app, já escrita.</p>${Object.entries(G).sort((a,c)=>norm(a[0]).localeCompare(norm(c[0]))).map(([g,M])=>`<details class="cfg" data-cfg="${esc(g)}"${CFGA.has(g)?' open':''}><summary><span>${esc(g)}</span><span class="count">${M.length}</span></summary>${M.map(o=>`<div class="pr"><span class="nm">${esc(o.nome)}<small>${o.it.filter(i=>i.b===g).map(i=>esc(i.f)+' ('+PER[i.k].toLowerCase()+')').join(' · ')}</small></span>${btnApp(o.nome,'Confirme a sua escala de domingo, '+fmt(d),msgConf(o,d),' data-tipo="conf"')}</div>`).join('')}</details>`).join('')}</div></section>`}
 const btnApp=(para,titulo,texto,extra)=>`<button type="button" class="btn sm" data-pvmsg="${esc(para)}" data-titulo="${esc(titulo)}" data-texto="${esc(texto)}"${extra||''}>Enviar pelo app</button>`;
 window.pvConfEnv=b=>{try{confSet(S.esc.dom,b.dataset.ce2,{env:agora()})}catch(e){}};
 async function confSet(d,key,patch){const cur=clone(S.conf[d]||{});cur[key]={...(cur[key]||{}),...patch,por:UID||'',em:agora()};S.conf[d]=cur;render();
@@ -3348,6 +3350,16 @@ function docPendAbrir(){if(!podePend())return;const L=docPend(),CH=DPC();
  <div style="max-height:60vh;overflow-y:auto">${L.map(p=>`<div class="pr" style="flex-wrap:wrap;gap:6px"><span class="nm" style="flex:1 1 220px"><b>${esc(p.nome)}</b><small>${esc(p.falta.join(' · '))}<br>${esc(p.mins.join(', '))}${p.hub?'<br>Hub: '+esc(p.hub):''}${p.cel?'':'<br>Sem telefone no Portal'}<br><span class="dpc" style="color:#14692f">${CH[p.id]?'Mensagem aberta em '+fmt(CH[p.id]):''}</span></small></span>${p.cel?`<a class="evw ${CH[p.id]?'ja':''}" href="${esc(wa(p.cel,docPendMsg(p)))}" target="_blank" rel="noopener" data-docwa="${esc(p.id)}" aria-label="Mandar mensagem para ${esc(p.nome)} no WhatsApp" title="Mandar no WhatsApp">${EV_WA}</a>`:''}<button type="button" class="btn sm" data-pvpedrh="${esc(p.id)}" data-nome="${esc(p.nome)}" data-texto="${esc('Documento pendente: '+p.falta.join(' e ')+' ('+p.mins.join(', ')+'). O líder vai ajudar a resolver.')}">Avisar o RH</button></div>`).join('')||'<p class="muted">Ninguém com documento pendente.</p>'}</div></div>`;
  $('#modal').hidden=false}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a="docPendAbrir"]');if(!b)return;ev.stopImmediatePropagation();docPendAbrir()},true);
+/* aniversariantes de hoje, com a mensagem pronta (modelo "Aniversário", que se edita em Mensagens) */
+const ANI_PAD='Feliz aniversário, {nome}! 🎉\n\nQue Deus te abençoe muito neste novo ano de vida.\n\n📖 *"O Senhor te abençoe e te guarde."*\nNúmeros 6:24\n\nCom carinho,\nVerdade Igreja';
+const aniMsg=x=>{const m=[...S.modelos].sort((a,b)=>(a.ordem||0)-(b.ordem||0)).find(m=>m.uso==='aniversario'&&m.texto);return fill(m?m.texto:ANI_PAD,{...(x.o.p||{}),nome:x.nome})};
+const aniCel=x=>{const c=[x.o.cel,x.o.p&&x.o.p.celular].find(c=>dig(c).length>=10);return c||celDe(x.nome)};
+const ANE=()=>{try{const o=JSON.parse(localStorage.getItem('pv-animsg')||'{}')||{};return o.d===hoje()?o.n||[]:[]}catch(e){return []}};
+function aniHoje(){const h=hoje(),md=h.slice(5),y=+h.slice(0,4),bis=new Date(y,1,29).getMonth()===1;return aniColeta().filter(x=>{const n=x.nasc.slice(5);return n===md||(!bis&&md==='02-28'&&n==='02-29')}).sort((a,b)=>a.nome.localeCompare(b.nome))}
+function aniCard(){const L=aniHoje(),E=ANE(),m=MESF[+hoje().slice(5,7)-1].toLowerCase();
+ return dbCard('aniver','Aniversariantes de hoje',(L.length?L.map(x=>{const c=aniCel(x),ja=E.includes(x.nome);return `<div class="dbl" style="align-items:center"><span><b>${esc(x.nome)}</b><br><span class="tiny ${ja?'':'muted'} anp"${ja?' style="color:#14692f"':''}>${ja?'Mensagem aberta hoje':c?'Mensagem pronta':'Sem telefone no Portal'}</span></span>${c?`<a class="evw ${ja?'ja':''}" href="${esc(wa(c,aniMsg(x)))}" target="_blank" rel="noopener" data-aniwa="${esc(x.nome)}" aria-label="Mandar parabéns para ${esc(x.nome)} no WhatsApp" title="Mandar parabéns no WhatsApp">${EV_WA}</a>`:''}</div>`}).join(''):'<p class="small muted" style="margin:0">Ninguém faz aniversário hoje.</p>')+
+  `<button type="button" class="btn sm" style="margin-top:10px" data-a="nav" data-v="aniver" data-animes="1">Aniversariantes de ${m}</button>`)}
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-animes]')){S.anMes='';return}const b=ev.target.closest('[data-aniwa]');if(!b)return;const n=ANE();if(!n.includes(b.dataset.aniwa))n.push(b.dataset.aniwa);try{localStorage.setItem('pv-animsg',JSON.stringify({d:hoje(),n}))}catch(e){}b.classList.add('ja');const s=b.closest('.dbl').querySelector('.anp');if(s){s.textContent='Mensagem aberta hoje';s.classList.remove('muted');s.style.color='#14692f'}},true);
 function pInicio(){
  const pf=meuPerfil(),hub=['hublider','hubcolider'].includes(pf),hubG=['hublidergeral','hubcoord'].includes(pf),min=pf==='minlider',cx=pf==='conexaoeq'||!!(window.PV_ESC&&window.PV_ESC.conexao),all=ehPast(pf)||pf==='administrador'||pf==='coordbase'||pf==='faixalider'||!pf;
  const A=S.pessoas.filter(p=>!p.arquivado),c={};for(const p of A){const e=etapa(p);c[e]=(c[e]||0)+1}
@@ -3376,10 +3388,8 @@ function pInicio(){
    dbLn('Escalados',L.length)+dbLn('Confirmaram',ok)+dbLn('Sem resposta',sem,1)+dbLn('Não podem',nao.length,1)+dbLn('Trocas neste domingo',tr)+dbLn('Avisaram que não podem',ind,1)+
    (nao.length?`<p class="tiny late" style="margin:6px 0 0">Não podem: ${nao.slice(0,5).map(o=>esc(prim(o.nome))).join(', ')}${nao.length>5?'…':''}</p>`:'')+
    `<button class="btn sm" style="margin-top:8px" data-a="escConfGo" data-v="${d}">Confirmar escala</button>`))}
- /* 4. aniversários dos próximos 7 dias */
- {const t0=pd(hoje()),L=[];for(const x of aniColeta()){const d=pd(x.nasc);let bd=new Date(t0.getFullYear(),d.getMonth(),d.getDate());if(bd<t0)bd.setFullYear(bd.getFullYear()+1);const n=Math.round((bd-t0)/864e5);if(n<=7)L.push({...x,n,bd:iso(bd)})}
-  L.sort((x,y)=>x.n-y.n||x.nome.localeCompare(y.nome));
-  cards.push(dbCard('aniver','Aniversários · 7 dias',`<div class="dbig">${L.length}</div>`+L.slice(0,7).map(x=>`<div class="dbl"><span>${esc(x.nome)}</span><b class="tiny">${x.n===0?'hoje':fmt(x.bd)}</b></div>`).join('')+(L.length>7?`<p class="tiny muted" style="margin:6px 0 0">e mais ${L.length-7}…</p>`:''),'aniver'))}
+ /* 4. aniversariantes de hoje */
+ cards.push(aniCard());
  /* 5. atendimento pastoral */
  if(souPastor)cards.push(atCard(all));
  /* 6. redes sociais e ministrações */
@@ -3716,7 +3726,7 @@ function pAniver(){
  const sel=`<select class="inp" id="anMes" style="width:auto" aria-label="Mês">${MESF.map((x,i)=>{const v=String(i+1).padStart(2,'0');return `<option value="${v}" ${mes===v?'selected':''}>${x}</option>`}).join('')}</select>`;
  return phead('Aniversários','Aniversariantes do mês: Conexão, cadastro de membros e Hubs, cada pessoa uma vez só.',sel)+
  `<section class="card"><header><h3>${MESF[+mes-1]}</h3><span class="count">${L.length}</span></header><div class="body">${L.length?`<table class="stack"><thead><tr><th>Dia</th><th>Nome</th><th>Idade</th><th>Onde está</th><th></th></tr></thead><tbody>${L.map(x=>{const hoj=x.nasc.slice(5)===hj.slice(5);const nm=x.o.p?`<button class="nm" style="background:none;border:0;padding:0;font-weight:600;text-align:left" data-a="open" data-id="${esc(x.o.p.id)}">${esc(x.nome)}</button>`:x.o.cod?`<button class="nm" style="background:none;border:0;padding:0;font-weight:600;text-align:left" data-a="pMopen" data-id="${esc(x.o.cod)}">${esc(x.nome)}</button>`:`<b>${esc(x.nome)}</b>`;
-  const w=x.o.p?waBtn(x.o.p,'aniversario'):x.o.cel&&dig(x.o.cel).length>=10?`<a class="btn sm wa" href="${wa(x.o.cel,'Feliz aniversário, '+x.nome.split(' ')[0]+'! 🎉')}" target="_blank" rel="noopener">WhatsApp</a>`:'<span class="tiny muted">sem celular</span>';
+  const cl=aniCel(x),w=x.o.p&&temCel(x.o.p)?waBtn(x.o.p,'aniversario'):cl?`<a class="btn sm wa" href="${esc(wa(cl,aniMsg(x)))}" target="_blank" rel="noopener">WhatsApp</a>`:'<span class="tiny muted">sem celular</span>';
   return `<tr><td data-l="Dia">${hoj?'<b>hoje</b>':fmt(x.nasc)}</td><td data-l="Nome">${nm}${x.o.hub?`<br><span class="tiny muted">${esc(x.o.hub)}</span>`:''}</td><td data-l="Idade">${idade(x.nasc)}</td><td data-l="Onde está">${x.ori.join(' · ')}</td><td>${w}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Ninguém faz aniversário neste mês.</div>'}</div></section>`}
 document.addEventListener('change',ev=>{if(ev.target.id==='anMes'){S.anMes=ev.target.value;render()}},true);
 /* ---------- Integra: tela própria, separada da Conexão e Boas Vindas ---------- */

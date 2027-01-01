@@ -292,6 +292,7 @@
   function confLigada() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) >= CONF_INI; }
   function timeDoDia(iso) { var w = Math.round((Date.parse(iso + 'T12:00:00') - Date.parse(ESC_ANC + 'T12:00:00')) / (7 * 864e5)); return ((ESC_ANC_T - 1 + w) % 6 + 6) % 6 + 1; }
   function proxDomingos(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); var L = []; for (var i = 0; i < n; i++) { L.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); } return L; }
+  var ondeAb = false; window.pvOndeAb = function (v) { ondeAb = v; };
   function minhaEscalaHtml(E, C, app) {
     var it = (E && E.itens) || []; if (!it.length) return ''; C = C || {};
     var tn = function (k) { return k === 'm' ? 'manhã' : 'noite'; }, br = function (iso) { var p = iso.split('-'); return p[2] + '/' + p[1]; };
@@ -317,7 +318,7 @@
         return '<div class="ap-dc' + (on ? ' on' : '') + '"><div class="d">' + br(d) + '</div><div class="t">Domingo · Time ' + t + '</div><div class="m">' + qs.map(function (x) { return escT(x.ministerio) + ' <span style="opacity:.7">(' + tn(x.turno) + (x.funcao && !mesmoMin(x.funcao, x.ministerio) ? ', ' + escT(x.funcao) : '') + ')</span>'; }).join('<br>') + '</div>' + bt + '</div>'; }).join('');
       var rows = Object.keys(onde).map(function (k) { return '<div class="ap-row"><span class="ap-av">' + escT(k.charAt(0).toUpperCase()) + '</span><div><b>' + escT(k) + '</b><small>' + escT(listaTimes(onde[k].map(function (x) { return { time: x.time, turno: tn(x.turno).replace(/^./, function (c) { return c.toUpperCase(); }) }; }))) + '</small></div></div>'; }).join('');
       return '<div class="ap-h" id="apDatas"><h2>Próximas datas</h2><small>' + (confLigada() ? 'confirme cada domingo' : 'confirmação a partir de 01/01') + '</small></div>' + alerta + '<div class="ap-hs">' + (cards || '<div class="ap-dc">Nenhuma data nas próximas 8 semanas.</div>') + '</div>' +
-        '<div class="ap-h"><h2>Onde eu sirvo</h2></div>' + rows;
+        (Object.keys(onde).length > 3 ? '<details class="ap-onde"' + (ondeAb ? ' open' : '') + ' ontoggle="window.pvOndeAb&&window.pvOndeAb(this.open)"><summary class="ap-h" style="cursor:pointer"><h2>Onde eu sirvo</h2><small>' + Object.keys(onde).length + ' ministérios · toque para ver</small></summary>' + rows + '</details>' : '<div class="ap-h"><h2>Onde eu sirvo</h2></div>' + rows);
     }
     return '<h2 style="font-size:18px;margin:18px 0 6px">Minha escala</h2>' + alerta + '<ul style="margin:0 0 8px;padding-left:18px">' + lista + '</ul>' +
       '<p style="margin:10px 0 4px;font-weight:600">Próximas datas</p><p style="margin:0 0 6px;font-size:13px;color:#6b6b70">' + (confLigada() ? 'Confirme cada domingo em que você serve.' : 'A confirmação de cada domingo começa em 01/01/2027.') + '</p><ul style="margin:0;padding-left:18px">' + (datas || '<li>Nenhuma data nas próximas 8 semanas.</li>') + '</ul>';
@@ -676,7 +677,6 @@
  return meusP;
  }
  window.pvTopo = function (nome, perfil, data, extra) {
- meusDados().then(function (p) { var el = document.getElementById('pvCam'); if (el && p) el.innerHTML = caminhoHtml(p); });
  return '<div class="ap-home"><div class="ap-top"><h1 style="flex:1;margin:0;font-weight:400"><span class="ap-oi" style="display:block">Olá' + (nome ? ',' : '!') + '</span>' + (nome ? '<span class="ap-nome" style="display:block">' + escT(nome) + '!</span>' : '') + '</h1>' + extra + '</div>' +
  '<div style="margin:-14px 0 18px">' + (perfil ? '<span class="chip">' + escT(perfil) + '</span>' : '') + '<div class="ap-dt">' + escT(data) + '</div></div>' +
  '<div class="ap-duo"><div class="ap-cam" id="pvCam"></div>' + window.pvMinhaEscalaCard() + '</div></div>';
@@ -686,7 +686,7 @@
  var fecha = '<div style="display:flex;justify-content:flex-end"><button class="x" data-a="mFechar" aria-label="Fechar">×</button></div>';
  box.innerHTML = '<div style="padding:18px 20px">' + fecha + '<p>Carregando…</p></div>'; md.hidden = false;
  meusDados().then(function (p) {
- box.innerHTML = '<div style="padding:18px 20px">' + fecha + (p ? cadastroHtml(p) + '<button type="button" class="btn pri" id="pvAtuCadP" style="width:100%">Atualizar meus dados</button>' + (PRIV && PRIV.ligado ? '<button type="button" class="btn" id="pvPrivM" style="width:100%;margin-top:8px">Meus dados e privacidade</button>' : '') : '<h2>Meu cadastro</h2><p>Não encontramos o seu cadastro. Fale com a administração.</p>') + '</div>';
+ box.innerHTML = '<div style="padding:18px 20px">' + fecha + (p ? cadastroHtml(p) + '<button type="button" class="btn pri" id="pvAtuCadP" style="width:100%">Atualizar meus dados</button>' + (PRIV && PRIV.ligado ? '<button type="button" class="btn" id="pvPrivM" style="width:100%;margin-top:8px">Meus dados e privacidade</button>' : '') : '<h2>Meu cadastro</h2><p>' + (meusP ? 'Não encontramos o seu cadastro. Fale com a administração.' : 'Não consegui carregar agora. Feche e tente de novo.') + '</p>') + '</div>';
  var bp = document.getElementById('pvPrivM'); if (bp) bp.onclick = function () { md.hidden = true; window.pvPrivMeus(); };
  var b = document.getElementById('pvAtuCadP');
  if (b) b.onclick = function () { b.disabled = true; sb.rpc('meu_perfil').then(function (r) { if (r.error || !r.data) { b.disabled = false; alertaPv('Não consegui abrir agora. Tente de novo.'); return; } md.hidden = true; abrePrimeiroAcesso(false, ''); }); };
@@ -1409,7 +1409,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.69';
+  var PV_VERSAO = '1.70';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
