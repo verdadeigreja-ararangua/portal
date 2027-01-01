@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=77"></script>
+<script src="shim.js?v=78"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -702,7 +702,7 @@ const PASSOS=[['fundamento','Classe Fundamento'],['vocenaverdade','Você na Verd
 const IGP=PASSOS.filter(([k])=>!['nt','dch','historiaigreja'].includes(k));
 const PN=Object.fromEntries(PASSOS);
 const ET={novo:['Novo','Aguardando a 1ª mensagem do Boas Vindas'],boasvindas:['Boas Vindas','Em contato com o Boas Vindas'],fundamento:['Classe Fundamento','Cursando a Classe — cuidado pelo Boas Vindas'],integra:['Integra','Sem Hub e sem ministério — cuidado pelo Integra'],servindo:['Integra · Ministério','Serve sem Hub — pastoreado pelo líder do ministério'],hub:['Integra · Hub','Em Hub — pastoreado pelo líder de Hub'],arquivado:['Arquivado','Fora do acompanhamento']};
-const USOS=[['boasvindas','Boas-vindas (1ª mensagem)'],['acompanhamento','Acompanhamento'],['fundamento','Convite Classe Fundamento'],['falta','Faltou na aula'],['convite','Convite para evento da escalada'],['integra','Integra / convite para Hub'],['aniversario','Aniversário'],['outro','Outro']];
+const USOS=[['boasvindas','Boas-vindas (1ª mensagem)'],['acompanhamento','Acompanhamento'],['fundamento','Convite Classe Fundamento'],['falta','Faltou na aula'],['convite','Convite para evento da escalada'],['integra','Integra / convite para Hub'],['aniversario','Aniversário'],['cuidado','Cuidado do mês'],['outro','Outro']];
 const USO_ET={novo:'boasvindas',boasvindas:'acompanhamento',fundamento:'acompanhamento',integra:'integra',servindo:'acompanhamento',hub:'acompanhamento',arquivado:'acompanhamento'};
 const defCfg=()=>({voluntarios:[],hubs:[],ministerios:[],respMes:{},minPres:8});
 const S={hubs:[],mins:[],cfgTab:'geral',hubQ:'',rel:'geral',rDe:'',rAte:'',relEv:'',relT:'',tsv:{},impEv:null,equipe:[],eqOk:false,admin:false,canFoto:false,foto:null,fAtiv:'',myName:'',pessoas:[],turmas:[],modelos:[],eventos:[],cfg:defCfg(),view:'inicio',f:{q:'',et:'',sexo:'',resp:'',ano:new Date().getFullYear()+'',mes:String(new Date().getMonth()+1).padStart(2,'0')},turma:'',aula:-1,ev:'',open:null,imp:null};
@@ -1281,8 +1281,8 @@ function vMensagens(){
   return `<div class="row"><h1 class="sp">Mensagens prontas</h1><button class="btn pri" data-a="addModelo">+ Novo modelo</button></div>
   <p class="muted">O app troca as palavras entre chaves pelos dados de cada pessoa na hora de abrir o WhatsApp. Antes de enviar, ainda dá para editar o texto.</p>
   <div class="ph">${['{nome}','{nome_completo}','{pedido}','{voluntario}','{bairro}','{hub}','{lider_hub}','{evento}','{data_evento}','{aula}','{aula_nome}'].map(x=>`<code>${x}</code>`).join('')}</div>
-  <p class="small muted" style="margin:10px 0 6px">Aniversário tem um modelo para cada vínculo: pastor, líder de Hub, líder de ministério, líder de time, quem serve ou caminha junto, e geral. O Portal escolhe sozinho. A abertura e o versículo mudam de uma pessoa da equipe para outra. Só nesses modelos:</p>
-  <div class="ph">${['{abertura}','{versiculo}','{eu}','{cargo}','{grupo}','{juntos}','{pastor}'].map(x=>`<code>${x}</code>`).join('')}</div>
+  <p class="small muted" style="margin:10px 0 6px">Aniversário tem um modelo para cada vínculo: pastor, líder de Hub, líder de ministério, líder de time, quem serve ou caminha junto, e geral. O Portal escolhe sozinho. A abertura e o versículo mudam de uma pessoa da equipe para outra. O Cuidado do mês tem um texto para cada mês, e {vinculo} vira a frase de quem envia: pastor, líder do Hub, do ministério ou do time. Só nesses modelos:</p>
+  <div class="ph">${['{abertura}','{versiculo}','{eu}','{cargo}','{grupo}','{juntos}','{pastor}','{vinculo}'].map(x=>`<code>${x}</code>`).join('')}</div>
   <div style="display:grid;gap:14px;margin-top:14px">${ms.length?ms.map(m=>`<form class="card" data-mid="${esc(m.id)}"><header><input class="inp" name="titulo" value="${esc(m.titulo)}" style="flex:1 1 220px;min-height:40px;font-weight:700"><select class="inp" name="uso" style="width:auto;min-height:40px">${USOS.map(([k,n])=>`<option value="${k}" ${m.uso===k?'selected':''}>${n}</option>`).join('')}</select></header>
    <div class="body"><textarea class="inp" name="texto" rows="5" style="margin-top:10px">${esc(m.texto)}</textarea><div class="row" style="margin-top:10px"><button class="btn dark sm" data-a="salvarModelo">Salvar</button><span class="sp"></span><button type="button" class="btn sm" data-a="delModelo" data-confirm="1">Excluir</button></div></div></form>`).join(''):'<div class="empty">Nenhum modelo ainda.</div>'}</div>`;
 }
@@ -1544,13 +1544,13 @@ function fechar(){$('#dw').hidden=true;S.open=null}
 let MSG=null;
 function openMsg(pid,uso,x={}){
   const p=P(pid);if(!p)return;
-  const ms=[...S.modelos].sort((a,b)=>(b.uso===uso)-(a.uso===uso)||(a.ordem||0)-(b.ordem||0));
+  const ms=S.modelos.filter(m=>(m.uso!=='cuidado'||m.mes===hoje().slice(5,7))&&m.rel!=='app').sort((a,b)=>(b.uso===uso)-(a.uso===uso)||(a.ordem||0)-(b.ordem||0));
   if(uso==='boasvindas'&&p.oracao){const i=ms.findIndex(m=>m.uso==='boasvindas'&&/\{pedido\}/.test(m.texto));if(i>0)ms.unshift(ms.splice(i,1)[0])}
   if(uso==='boasvindas'&&!p.oracao){const i=ms.findIndex(m=>m.uso==='boasvindas'&&!/\{pedido\}/.test(m.texto));if(i>0)ms.unshift(ms.splice(i,1)[0])}
   const ev=x.ev?S.eventos.find(e=>e.id===x.ev):null;
   const ex={evento:ev?(ev.nome||PN[ev.passo]):'',data:ev?.data,aula:x.aula};
   if(!ev&&uso==='fundamento'){const t=S.turmas.filter(t=>t.ativa&&t.aulas[0]>=hoje()).sort((a,b)=>a.aulas[0].localeCompare(b.aulas[0]))[0];if(t){ex.evento=t.nome;ex.data=t.aulas[0]}}
-  if(ms.some(m=>m.uso==='aniversario'))try{ex.ani=aniVars({nome:tcN(p.nome),o:{p}});if(uso==='aniversario'){const am=aniMod(ex.ani.rel),i=ms.indexOf(am);if(i>0)ms.unshift(ms.splice(i,1)[0])}}catch(e){}
+  if(ms.some(m=>m.uso==='aniversario'||m.uso==='cuidado'))try{ex.ani=aniVars({nome:tcN(p.nome),o:{p}});ex.ani.vinculo=cuFrase(ex.ani);if(uso==='aniversario'){const am=aniMod(ex.ani.rel),i=ms.indexOf(am);if(i>0)ms.unshift(ms.splice(i,1)[0])}}catch(e){}
   MSG={pid,ms,ex,mi:ms[0]?.id||'',evId:ev?.id||''};
   $('#mbox').innerHTML=`<div class="row"><h2 class="sp">Mensagem para ${esc(prim(p.nome))}</h2><button class="x" style="background:var(--pan);color:var(--ink)" data-a="mFechar" aria-label="Fechar">×</button></div>
    <p class="small muted">${esc(p.celular)}</p>
@@ -3379,6 +3379,22 @@ function aniVinc(x){const e=window.PV_ESC||{},tit=String(ME||'').match(/\(\s*(pr
 function aniVars(x){const v=aniVinc(x),y=hoje().slice(0,4);let h=0;for(const c of limpa(x.nome)+y)h=(h*31+c.charCodeAt(0))>>>0;
  const E=[...new Set(S.equipe.map(e=>norm(e.nome)))].sort(),i=h+Math.max(0,E.indexOf(norm(ME))),vs=ANI_VS[i%ANI_VS.length];
  return {...v,abertura:ANI_AB[i%ANI_AB.length].replace('{n}',prim(x.nome)),versiculo:'📖 *"'+vs[0]+'"*\n'+vs[1]}}
+/* Cuidado do mês: a frase do vínculo entra no texto do mês (modelos uso "cuidado", campo mes) */
+const cuFrase=v=>v.rel==='pastor'?'Como '+v.pastor+', quero saber de você.':v.rel==='hub'?'Você faz parte do nosso Hub, e quero saber de você.':v.rel==='time'?'Você faz parte do nosso time no ministério '+v.grupo+', e quero saber de você.':v.rel==='ministerio'?(/^Líder do min/.test(v.cargo)?'Servimos juntos no ministério ':'Você serve no ministério ')+v.grupo+', e quero saber de você.':v.rel==='colega'?'Caminhamos juntos '+v.juntos+', e quero saber de você.':'Você faz parte da nossa família Verdade Igreja, e quero saber de você.';
+const cuMod=()=>S.modelos.find(m=>m.uso==='cuidado'&&m.mes===hoje().slice(5,7)&&m.texto);
+const CUI_PAD='Oi, {nome}! {vinculo} Como você está?\n\nQue Deus te abençoe e cuide da sua casa.\n\nSe precisar de algo, me chama por aqui.\n\nUm abraço,\n{eu}\n{cargo}';
+/* no grupo que a pessoa lidera, vale a liderança daquele grupo; fora dele, o vínculo geral */
+function cuMsg(g,p){const x={nome:p.nome,o:{cod:p.cod,hub:g.tipo==='hub'?g.nome:''}};let v=aniVinc(x);
+ if(v.rel!=='pastor'&&g.meu){const mn=g.nome.split(' · ')[0],hn=g.nome.replace(/\s+-\s+.*$/,'').trim(),hb=/^hub/i.test(hn)?hn:'Hub '+hn;
+  v={...v,...(g.tipo==='hub'?{rel:'hub',grupo:hb,cargo:'Líder do '+hb}:g.tipo==='time'?{rel:'time',grupo:mn,cargo:'Líder do '+((g.nome.match(/Time \d/)||['time'])[0])+' · '+mn}:{rel:'ministerio',grupo:mn,cargo:'Líder do ministério '+mn})}}
+ else if(v.rel==='geral'&&cuEu().ministerio==='integra')v.cargo='Equipe do Integra';
+ const o=aniQuem(p.nome,p.cod),sx=o&&o.sexo,m=cuMod();
+ return fill(m?m.texto:CUI_PAD,{nome:p.nome},{ani:{...v,vinculo:cuFrase(v)}}).replace(/sozinho\(a\)/g,sx==='F'?'sozinha':sx==='M'?'sozinho':'sozinho(a)').replace(/\n{3,}/g,'\n\n').trim()}
+const CUE=()=>{try{const o=JSON.parse(localStorage.getItem('pv-cuimsg')||'{}')||{};return o.m===hoje().slice(0,7)?o.n||{}:{}}catch(e){return {}}};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-cuwa]');if(!b)return;const g=cuGrupos().find(g=>g.id===b.dataset.g),p=g&&g.ps.find(p=>p.k===b.dataset.k);if(!p){ev.preventDefault();return}
+ b.href=wa(cuCel(p),cuMsg(g,p));const n=CUE();n[g.id+'|'+p.k]=hoje();try{localStorage.setItem('pv-cuimsg',JSON.stringify({m:hoje().slice(0,7),n}))}catch(e){}
+ b.classList.add('ja');const s=b.closest('.pr').querySelector('.cu-ms');if(s)s.textContent='Conversa aberta em '+fmt(hoje())},true);
+const cuCel=p=>dig(p.cel).length>=10?p.cel:celDe(p.nome);
 const aniMod=rel=>{const L=S.modelos.filter(m=>m.uso==='aniversario'&&m.texto).sort((a,b)=>(a.ordem||0)-(b.ordem||0));return L.find(m=>m.rel===rel)||L.find(m=>m.rel==='geral')||L[0]};
 const aniMsg=x=>{const ani=aniVars(x),m=aniMod(ani.rel);return fill(m?m.texto:ANI_PAD,{...(x.o.p||{}),nome:x.nome},{ani}).replace(/\n{3,}/g,'\n\n').trim()};
 const aniCel=x=>{const c=[x.o.cel,x.o.p&&x.o.p.celular].find(c=>dig(c).length>=10);return c||celDe(x.nome)};
@@ -3943,7 +3959,7 @@ const cuPk=m=>cuK(m.cod||(dig(m.cel||m.tel).slice(-8).length===8?dig(m.cel||m.te
 /* grupos do mês: cada Hub com líder e pessoas; cada ministério com quem serve sem Hub */
 function cuGrupos(){const mes=cuMes(),G=[];
  for(const h of S.hubs){const ps=(h.membros||[]).filter(m=>m&&m.nome&&!ehPastorP(m));if(!ps.length)continue;const L=lids(h),l=lidTel(h)||L[0]||null;
-  G.push({id:mes+'_h_'+cuK(h.id),tipo:'hub',gid:h.id,nome:h.nome,sub:h.coord?'coordenação '+h.coord:'',lider:l,lideres:L,ps:ps.map(m=>({k:cuPk(m),nome:tc(m.nome)}))})}
+  G.push({id:mes+'_h_'+cuK(h.id),tipo:'hub',gid:h.id,nome:h.nome,sub:h.coord?'coordenação '+h.coord:'',lider:l,lideres:L,ps:ps.map(m=>({k:cuPk(m),nome:tc(m.nome),cel:m.cel,cod:m.cod}))})}
  const M=new Map();const I=lkIdx();
  for(const p of rhIdx().L){if(ehPastorP(p))continue;const at=(p.mins||[]).filter(m=>!m.s||m.s==='Ativo');if(!at.length)continue;let mb=null;try{mb=membroDe(p.nome)}catch(e){}const d=dig(p.tel).slice(-8);
   if((mb&&I.hC.has(mb.cod))||(d.length===8&&(I.hT.get(d)||[]).some(x=>pn1(x.n)===pn1(p.nome))))continue;
@@ -3958,8 +3974,8 @@ function cuGrupos(){const mes=cuMes(),G=[];
      if((b.linhas||[]).some(li=>mesmaP((li[k]||[])[i]||'',pp.nome))){const key=k+(i+1);if(!TG.has(key))TG.set(key,{k,i,lt,ps:[]});TG.get(key).ps.push(pp);foi=true}}}
    if(!foi)resto.push(pp)}
   const timesG=[];
-  for(const t of TG.values()){const tn=t.k==='m'?'manhã':'noite',gt={id:mes+'_t_'+cuK(x.nome+'_'+t.k+(t.i+1)),tipo:'time',gid:g?g.id:'',nome:x.nome+' · Time '+(t.i+1)+' ('+tn+')',sub:'líder do time · servem sem Hub',lider:{nome:t.lt,cel:celDeNome(t.lt)},lideres:[{nome:t.lt}],ps:t.ps.map(p=>({k:cuPk(p),nome:tc(p.nome)}))};G.push(gt);timesG.push(gt)}
-  if(resto.length||timesG.length)G.push({id:mes+'_m_'+cuK(x.nome),tipo:'min',gid:g?g.id:'',nome:x.nome,sub:timesG.length?'líderes de time e quem serve sem Hub':'servem sem Hub',lider:l||(ln?{nome:ln,cel:''}:null),lideres:L.length?L:(ln?[{nome:ln}]:[]),ps:resto.map(p=>({k:cuPk(p),nome:tc(p.nome)})),timesG})}
+  for(const t of TG.values()){const tn=t.k==='m'?'manhã':'noite',gt={id:mes+'_t_'+cuK(x.nome+'_'+t.k+(t.i+1)),tipo:'time',gid:g?g.id:'',nome:x.nome+' · Time '+(t.i+1)+' ('+tn+')',sub:'líder do time · servem sem Hub',lider:{nome:t.lt,cel:celDeNome(t.lt)},lideres:[{nome:t.lt}],ps:t.ps.map(p=>({k:cuPk(p),nome:tc(p.nome),cel:p.tel}))};G.push(gt);timesG.push(gt)}
+  if(resto.length||timesG.length)G.push({id:mes+'_m_'+cuK(x.nome),tipo:'min',gid:g?g.id:'',nome:x.nome,sub:timesG.length?'líderes de time e quem serve sem Hub':'servem sem Hub',lider:l||(ln?{nome:ln,cel:''}:null),lideres:L.length?L:(ln?[{nome:ln}]:[]),ps:resto.map(p=>({k:cuPk(p),nome:tc(p.nome),cel:p.tel})),timesG})}
  for(const g of G){g.ps.sort((a,b)=>norm(a.nome).localeCompare(norm(b.nome)));const d=cuDoc(g.id),it=(d&&d.itens)||{};g.doc=d;g.it=it;g.ok=g.ps.filter(p=>it[p.k]&&it[p.k].st==='ok').length;g.at=g.ps.filter(p=>it[p.k]&&it[p.k].st==='atencao').length;g.feito=g.ok+g.at>=g.ps.length;g.meu=(g.lideres||[]).some(l=>cuSou(l.nome))}
  const RK={hub:0,min:1,time:1};return G.sort((a,b)=>(RK[a.tipo]-RK[b.tipo])||norm(a.nome).localeCompare(norm(b.nome)))}
 /* alertas: quem o líder marcou como "precisa de atenção" e ainda não foi cuidado pelo Integra */
@@ -3967,10 +3983,10 @@ function cuAlertas(){const A=[];for(const d of S.cuidado){if(!d.itens||d.tipo===
 async function cuMarca(g,k,v){if(!g.ps.some(p=>p.k===k))return;const d=cuDoc(g.id),nm=(g.ps.find(p=>p.k===k)||{}).nome||'';const it={...v,nome:nm,em:agora(),por:ME||cuEu().nome||UID||''};
  if(d)await write('cuidado/'+g.id,'update',{itens:{[k]:it}});
  else await write('cuidado/'+g.id,'set',{mes:g.id.slice(0,7),tipo:g.tipo,gid:g.gid,nome:g.nome,lider:g.lider?g.lider.nome:'',itens:{[k]:it}})}
-function cuGrupoHtml(g,on){const it=g.it,dis=on?'':'disabled';
- const linhas=g.ps.map(p=>{const v=it[p.k]||{};const st=v.st||'';
-  return `<div class="pr cu-pr"><span class="nm">${esc(p.nome)}${st==='atencao'?`<small class="cu-at">⚠ ${esc(v.obs||'precisa de atenção')}${v.cuidado?' · cuidado pelo Integra':''}</small>`:st==='ok'?'<small>✓ está bem</small>':''}</span>
-  <span class="cu-bt"><button class="btn sm ${st==='ok'?'pri':''}" data-cu="ok" data-g="${esc(g.id)}" data-k="${esc(p.k)}" ${dis}>Está bem</button><button class="btn sm ${st==='atencao'?'cu-on':''}" data-cu="at" data-g="${esc(g.id)}" data-k="${esc(p.k)}" ${dis}>Não está bem</button></span></div>`}).join('');
+function cuGrupoHtml(g,on){const it=g.it,dis=on?'':'disabled',CE=CUE();
+ const linhas=g.ps.map(p=>{const v=it[p.k]||{};const st=v.st||'',ce=CE[g.id+'|'+p.k],cl=on&&cuCel(p);
+  return `<div class="pr cu-pr"><span class="nm">${esc(p.nome)}${st==='atencao'?`<small class="cu-at">⚠ ${esc(v.obs||'precisa de atenção')}${v.cuidado?' · cuidado pelo Integra':''}</small>`:st==='ok'?'<small>✓ está bem</small>':''}<small class="cu-ms" style="color:#14692f">${ce?'Conversa aberta em '+fmt(ce):''}</small>${on&&!cl?'<small>Sem telefone no Portal</small>':''}</span>
+  ${cl?`<a class="evw ${ce?'ja':''}" href="https://wa.me/" target="_blank" rel="noopener" data-cuwa="1" data-g="${esc(g.id)}" data-k="${esc(p.k)}" aria-label="Perguntar para ${esc(p.nome)} no WhatsApp como está" title="Perguntar no WhatsApp">${EV_WA}</a>`:''}<span class="cu-bt"><button class="btn sm ${st==='ok'?'pri':''}" data-cu="ok" data-g="${esc(g.id)}" data-k="${esc(p.k)}" ${dis}>Está bem</button><button class="btn sm ${st==='atencao'?'cu-on':''}" data-cu="at" data-g="${esc(g.id)}" data-k="${esc(p.k)}" ${dis}>Não está bem</button></span></div>`}).join('');
  const falta=g.ps.length-g.ok-g.at;
  const cel=g.lider&&dig(g.lider.cel).length>=10?g.lider.cel:'';
  const tg=(g.timesG||[]).map(t=>'• '+t.nome.replace(g.nome+' · ','')+' — '+(t.lider?t.lider.nome:'')+(t.feito?' ✓':' (falta responder)')).join('\n');
@@ -3992,7 +4008,7 @@ function cuSemContato(){const sem=S.pessoas.filter(p=>!p.arquivado&&etapa(p)==='
 function cuTela(){cuSub();const on=cuOn(),G=cuGrupos(),vejoTudo=cuIntegra(),meus=G.filter(g=>g.meu),mostra=vejoTudo?G:meus;
  const H=mostra.filter(g=>g.tipo==='hub'),M=mostra.filter(g=>g.tipo==='min'),nf=x=>x.filter(g=>g.feito).length;
  const aviso=on?'':`<div class="banner" style="margin-bottom:12px">Prévia: o cuidado do mês começa em <b>${fmt(LEMB_INI)}</b>. Até lá nada é enviado nem marcado.</div>`;
- const intro=`<p class="small muted" style="margin:4px 0 12px">Uma vez por mês cada líder de Hub, e cada líder de ministério para quem serve sem Hub, confirma se cada pessoa está bem. Quem não está bem vira alerta para o líder do Integra. Grupo respondido só volta a ser perguntado no mês seguinte.</p>`;
+ const intro=`<p class="small muted" style="margin:4px 0 12px">Uma vez por mês cada líder de Hub, e cada líder de ministério para quem serve sem Hub, confirma se cada pessoa está bem. O botão verde abre o WhatsApp com a mensagem do mês pronta: pergunte, ouça a resposta e marque. Quem não está bem vira alerta para o líder do Integra. Grupo respondido só volta a ser perguntado no mês seguinte.</p>`;
  if(!vejoTudo&&!meus.length)return aviso+intro+'<div class="empty">Você não aparece como líder de Hub ou de ministério. Esta parte é do líder do Integra e dos líderes.</div>';
  return aviso+intro+(vejoTudo?`<div class="dnts">${[[G.filter(g=>g.tipo==='hub').length,'Hubs',nf(G.filter(g=>g.tipo==='hub'))+' responderam'],[G.filter(g=>g.tipo==='min').length,'Ministérios','com quem serve sem Hub · '+nf(G.filter(g=>g.tipo==='min'))+' responderam'],[cuAlertas().length,'Alertas','precisam de atenção']].map(([n,l,d])=>`<div class="dnt"><b>${n}</b><span>${l}</span><small>${d}</small></div>`).join('')}</div>`+cuAlertasHtml(on)+cuAgendaHtml(on):'')+
  (H.length?`<section class="card cu-card"><header><h3>${vejoTudo?'Líderes de Hub':'Seu Hub'} · ${mesNome(cuMes())}</h3><span class="count">${nf(H)} de ${H.length}</span></header><div class="body">${H.map(g=>cuGrupoHtml(g,on)).join('')}</div></section>`:'')+
@@ -4013,7 +4029,7 @@ function cuInicio(){try{if(!cuOn())return '';cuSub();const G=cuGrupos(),meus=G.f
   if(A.length)li.push(`<div class="pr"><span class="nm">${A.length} pessoa${A.length==1?'':'s'} não ${A.length==1?'está':'estão'} bem<small>alerta dos líderes de Hub e de ministério</small></span><button class="btn sm pri" data-cuini="1">Ver alertas</button></div>`);
   if(agP)li.push(`<div class="pr"><span class="nm">Olhar a agenda da igreja<small>direcionamento da equipe para quem está sem Hub e sem ministério</small></span><button class="btn sm" data-cuini="1">Abrir</button></div>`);
   return `<section class="card cu-card cu-ini"><header><h3>Cuidado do mês · ${mesNome(cuMes())}</h3><span class="count">${li.length}</span></header><div class="body">${li.join('')}</div></section>`}catch(e){return ''}}
-{const st=document.createElement('style');st.id='cuidado-mes';st.textContent='.cu-card{margin-top:16px}.cu-ini{margin:0 0 16px}.cu-g{border-top:1px solid var(--line,#e5e5e5);padding:8px 0}.cu-g>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cu-g>summary::-webkit-details-marker{display:none}.cu-st{margin-left:auto;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--pan,#f2f2f2)}.cu-st.ok{background:#e6f4ea;color:#1e7a3a}.cu-st.at{background:#fdecea;color:#b3261e}.cu-pr{flex-wrap:wrap;gap:6px}.cu-bt{display:flex;gap:6px;flex-wrap:wrap}.cu-at{color:#b3261e!important}.cu-on{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.id='cuidado-mes';st.textContent='.cu-card{margin-top:16px}.cu-ini{margin:0 0 16px}.cu-g{border-top:1px solid var(--line,#e5e5e5);padding:8px 0}.cu-g>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cu-g>summary::-webkit-details-marker{display:none}.cu-st{margin-left:auto;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--pan,#f2f2f2)}.cu-st.ok{background:#e6f4ea;color:#1e7a3a}.cu-st.at{background:#fdecea;color:#b3261e}.cu-pr{flex-wrap:wrap;gap:6px}@media(max-width:620px){.cu-pr .nm{flex:1 1 100%}}.cu-bt{display:flex;gap:6px;flex-wrap:wrap}.cu-at{color:#b3261e!important}.cu-on{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}';document.head.appendChild(st)}
 function cuMotivo(g,k){const p=g.ps.find(x=>x.k===k);if(!p)return;const v=g.it[k]||{};
  $('#mbox').innerHTML=`<div style="padding:18px 20px"><div class="row"><h2 class="sp" style="margin:0">${esc(p.nome)}</h2><button class="x" data-a="mFechar" aria-label="Fechar">×</button></div>
  <p class="small muted" style="margin:6px 0 10px">${esc(g.nome)} · o líder do Integra recebe este alerta.</p>
