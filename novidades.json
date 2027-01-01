@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.68",
+      "data": "2027-01-01",
+      "itens": [
+        "Mais proteção na entrada pelo celular: limite de tentativas por dia",
+        "Família na igreja: o nome completo do familiar só aparece depois que ele confirma"
+      ]
+    },
+    {
       "versao": "1.67",
       "data": "2027-01-01",
       "itens": [

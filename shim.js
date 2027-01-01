@@ -103,6 +103,8 @@
   }
   function semAcesso(email) { telaCelular('', email); }
   function escT(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var MUITAS = 'Foram muitas tentativas hoje. Tente de novo amanhã ou fale com a secretaria da igreja.';
+  function eMuitas(e) { return !!(e && /muitas_tentativas/.test(e.message || '')); }
   var ACESSO = { cel: '', nasc: '', emailGoogle: '' };
   function garanteSessao() {
     return sb.auth.getSession().then(function (r) {
@@ -148,7 +150,7 @@
       var bt = this.querySelector('button'); bt.disabled = true; erroEm(d, '');
       garanteSessao().then(function () { return sb.rpc('acesso_procurar', { p_cel: ACESSO.cel }); }).then(function (r) {
         bt.disabled = false;
-        if (r.error) { erroEm(d, 'Não consegui procurar agora. Tente de novo.'); return; }
+        if (r.error) { erroEm(d, eMuitas(r.error) ? MUITAS : 'Não consegui procurar agora. Tente de novo.'); return; }
         if (!r.data || !r.data.length) telaCadastro('Não encontramos esse celular. Faça o seu cadastro rapidinho:'); else telaEscolher(r.data);
       }).catch(function () { bt.disabled = false; erroEm(d, 'Não consegui conectar. Verifique a internet e tente de novo.'); });
     };
@@ -170,6 +172,7 @@
         bt.disabled = false;
         if (r.error) { erroEm(d, 'Não consegui entrar agora. Tente de novo.'); return; }
         if (r.data === 'ok') { try { localStorage.removeItem('pv-papel'); } catch (e) {} location.reload(); return; }
+        if (r.data === 'muitas') { telaCelular(MUITAS); return; }
         if (r.data === 'nasc_errado') { telaCelular('A data de nascimento não confere com o cadastro. Confira e tente de novo.'); return; }
         if (r.data === 'use_google') { sb.auth.signOut().then(function () { pedeLogin('Você faz parte da liderança: entre com a sua conta Google.'); }); return; }
         erroEm(d, 'Não encontramos esse cadastro. Confira o celular.');
@@ -512,7 +515,7 @@
             '<button type="button" class="gbtn" id="wzFadd" style="margin-top:6px">Adicionar à família</button>';
           res.querySelector('#wzFadd').onclick = function () {
             var grau = res.querySelector('#wzFgrau').value, mora = res.querySelector('input[name=fmora]:checked'), nome = pessoa ? pessoa.nome : String((res.querySelector('#wzFnome') || {}).value || '').trim();
-            if (!nome || nome.indexOf(' ') < 0) { erroEm(d, 'Digite o nome completo do familiar (nome e sobrenome).'); return; }
+            if (!pessoa && (!nome || nome.indexOf(' ') < 0)) { erroEm(d, 'Digite o nome completo do familiar (nome e sobrenome).'); return; }
             if (!grau) { erroEm(d, 'Escolha o grau de parentesco.'); return; }
             if (!mora) { erroEm(d, 'Responda se mora junto.'); return; }
             WZ.novos.push({ para: pessoa ? pessoa.pessoa_id : '', nome: nome, tel: d.querySelector('#wzFcel').value, grau: grau, moraJunto: mora.value === '1' }); passoWZ();
@@ -523,12 +526,12 @@
           if (cel.replace(/\D/g, '').length < 10) { erroEm(d, 'Digite o celular do familiar com DDD.'); return; }
           var mostra = function (lista) {
             if (!lista.length) { formFam(null); res.insertAdjacentHTML('afterbegin', '<p class="rod" style="margin:0 0 8px">Essa pessoa ainda não está no Portal. Digite o nome completo: quando ela se cadastrar, já aparece ligada a você.</p>'); return; }
-            res.innerHTML = '<p style="margin:0 0 8px">É esta pessoa?</p>' + lista.map(function (x, i) { return '<button type="button" class="sec" style="margin:0 0 6px;text-align:left;padding:0 12px" data-fpick="' + i + '">' + escT(x.nome) + '</button>'; }).join('') + '<button type="button" class="lnk2" style="margin:4px 0 0" id="wzFnenhum">Não é nenhuma destas</button>';
+            res.innerHTML = '<p style="margin:0 0 8px">É esta pessoa?</p><p class="rod" style="margin:0 0 8px">O nome completo aparece quando ela confirmar.</p>' + lista.map(function (x, i) { return '<button type="button" class="sec" style="margin:0 0 6px;text-align:left;padding:0 12px" data-fpick="' + i + '">' + escT(x.nome) + '</button>'; }).join('') + '<button type="button" class="lnk2" style="margin:4px 0 0" id="wzFnenhum">Não é nenhuma destas</button>';
             res.querySelectorAll('[data-fpick]').forEach(function (b) { b.onclick = function () { formFam(lista[+b.dataset.fpick]); }; });
             res.querySelector('#wzFnenhum').onclick = function () { formFam(null); };
           };
-          if (WZ.demo) { mostra([{ pessoa_id: 'x', nome: 'Exemplo de Nome Completo da Pessoa' }]); return; }
-          sb.rpc('familia_procurar', { p_cel: cel }).then(function (r) { mostra(r.error ? [] : (r.data || [])); });
+          if (WZ.demo) { mostra([{ pessoa_id: 'x', nome: 'Ana P.' }]); return; }
+          sb.rpc('familia_procurar', { p_cel: cel }).then(function (r) { if (r.error) { erroEm(d, eMuitas(r.error) ? MUITAS : 'Não consegui procurar agora. Tente de novo.'); return; } mostra(r.data || []); });
         };
       },
       salvar: function (f) {
@@ -1292,7 +1295,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.67';
+  var PV_VERSAO = '1.68';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
