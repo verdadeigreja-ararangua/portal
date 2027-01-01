@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.69",
+      "data": "2027-01-01",
+      "itens": [
+        "Aviso de privacidade pronto (desligado): aceite ao entrar, autorização do responsável para menores e Meus dados",
+        "Configurações › Geral: o administrador maior vê as telas e liga o aviso"
+      ]
+    },
+    {
       "versao": "1.68",
       "data": "2027-01-01",
       "itens": [

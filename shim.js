@@ -196,11 +196,12 @@
       if (!ACESSO.nasc) { erroEm(d, 'Escolha a data de nascimento.'); return; }
       if (!/^\S+@\S+\.\S+$/.test(em)) { erroEm(d, 'Digite um e-mail válido.'); return; }
       var bt = this.querySelector('button'); bt.disabled = true; erroEm(d, '');
-      garanteSessao().then(function () { return sb.rpc('acesso_cadastrar', { p_nome: nome, p_cel: ACESSO.cel, p_nasc: ACESSO.nasc, p_email: em }); }).then(function (r) {
+      var aceite = null;
+      garanteSessao().then(function () { return privAntes(ACESSO.nasc); }).then(function (a) { aceite = a; return sb.rpc('acesso_cadastrar', { p_nome: nome, p_cel: ACESSO.cel, p_nasc: ACESSO.nasc, p_email: em }); }).then(function (r) { return !r.error && aceite ? privSalva(aceite).then(function () { return r; }) : r; }).then(function (r) {
         bt.disabled = false;
         if (r.error) { erroEm(d, /nome_incompleto/.test(r.error.message) ? 'Digite o nome completo.' : /celular/.test(r.error.message) ? 'Confira o celular.' : 'Não consegui cadastrar agora. Tente de novo.'); return; }
         try { localStorage.removeItem('pv-papel'); } catch (e) {} location.reload();
-      }).catch(function () { bt.disabled = false; erroEm(d, 'Não consegui conectar. Verifique a internet e tente de novo.'); });
+      }).catch(function (e) { bt.disabled = false; if (e === 'sair') return; erroEm(d, 'Não consegui conectar. Verifique a internet e tente de novo.'); });
     };
   }
   var PASSOS_P = [['Primeira visita', function (p) { return true; }], ['Fundamento', function (p) { return !!(p.fundamento || (p.escalada || {}).fundamento || p.fundConcluido); }],
@@ -685,7 +686,8 @@
  var fecha = '<div style="display:flex;justify-content:flex-end"><button class="x" data-a="mFechar" aria-label="Fechar">×</button></div>';
  box.innerHTML = '<div style="padding:18px 20px">' + fecha + '<p>Carregando…</p></div>'; md.hidden = false;
  meusDados().then(function (p) {
- box.innerHTML = '<div style="padding:18px 20px">' + fecha + (p ? cadastroHtml(p) + '<button type="button" class="btn pri" id="pvAtuCadP" style="width:100%">Atualizar meus dados</button>' : '<h2>Meu cadastro</h2><p>Não encontramos o seu cadastro. Fale com a administração.</p>') + '</div>';
+ box.innerHTML = '<div style="padding:18px 20px">' + fecha + (p ? cadastroHtml(p) + '<button type="button" class="btn pri" id="pvAtuCadP" style="width:100%">Atualizar meus dados</button>' + (PRIV && PRIV.ligado ? '<button type="button" class="btn" id="pvPrivM" style="width:100%;margin-top:8px">Meus dados e privacidade</button>' : '') : '<h2>Meu cadastro</h2><p>Não encontramos o seu cadastro. Fale com a administração.</p>') + '</div>';
+ var bp = document.getElementById('pvPrivM'); if (bp) bp.onclick = function () { md.hidden = true; window.pvPrivMeus(); };
  var b = document.getElementById('pvAtuCadP');
  if (b) b.onclick = function () { b.disabled = true; sb.rpc('meu_perfil').then(function (r) { if (r.error || !r.data) { b.disabled = false; alertaPv('Não consegui abrir agora. Tente de novo.'); return; } md.hidden = true; abrePrimeiroAcesso(false, ''); }); };
  });
@@ -696,10 +698,11 @@
       var d = tela('<div class="ap-top"><div><div class="ap-oi">Olá,</div><div class="ap-nome">' + escT(String(p.nome || '').split(' ')[0]) + '!</div><span class="chip">' + escT(TIPOS[p.tipoPortal] || 'Visitante') + '</span></div></div>' +
         '<h1 style="position:absolute;left:-9999px">Olá</h1>' +
  '<div class="ap-cam">' + caminhoHtml(p) + '</div>' +
-        '<div id="pvMinhaEscP"></div><div id="pvMsgsP"></div><div class="pvPushBox">' + pushBotao() + '</div><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
+        '<div id="pvMinhaEscP"></div><div id="pvMsgsP"></div><div class="pvPushBox">' + pushBotao() + '</div><button class="sec" id="pvPrivB" style="display:none;margin-top:16px">Meus dados e privacidade</button><button class="sec" id="pvSairP" style="margin-top:16px">Sair</button>');
       d.classList.add('app');
       carregaMsgs(); quadroPessoa(d, p);
       d.querySelector('#pvSairP').onclick = function () { user.sair(); };
+      var pb = d.querySelector('#pvPrivB'); if (pb) pb.onclick = window.pvPrivMeus; if (!dados) privConfere(); privBotao();
       carregaMinhaEsc().then(function (x) { var el = d.querySelector('#pvMinhaEscP'); if (el) el.innerHTML = minhaEscalaHtml(x.e, x.c, true); });
     }
     if (dados) { mostra(dados); return; }
@@ -1134,6 +1137,115 @@
     alertaPv('Atendimento registrado'); carregaAtend(f.dataset.cod);
   }, true);
 
+  /* ---------- Aviso de privacidade (LGPD): aceite, meus dados e pedidos ---------- */
+  var PRIV = null, privPrevia = false;
+  (function () {
+    var s = document.createElement('style');
+    s.textContent = '#pvPriv{position:fixed;inset:0;z-index:10003;background:#f2f2f3;color:#0b0b0c;overflow:auto;display:flex;justify-content:center;align-items:flex-start;font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}#pvPriv>div{background:#fff;width:100%;max-width:440px;min-height:100%;box-sizing:border-box;padding:32px 20px 24px;display:flex;flex-direction:column;gap:18px}#pvPriv h1{margin:0;font-size:27px;line-height:1.15;font-weight:700}#pvPriv p{margin:0}#pvPriv .ck{display:flex;gap:12px;align-items:flex-start;border:2px solid #0b0b0c;border-radius:14px;padding:16px;font-weight:600;line-height:1.4;cursor:pointer}#pvPriv .ck:has(input:checked){background:#fff6c4}#pvPriv .ck input{flex:none;width:24px;height:24px;margin:0;accent-color:#0b0b0c}#pvPriv .f{display:flex;flex-direction:column;gap:6px;font-weight:600}#pvPriv .f input{min-height:52px;box-sizing:border-box;border:1px solid #8d8d96;border-radius:12px;padding:0 14px;font:inherit;font-weight:400;background:#fff;color:#0b0b0c}#pvPriv .b{min-height:54px;border:2px solid #0b0b0c;border-radius:14px;background:#0b0b0c;color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer;width:100%}#pvPriv .b.o{background:#fff;color:#0b0b0c}#pvPriv .b:disabled{background:#e2e2e6;border-color:#e2e2e6;color:#5a5a62;cursor:default}#pvPriv .l{min-height:44px;border:0;background:none;color:#0b0b0c;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}#pvPriv .pe{margin-top:auto;display:flex;flex-direction:column;gap:6px}#pvPriv .it{border:1px solid #e3e3e7;border-radius:16px;overflow:hidden}#pvPriv .it button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e3e3e7;background:#fff;color:#0b0b0c;padding:10px 18px;min-height:62px;font:inherit;font-size:17px;font-weight:600;cursor:pointer}#pvPriv .it button:last-child{border-bottom:0}#pvPriv .it small{display:block;font-size:14px;font-weight:400;color:#5e5e66}#pvPriv .er{color:#a82a16;min-height:0}#pvPriv .pv{background:#fff6c4;border-radius:10px;padding:8px 12px;font-size:14px}';
+    document.head.appendChild(s);
+  })();
+  function privTela(h) {
+    var d = document.getElementById('pvPriv');
+    if (!d) { d = document.createElement('div'); d.id = 'pvPriv'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); }
+    d.innerHTML = '<div>' + (privPrevia ? '<div class="pv"><b>Prévia:</b> nada é salvo.</div>' : '') + h + '</div>'; d.scrollTop = 0; return d;
+  }
+  function privFecha() { var d = document.getElementById('pvPriv'); if (d) d.remove(); privPrevia = false; }
+  function privData(t) { return t ? new Date(t).toLocaleDateString('pt-BR') : ''; }
+  function privInfo() { return sb.rpc('priv_info', { p_igreja: CFG.igreja }).then(function (r) { PRIV = (r && !r.error && r.data) || null; return PRIV; }, function () { return null; }); }
+  function privMenor(nasc) { var m = String(nasc || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return false; var d = new Date(); d.setFullYear(d.getFullYear() - 18); return new Date(+m[1], +m[2] - 1, +m[3]) > d; }
+  function privMais(volta) {
+    var it = [['O que guardamos', 'Contato, nascimento, família e a sua caminhada na igreja. De quem serve, também os documentos.'], ['Quem vê', 'Você, e cada líder só na área dele. Documentos, só o RH e a administração.'], ['Com quem dividimos', 'Só com os serviços que fazem o Portal funcionar: Supabase, Google e GitHub.'],
+      ['Até quando', 'Enquanto você estiver na igreja e por ' + PRIV.guarda + ' depois.'], ['Você decide', 'Corrija, peça uma cópia, peça para apagar ou retire a autorização em Meus dados.']];
+    var d = privTela('<h1>Como cuidamos dos seus dados</h1>' + it.map(function (x) { return '<p><b>' + x[0] + '</b><br>' + escT(x[1]) + '</p>'; }).join('') +
+      '<p><b>Fale com a gente</b><br>' + escT(PRIV.responsavel) + ': <a href="https://wa.me/55' + escT(String(PRIV.contato).replace(/\D/g, '')) + '" target="_blank" rel="noopener" style="color:#0b0b0c;font-weight:600">WhatsApp</a></p>' +
+      '<div class="pe"><p style="font-size:14px;color:#5e5e66">' + escT(CFG.nome) + ', CNPJ 73.507.048/0012-17</p><button type="button" class="b o">Voltar</button></div>');
+    d.querySelector('.b').onclick = volta;
+  }
+  /* mostra o aviso e espera o aceite; menor de idade passa pelo responsável */
+  function privAceite(menor, salva, sair) {
+    function um() {
+      var d = privTela('<h1>Cuidamos dos seus dados</h1><p>Usamos o seu cadastro para <b>cuidar de você, organizar as escalas e mandar avisos da igreja</b>.</p><p>Só vê quem precisa. Não vendemos nem passamos para propaganda.</p>' +
+        (menor ? '' : '<label class="ck"><input type="checkbox"><span>Autorizo a Verdade Igreja a usar os meus dados, inclusive os que mostram a minha fé.</span></label>') +
+        '<p class="er" role="alert"></p><div class="pe"><button type="button" class="b"' + (menor ? '' : ' disabled') + '>Continuar</button><button type="button" class="l" data-x="mais">Saiba mais</button><button type="button" class="l" data-x="sair" style="font-weight:400">' + (privPrevia ? 'Fechar a prévia' : 'Agora não, sair') + '</button></div>');
+      var b = d.querySelector('.b'), c = d.querySelector('input'); if (c) c.onchange = function () { b.disabled = !c.checked; };
+      b.onclick = function () { if (menor) dois(); else vai(d, b, {}); };
+      d.querySelector('[data-x=mais]').onclick = function () { privMais(um); }; d.querySelector('[data-x=sair]').onclick = sair;
+    }
+    function dois() {
+      var d = privTela('<h1>Chame o seu responsável</h1><p>Você tem menos de 18 anos. Um responsável precisa autorizar.</p><label class="f">Nome do responsável<input name="n" autocomplete="off" placeholder="Nome e sobrenome"></label><label class="f">Celular do responsável<input name="c" type="tel" inputmode="tel" autocomplete="off" placeholder="(48) 99999-9999"></label>' +
+        '<label class="ck"><input type="checkbox"><span>Sou o responsável e autorizo o uso dos dados dele(a) pela igreja, inclusive os que mostram a fé.</span></label><p class="er" role="alert"></p><div class="pe"><button type="button" class="b">Autorizar</button><button type="button" class="l">Voltar</button></div>');
+      d.querySelector('.l').onclick = um;
+      d.querySelector('.b').onclick = function () {
+        var n = d.querySelector('[name=n]').value.trim(), c = d.querySelector('[name=c]').value, e = d.querySelector('.er');
+        if (n.indexOf(' ') < 0) { e.textContent = 'Digite o nome e o sobrenome do responsável.'; return; }
+        if (c.replace(/\D/g, '').length < 10) { e.textContent = 'Digite o celular com DDD.'; return; }
+        if (!d.querySelector('input[type=checkbox]').checked) { e.textContent = 'O responsável precisa marcar a autorização.'; return; }
+        vai(d, this, { p_resp_nome: n, p_resp_cel: c });
+      };
+    }
+    function vai(d, b, x) { b.disabled = true; Promise.resolve(salva(x)).then(function (ok) { if (ok === false) { b.disabled = false; d.querySelector('.er').textContent = 'Não consegui salvar agora. Tente de novo.'; } }); }
+    um();
+  }
+  function privSalva(x) { return sb.rpc('priv_aceitar', Object.assign({ p_igreja: CFG.igreja }, x)).then(function (r) { return !r.error && (r.data === 'ok' || r.data === 'desligado'); }, function () { return false; }); }
+  function privConfere() { if (privConfere.feito) return; privConfere.feito = true; privInfo().then(function (i) { if (!i) { privConfere.feito = false; return; } privBotao(); if (i.precisa) privAceite(i.menor, function (x) { return privSalva(x).then(function (ok) { if (ok) { privFecha(); privInfo().then(privBotao); } return ok; }); }, function () { user.sair(); }); }); }
+  /* cadastro novo: o aviso vem antes de gravar qualquer dado */
+  function privAntes(nasc) {
+    return privInfo().then(function (i) { if (!i || !i.ligado) return null; return new Promise(function (ok, no) { privAceite(privMenor(nasc), function (x) { privFecha(); ok(x); return true; }, function () { privFecha(); no('sair'); }); }); });
+  }
+  function privBotao() { var b = document.getElementById('pvPrivB'); if (b) b.style.display = PRIV && PRIV.ligado ? '' : 'none'; }
+  function privMeus() {
+    var demo = privPrevia, P = (PRIV.pedidos || []), tem = function (t) { return P.filter(function (p) { return p.tipo === t; })[0]; };
+    var sub = function (t) { var p = tem(t); return p ? '<small>Pedido feito em ' + privData(p.em) + '. Resposta até ' + String(p.prazo).split('-').reverse().join('/') + '.</small>' : ''; };
+    var d = privTela('<h1>Meus dados</h1>' + (PRIV.aceite ? '<p>Você autorizou em ' + privData(PRIV.aceite) + '.</p>' : '') + '<div class="it"><button type="button" data-t="corrigir">Corrigir</button><button type="button" data-t="copia">Pedir uma cópia' + sub('copia') + '</button><button type="button" data-t="avisos">Parar de receber avisos' + sub('avisos') + '</button><button type="button" data-t="apagar" style="color:#a82a16">Retirar a autorização ou apagar' + sub('apagar') + '</button></div><p style="color:#4b4b52">A secretaria responde em até ' + escT(PRIV.dias) + ' dias.</p><p class="er" role="alert"></p><div class="pe"><button type="button" class="l" data-x="mais">Como cuidamos dos seus dados</button><button type="button" class="b o">Fechar</button></div>');
+    d.querySelector('.b').onclick = privFecha; d.querySelector('[data-x=mais]').onclick = function () { privMais(privMeus); };
+    d.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () {
+      var t = b.dataset.t; if (t !== 'corrigir' && tem(t)) return;
+      if (t === 'corrigir') { if (demo) return; b.disabled = true; sb.rpc('meu_perfil').then(function (r) { if (r.error || !r.data) { b.disabled = false; d.querySelector('.er').textContent = 'Não consegui abrir agora. Tente de novo.'; return; } privFecha(); var md = document.getElementById('modal'); if (md) md.hidden = true; abrePrimeiroAcesso(false, ''); }); return; }
+      var T = { copia: ['Pedir uma cópia', 'A secretaria vai enviar para você tudo o que está no seu cadastro.', 'Pedir'], avisos: ['Parar de receber avisos', 'As notificações param agora neste aparelho. A secretaria tira você dos avisos no WhatsApp.', 'Parar'], apagar: ['Retirar a autorização ou apagar', 'A secretaria vai falar com você antes de apagar. Fica só o que a lei manda guardar. Se você serve em algum ministério, avise também o seu líder.', 'Pedir'] }[t];
+      var c = privTela('<h1>' + T[0] + '</h1><p>' + T[1] + '</p><p class="er" role="alert"></p><div class="pe"><button type="button" class="b"' + (t === 'apagar' ? ' style="background:#a82a16;border-color:#a82a16"' : '') + '>' + T[2] + '</button><button type="button" class="l">Voltar</button></div>');
+      c.querySelector('.l').onclick = privMeus;
+      c.querySelector('.b').onclick = function () { var bt = this; if (demo) { privMeus(); return; } bt.disabled = true;
+        sb.rpc('priv_pedir', { p_tipo: t, p_igreja: CFG.igreja }).then(function (r) { if (r.error || r.data === 'desligado') { bt.disabled = false; c.querySelector('.er').textContent = 'Não consegui enviar agora. Tente de novo.'; return; } if (t === 'avisos') try { localStorage.removeItem('pv-push'); } catch (e) {} alertaPv('Pedido enviado'); privInfo().then(function () { if (PRIV) privMeus(); else privFecha(); }); }); };
+    }; });
+  }
+  window.pvPrivMeus = function () { privPrevia = false; privInfo().then(function (i) { if (i && i.ligado) privMeus(); }); };
+  /* Configurações › Geral: ligar, desligar e ver as telas (administrador maior) */
+  function cardPriv() { if (!souMaior) return ''; setTimeout(function () { privInfo().then(pintaPriv); }, 0); return '<section class="card" style="margin-top:16px;padding:16px 18px"><b>Aviso de privacidade</b><div id="pvPrivC"><p class="small muted" style="margin:6px 0 0">Carregando…</p></div></section>'; }
+  function pintaPriv() {
+    var d = document.getElementById('pvPrivC'); if (!d) return; if (!PRIV || PRIV.versao == null) { d.innerHTML = '<p class="small muted" style="margin:6px 0 0">Não consegui ver agora.</p>'; return; }
+    d.innerHTML = '<p class="small" style="margin:6px 0 0">' + (PRIV.ligado ? '<b style="color:#14692f">Ligado.</b> Cada pessoa vê o aviso ao entrar e precisa aceitar para continuar.' : '<b>Desligado.</b> Ninguém vê o aviso ainda.') + '<br><span class="muted">' + (PRIV.aceitos || 0) + ' pessoa' + (PRIV.aceitos === 1 ? ' aceitou' : 's aceitaram') + ' até agora. Responsável: ' + escH(PRIV.responsavel) + '. Guarda: ' + escH(PRIV.guarda) + '. Resposta: ' + escH(PRIV.dias) + ' dias.</span></p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" class="btn sm" data-pvx="privv" data-t="aviso">Ver o aviso</button><button type="button" class="btn sm" data-pvx="privv" data-t="menor">Ver menor de idade</button><button type="button" class="btn sm" data-pvx="privv" data-t="meus">Ver Meus dados</button><button type="button" class="btn sm ' + (PRIV.ligado ? '' : 'pri') + '" data-pvx="privl">' + (PRIV.ligado ? 'Desligar' : 'Ligar para todos') + '</button></div>';
+  }
+  async function privClique(b) {
+    if (b.dataset.pvx === 'privv') { await privInfo(); if (!PRIV || PRIV.versao == null) return; privPrevia = true; if (b.dataset.t === 'meus') { PRIV.pedidos = []; privMeus(); } else privAceite(b.dataset.t === 'menor', function () { privFecha(); return true; }, privFecha); return; }
+    if (b.dataset.pvx === 'privl') {
+      if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = PRIV.ligado ? 'Confirmar: desligar?' : 'Confirmar: ligar para todos?'; return; }
+      b.disabled = true; var r = await sb.rpc('priv_ligar', { p_ligado: !PRIV.ligado, p_igreja: CFG.igreja });
+      if (r.error) { alertaPv('Não consegui mudar agora.'); b.disabled = false; return; }
+      alertaPv(r.data ? 'Aviso de privacidade ligado' : 'Aviso de privacidade desligado'); await privInfo(); pintaPriv(); privBotao(); return;
+    }
+    if (b.dataset.pvx === 'privok') { if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Confirmar?'; return; } b.disabled = true; var f = await sb.rpc('priv_feito', { p_id: +b.dataset.id, p_igreja: CFG.igreja }); if (f.error) { alertaPv('Não consegui marcar agora.'); b.disabled = false; return; } alertaPv('Pedido marcado como atendido'); delete RECEM.pdad; privPedCarrega(); return; }
+    if (b.dataset.pvx === 'privc') {
+      b.disabled = true; var c = await sb.rpc('priv_copia', { p_id: +b.dataset.id, p_igreja: CFG.igreja }); b.disabled = false; if (c.error || !c.data) { alertaPv('Não consegui gerar a cópia agora.'); return; }
+      await downloads.save({ filename: 'Meus dados - ' + String(c.data.nome || 'pessoa').normalize('NFD').replace(/[^\w ]/g, '') + '.txt', data: '\ufeff' + privTexto(c.data), type: 'text/plain;charset=utf-8' }); alertaPv('Cópia baixada. Confira antes de enviar.');
+    }
+  }
+  function privTexto(c) {
+    var N = { nome: 'Nome', celular: 'Celular', email: 'E-mail', nasc: 'Nascimento', sexo: 'Sexo', estadoCivil: 'Estado civil', profissao: 'Profissão', bairro: 'Bairro', cidade: 'Cidade', dataVisita: 'Primeira visita', evento: 'Evento', batismo: 'Batismo', escalada: 'Cursos', cpf: 'CPF', rg: 'RG', rgOrgao: 'Órgão do RG', cep: 'CEP', rua: 'Rua', numero: 'Número', compl: 'Complemento', uf: 'Estado', ass: 'Termo de voluntário', ant: 'Antecedentes criminais', mins: 'Ministérios', tel: 'Telefone', m: 'Ministério', b: 'Base', f: 'Função', em: 'Data', tipo: 'Tipo', fundamento: 'Fundamento' };
+    var v = function (x) { if (x == null || x === '') return ''; if (x === true) return 'sim'; if (x === false) return 'não'; if (Array.isArray(x)) return x.map(v).filter(Boolean).join('; '); if (typeof x === 'object') return Object.keys(x).map(function (k) { var t = v(x[k]); return t ? (N[k] || k) + ': ' + t : ''; }).filter(Boolean).join(', '); var m = String(x).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(x); };
+    var bloco = function (t, o) { var L = Object.keys(o || {}).map(function (k) { var x = v(o[k]); return x ? '- ' + (N[k] || k) + ': ' + x : ''; }).filter(Boolean); return L.length ? t + '\r\n' + L.join('\r\n') + '\r\n\r\n' : ''; };
+    return 'Dados de ' + c.nome + '\r\n' + CFG.nome + ', ' + new Date().toLocaleDateString('pt-BR') + '\r\n\r\n' + bloco('CADASTRO', c.cadastro) + bloco('DOCUMENTOS E ENDEREÇO', c.documentos) + ((c.hubs || []).length ? 'HUB\r\n- ' + c.hubs.join('\r\n- ') + '\r\n\r\n' : '') + (c.voluntariado || []).map(function (x) { return bloco('VOLUNTARIADO', x); }).join('') + ((c.familia || []).length ? 'FAMÍLIA INFORMADA\r\n- ' + c.familia.map(v).join('\r\n- ') + '\r\n\r\n' : '') + ((c.autorizacoes || []).length ? 'AUTORIZAÇÕES\r\n- ' + c.autorizacoes.map(v).join('\r\n- ') + '\r\n' : '');
+  }
+  /* Início do RH e do administrador maior: pedidos das pessoas sobre os dados */
+  function privPedCard() { var e = window.PV_ESC; if (!(souMaior || (e && e.rh))) return ''; setTimeout(privPedCarrega, 0); return '<section class="card" id="pvPDad" style="margin:0 0 14px;display:none"></section>'; }
+  function privPedCarrega() {
+    return recem('pdad', true, function () { return sb.rpc('priv_pedidos', { p_igreja: CFG.igreja }); }).then(function (r) {
+      var d = document.getElementById('pvPDad'), L = (r && !r.error && r.data) || []; if (!d) return; d.style.display = L.length ? '' : 'none'; if (!L.length) { d.innerHTML = ''; return; }
+      var T = { copia: 'Quer uma cópia dos dados', avisos: 'Não quer mais receber avisos', apagar: 'Quer retirar a autorização ou apagar' }, hj = new Date().toISOString().slice(0, 10);
+      d.innerHTML = '<header><h3>Pedidos sobre dados pessoais</h3><span class="count">' + L.length + '</span></header><div class="body">' + L.map(function (p) { return '<div class="pr" style="flex-wrap:wrap;gap:8px"><span class="nm" style="flex:1 1 220px"><b>' + escH(p.nome || '') + '</b><small>' + T[p.tipo] + '<br><span' + (p.prazo < hj ? ' style="color:#b42318;font-weight:600"' : '') + '>Responder até ' + String(p.prazo).split('-').reverse().join('/') + '</span></small></span>' + (p.tipo === 'copia' ? '<button type="button" class="btn sm" data-pvx="privc" data-id="' + p.id + '">Baixar a cópia</button>' : '') + '<button type="button" class="btn sm pri" data-pvx="privok" data-id="' + p.id + '">Atendido</button></div>'; }).join('') + '</div>';
+    });
+  }
+
   /* ---------- Pedidos de alteração de cadastro ao RH ---------- */
   function podeCadastro() { var e = window.PV_ESC; return !e || !!(e.rh || (e.tudoEditar && e.perfil !== 'administrador')); }
   window.pvPedidoForm = function (ref, nome) {
@@ -1142,7 +1254,8 @@
       '<form id="pvPedF" data-ref="' + escH(ref) + '" data-nome="' + escH(nome || '') + '" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="inp" name="t" required maxlength="500" placeholder="O que precisa mudar" style="flex:1 1 240px"><button class="btn sm pri">Pedir alteração ao RH</button></form></div></div>';
   };
   var pedidosL = null;
-  window.pvPedidosCard = function () {
+  window.pvPedidosCard = function () { return privPedCard() + pedidosCard(); };
+  function pedidosCard() {
     var e = window.PV_ESC; if (!(souMaior || (e && e.rh))) return '';
     if (pedidosL === null) { setTimeout(carregaPedidos, 0); return '<section class="card" id="pvPed" style="margin:0 0 14px"><header><h3>Pedidos de alteração de cadastro</h3></header><div class="body"><p class="small muted">Carregando…</p></div></section>'; }
     if (!pedidosL.length) return '<section class="card" id="pvPed" style="display:none"></section>';
@@ -1151,11 +1264,11 @@
         return '<div class="pr" style="flex-wrap:wrap;gap:8px"><span class="nm" style="flex:1 1 260px"><b>' + escH(p.nome || p.ref) + '</b> · ' + escH(p.texto) + '<small>Pedido por ' + escH(p.quem_nome || '') + ' · ' + escH(fmtD(p.em)) + '</small></span>' +
           '<span style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" placeholder="Resposta (opcional)" data-pedresp="' + p.id + '" style="min-height:32px;width:170px"><button type="button" class="btn sm pri" data-pvx="pedfeito" data-id="' + p.id + '">Feito</button></span></div>';
       }).join('') + '</div></section>';
-  };
+  }
   async function carregaPedidos() {
     var r = await sb.from('pedidos_rh').select('id,ref,nome,texto,quem_nome,em').eq('igreja_id', CFG.igreja).is('feito_em', null).order('em');
     pedidosL = (r && r.data) || [];
-    var el = document.getElementById('pvPed'); if (el) el.outerHTML = window.pvPedidosCard();
+    var el = document.getElementById('pvPed'); if (el) el.outerHTML = pedidosCard();
     return pedidosL;
   }
   document.addEventListener('submit', async function (ev) {
@@ -1253,6 +1366,7 @@
       var vv = mapa('validacoes').get(idv); if (vv) vv.status = ok ? 'aprovado' : 'recusado';
       alertaPv(ok ? 'Validado' : 'Recusado'); var elv = document.getElementById('pvConv'); if (elv) elv.outerHTML = window.pvConvites(); return;
     }
+    if (/^priv/.test(b.dataset.pvx)) { privClique(b); return; }
     if (b.dataset.pvx === 'bkpbaixa') { bkpBaixa(b); return; }
     if (b.dataset.pvx === 'atpdel') {
       if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'confirmar?'; return; }
@@ -1295,7 +1409,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.68';
+  var PV_VERSAO = '1.69';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
@@ -1308,6 +1422,7 @@
   /* Card "Novidades e versão" em Configurações */
   function eMaiorLocal() { return souMaior; }
   function previaAuto() {
+    setTimeout(privConfere, 300);
     if (papel === 'pessoa' || previaAuto.feito) return; previaAuto.feito = true;
     sb.rpc('meu_perfil').then(function (r) { var falta = r.error || !r.data ? false : etapasFaltando(r.data.pessoa); if (falta !== false) setTimeout(function () { abrePrimeiroAcesso(false, falta || ''); }, 600); });
   }
@@ -1335,7 +1450,7 @@
     await downloads.save({ filename: 'Backup_Portal_Verdade_' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '.json', data: JSON.stringify(r.data), type: 'application/json' });
     alertaPv('Backup baixado: ' + Number(r.data.registros).toLocaleString('pt-BR') + ' registros'); bkpCarrega();
   }
-  window.pvNovidades = function () { return cardBackup() + novidadesCard(); };
+  window.pvNovidades = function () { return cardBackup() + cardPriv() + novidadesCard(); };
   function novidadesCard() {
     if (!novs) pegaNovidades().then(function () { var d = document.getElementById('pvNov'); if (d) d.outerHTML = novidadesCard(); });
     var ult = novs && novs.versoes && novs.versoes[0] && novs.versoes[0].versao;
