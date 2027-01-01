@@ -1,6 +1,13 @@
 {
   "versoes": [
     {
+      "versao": "1.65",
+      "data": "2027-01-01",
+      "itens": [
+        "O backup automático agora guarda os últimos 7 dias"
+      ]
+    },
+    {
       "versao": "1.64",
       "data": "2027-01-01",
       "itens": [

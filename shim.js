@@ -1292,7 +1292,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.64';
+  var PV_VERSAO = '1.65';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }
@@ -1313,7 +1313,7 @@
     if (!x) return '<p class="small muted" style="margin:6px 0 0">Não consegui ver a situação agora.</p>';
     var q = function (d) { return d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
     var c = x.copia, u = x.ultimo, velha = !c || Date.now() - new Date(c.em) > 36 * 36e5;
-    return '<p class="small" style="margin:6px 0 0">' + (c ? 'Última cópia automática: <b>' + escH(q(c.em)) + '</b> · ' + Number(c.registros).toLocaleString('pt-BR') + ' registros' : 'Ainda não há cópia automática.') + '<br><span class="muted">É refeita toda madrugada, por cima da anterior.</span></p>' +
+    return '<p class="small" style="margin:6px 0 0">' + (c ? 'Última cópia automática: <b>' + escH(q(c.em)) + '</b> · ' + Number(c.registros).toLocaleString('pt-BR') + ' registros' : 'Ainda não há cópia automática.') + '<br><span class="muted">Roda toda madrugada e guarda os últimos 7 dias' + (x.copias ? ' (' + x.copias + ' de 7 guardados)' : '') + '. A cópia mais antiga dá lugar à nova.</span></p>' +
       (u && !u.ok ? '<p class="small" style="margin:8px 0 0;color:#b42318"><b>Atenção:</b> ' + escH(u.msg || 'a última cópia não foi feita.') + '</p>' : velha ? '<p class="small" style="margin:8px 0 0;color:#b42318"><b>Atenção:</b> a cópia automática está atrasada.</p>' : '') +
       (x.pode_baixar ? '<div style="margin-top:12px"><button type="button" class="btn pri sm" data-pvx="bkpbaixa">Baixar backup</button></div><p class="tiny muted" style="margin:8px 0 0">' + (x.baixado ? 'Baixado pela última vez em ' + escH(q(x.baixado)) + '. ' : 'Ainda não foi baixado. ') + 'O arquivo tem dados pessoais e documentos: guarde num lugar seguro e não mande em grupos.</p>'
         : '<p class="tiny muted" style="margin:8px 0 0">Só o administrador maior baixa o arquivo.' + (x.baixado ? ' Baixado pela última vez em ' + escH(q(x.baixado)) + '.' : '') + '</p>');
