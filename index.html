@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=74"></script>
+<script src="shim.js?v=75"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -760,7 +760,6 @@ function hojeFaixa(pf,all){try{const pa=((S.portal.perfis||[]).find(p=>p.id===pf
  if(ac('escala')&&S.escala.length){const d=domingos(1)[0],dd=dias(h,d);if(dd<=6){let E=[];try{E=escDia(d)}catch(e){}const C=S.conf[d]||{};
   add(dd<=2?'atr':'hoj','Escala de '+fmt(d)+': vagas de quem avisou que não pode',E.filter(o=>(C[o.key]||{}).s==='nao').length+Object.keys(S.indisp[d]||{}).length,`data-a="escConfGo" data-v="${d}"`);
   if(dd<=2)add('hoj','Escala de '+fmt(d)+': ainda sem resposta',E.filter(o=>!(C[o.key]||{}).s).length,`data-a="escConfGo" data-v="${d}"`)}}
- if(ac('aniver'))add('hoj','Fazem aniversário hoje',aniColeta().filter(x=>x.nasc.slice(5)===h.slice(5)).length,'data-a="nav" data-v="aniver"');
  const at=(S.atend||[]).filter(a=>a.st!=='feito'&&(all||a.por===UID)&&dias(String(a.em||'').slice(0,10)||h)>=3).sort((x,y)=>String(x.em).localeCompare(String(y.em)));
  if(at.length)add('atr','Pedidos de atendimento pastoral parados há 3 dias ou mais',at.length,`data-a="atAbrir" data-v="${esc(at[0].id)}"`);
  L.sort((a,b)=>(a.nv==='atr'?0:1)-(b.nv==='atr'?0:1));
@@ -3396,7 +3395,7 @@ function pInicio(){
  cards.push(redesCard());
  if(hub){const h=S.hubs.find(h=>lids(h).some(l=>mesmaPessoa(l.nome,ME)));
   if(h){const ms=h.membros||[],mm=hoje().slice(5,7),cx2=A.filter(p=>p.dataVisita&&lk(p).h===h).length;let nserve=0;try{const I=lkIdx();for(const m of ms){const mb=membroDe(m.nome,m.cod);if(!(mb&&I.rC.has(mb.cod)))nserve++}}catch(e){}
-   cards.push(dbCard('hubs','Meu Hub · '+esc(h.nome.replace(/^Hub de /,'')),dbLn('Pessoas',ms.length)+dbLn('Chegaram pela Conexão',cx2)+dbLn('Ainda não servem',nserve)+dbLn('Aniversários do mês',ms.filter(m=>(m.nasc||'').slice(5,7)===mm).length),'hubs'))}}
+   cards.push(dbCard('hubs','Meu Hub · '+esc(h.nome.replace(/^Hub de /,'')),dbLn('Pessoas',ms.length)+dbLn('Chegaram pela Conexão',cx2)+dbLn('Ainda não servem',nserve),'hubs'))}}
  if(min){const m=S.mins.find(m=>lids(m).some(l=>mesmaPessoa(l.nome,ME)));
   if(m){let at=0,sh=0,te=0;try{const I=lkIdx();for(const p of rhIdx().L){if(!(p.mins||[]).some(x=>(!x.s||x.s==='Ativo')&&norm(x.m)===norm(m.nome)))continue;at++;const mb=membroDe(p.nome);if(!(mb&&I.hC.has(mb.cod)))sh++;if(/falta/i.test(p.ass||''))te++}}catch(e){}
    cards.push(dbCard('ministerios','Meu ministério · '+esc(m.nome),dbLn('Voluntários ativos',at||(m.membros||[]).length)+dbLn('Sem Hub',sh)+dbLn('Termo pendente',te,1),'ministerios'))}}

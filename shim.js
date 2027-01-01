@@ -358,11 +358,11 @@
     return (cardMode ? '' : '<h2 style="font-size:18px;margin:18px 0 6px">Mensagens' + (nl ? ' (' + nl + ' nova' + (nl > 1 ? 's' : '') + ')' : '') + '</h2>') + it;
   }
   function carregaMsgs(usa) {
-    return recem('msg', usa === true, function () { return sb.from('mensagens').select('id,titulo,texto,de_nome,criado_em,lida_em').eq('igreja_id', CFG.igreja).order('criado_em', { ascending: false }).limit(40); }).then(function (r) {
+    return recem('msg', usa === true, function () { return sb.from('mensagens').select('id,titulo,texto,de_nome,criado_em,lida_em,tipo').eq('igreja_id', CFG.igreja).order('criado_em', { ascending: false }).limit(40); }).then(function (r) {
       msgsL = (r && r.data) || [];
       var nl = msgsL.filter(function (m) { return !m.lida_em; }).length;
       if (nl && !avisouMsg) { avisouMsg = true; alertaPv(nl + (nl > 1 ? ' mensagens novas' : ' mensagem nova') + ' no Portal'); }
-      var c = document.getElementById('pvMsgs'); if (c) { var h = msgsHtml(msgsL, true); c.style.display = h ? '' : 'none'; c.innerHTML = '<header><h3>Mensagens</h3>' + (nl ? '<span class="count">' + nl + '</span>' : '') + '</header><div class="body" style="padding:0 18px 12px">' + h + '</div>'; }
+      var c = document.getElementById('pvMsgs'); if (c) { var semAni = msgsL.filter(function (m) { return m.tipo !== 'aniver'; }), nlc = semAni.filter(function (m) { return !m.lida_em; }).length, h = msgsHtml(semAni, true); c.style.display = h ? '' : 'none'; c.innerHTML = '<header><h3>Mensagens</h3>' + (nlc ? '<span class="count">' + nlc + '</span>' : '') + '</header><div class="body" style="padding:0 18px 12px">' + h + '</div>'; }
       var pp = document.getElementById('pvMsgsP'); if (pp) pp.innerHTML = msgsHtml(msgsL, false);
       sinoAtualiza(nl);
       return msgsL;
@@ -415,7 +415,16 @@
     b.disabled = true; try { await ativarPush(); } catch (x) { alertaPv('Não deu para ativar: ' + (x.message || x)); }
     document.querySelectorAll('.pvPushBox').forEach(function (el) { el.innerHTML = pushBotao(); });
   }, true);
-  window.pvMsgCard = function () { setTimeout(function () { carregaMsgs(true); }, 0); return '<div class="pvPushBox" style="margin:0 0 8px">' + pushBotao() + '</div><section class="card" id="pvMsgs" style="margin:0 0 14px;display:none"></section>'; };
+  /* o aparelho diz "ativado", mas a inscrição pode ter sumido ou ser de outra conta: aí o botão de ativar volta */
+  async function confPush() {
+    if (confPush.feito || !pushPossivel() || localStorage.getItem('pv-push') !== '1' || !usuario) return; confPush.feito = true;
+    try {
+      var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(), tem = false;
+      if (sub) { var r = await sb.from('push_subs').select('endpoint').eq('user_id', usuario.id).eq('endpoint', sub.endpoint); if (r.error) return; tem = (r.data || []).length > 0; }
+      if (!tem) { localStorage.removeItem('pv-push'); document.querySelectorAll('.pvPushBox').forEach(function (el) { el.innerHTML = pushBotao(); }); }
+    } catch (e) {}
+  }
+  window.pvMsgCard = function () { setTimeout(function () { carregaMsgs(true); confPush(); }, 0); return '<div class="pvPushBox" style="margin:0 0 8px">' + pushBotao() + '</div><section class="card" id="pvMsgs" style="margin:0 0 14px;display:none"></section>'; };
   document.addEventListener('click', async function (ev) {
     var b = ev.target.closest && ev.target.closest('.pvMsgLida'); if (b) { ev.preventDefault(); ev.stopImmediatePropagation(); await sb.rpc('msg_lidas', { p_igreja: CFG.igreja, p_ids: [+b.dataset.id] }); carregaMsgs(); return; }
     var e = ev.target.closest && ev.target.closest('[data-pvmsg]'); if (!e) return; ev.preventDefault(); ev.stopImmediatePropagation();
@@ -1409,7 +1418,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.70';
+  var PV_VERSAO = '1.71';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

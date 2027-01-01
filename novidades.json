@@ -1,6 +1,15 @@
 {
   "versoes": [
     {
+      "versao": "1.71",
+      "data": "2027-01-01",
+      "itens": [
+        "Início: aniversariantes de hoje aparecem uma vez só",
+        "Notificação às 8h para a equipe quando tem aniversariante no dia",
+        "O botão de ativar notificações volta a aparecer quando o aparelho não está mais recebendo"
+      ]
+    },
+    {
       "versao": "1.70",
       "data": "2027-01-01",
       "itens": [
