@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=70"></script>
+<script src="shim.js?v=71"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3319,10 +3319,14 @@ function dbCard(ic,t,body,go,w2){return `<section class="dbc${w2?' w2':''}"${go?
 const dbLn=(a,b,hot,act)=>`<div class="dbl"${act||''}><span>${a}</span><b class="${hot&&b?'late':''}">${b}</b></div>`;
 /* documentos do voluntário: termo assinado (todos) e antecedentes criminais (Play, ou quando o RH marcou que falta) */
 /* quem vê "Falta documento" e "Atenção": RH, administradores e quem lidera ministério ou base (faixa etária vale como base).
-   Membro, voluntário, líder do time e líder só de Hub não veem. */
+   Líder de Hub vê só quem é do Hub dele (o banco manda só o que falta). Membro, voluntário e líder do time não veem. */
 const PEND_TUDO=()=>{const E=window.PV_ESC;return !!window.PV_MAIOR||!!(E&&(E.rh||(E.tudoEditar&&E.perfil==='administrador')))};
-function podePend(){if(S.verComo&&!['maior','pastormaior','administrador','coordbase','faixalider','minlider'].includes(S.verComo))return false;
- const E=window.PV_ESC;return PEND_TUDO()||!!(E&&((E.mins||[]).length||(E.bases||[]).length))}
+function podePend(){if(S.verComo&&!['maior','pastormaior','administrador','coordbase','faixalider','minlider','hublidergeral','hubcoord','hublider','hubcolider'].includes(S.verComo))return false;
+ const E=window.PV_ESC;return PEND_TUDO()||pendLid()||!!(E&&(E.hubs||[]).length)}
+const pendLid=()=>{const E=window.PV_ESC;return !!(E&&((E.mins||[]).length||(E.bases||[]).length))};
+/* pendências de quem é do Hub: busca no banco uma vez a cada 5 minutos */
+S.hubPend=[];let HPT=0;function hubPendLe(){const E=window.PV_ESC;if(!E||!(E.hubs||[]).length||PEND_TUDO()||!window.pvRpc||Date.now()-HPT<3e5)return;HPT=Date.now();
+ Promise.resolve(window.pvRpc('docs_pendentes_hub',{p_igreja:'ararangua'})).then(r=>{if(!r||r.error||!Array.isArray(r.data)){HPT=Date.now()-27e4;return}const a=JSON.stringify(S.hubPend);S.hubPend=r.data;if(JSON.stringify(r.data)!==a&&S.view==='inicio')render()}).catch(()=>{HPT=0})}
 function docPend(){if(!podePend())return [];const E=window.PV_ESC,todos=PEND_TUDO();let nomesMin=null;
  if(!todos&&E&&E.tudoVer){const ids=new Set([...(E.mins||[])]);nomesMin=new Set((S.mins||[]).filter(g=>ids.has(g.id)).map(g=>norm(g.nome)))}
  const L=[];try{for(const p of rhIdx().L){const at=(p.mins||[]).filter(m=>!m.s||m.s==='Ativo');if(!at.length)continue;
@@ -3330,12 +3334,18 @@ function docPend(){if(!podePend())return [];const E=window.PV_ESC,todos=PEND_TUD
   const falta=[];if(!/^ok$/i.test(String(p.ass||'').trim()))falta.push('Termo de voluntário'+(/ver rh/i.test(p.ass||'')?' (ver com o RH)':''));
   const play=at.some(m=>/play/i.test(m.b||'')||/play/i.test(m.m||'')),an=String(p.ant||'').trim();
   if(/falta|ver rh/i.test(an)||(play&&!/^(sim|menor de idade)$/i.test(an)))falta.push('Antecedentes criminais'+(/ver rh/i.test(an)?' (ver com o RH)':''));
-  if(falta.length)L.push({id:p.id,nome:tc(p.nome),falta,mins:meus.map(m=>m.m)})}}catch(e){}
+  if(falta.length)L.push({id:p.id,nome:tc(p.nome),cel:celDe(p.nome)||(dig(p.tel).length>=10?dig(p.tel):''),falta,mins:meus.map(m=>m.m)})}}catch(e){}
+ hubPendLe();if(!todos&&E&&(E.hubs||[]).length)for(const h of S.hubPend){const j=L.find(x=>x.id===h.id);if(j){j.hub=h.hub;if(!j.cel)j.cel=dig(h.cel)}else L.push({id:h.id,nome:tc(h.nome),cel:dig(h.cel).length>=10?dig(h.cel):celDe(h.nome),falta:h.falta||[],mins:h.mins||[],hub:h.hub})}
  return L.sort((a,b)=>norm(a.nome).localeCompare(norm(b.nome)))}
-function docPendAbrir(){if(!podePend())return;const L=docPend();
+/* mensagem do líder (ou do RH) para o voluntário regularizar */
+function docPendMsg(p){const f=p.falta.map(x=>x.replace(/\s*\(ver com o RH\)/i,'')),um=f.length===1,eu=ME?ME.replace(/\s*\(.*?\)\s*/g,' ').trim():'';
+ return `Oi, ${prim(p.nome)}! Tudo bem?${eu?' Aqui é '+eu+', da Verdade Igreja.':''}\n\nEstamos colocando em dia o cadastro de quem serve, e no seu ${um?'está faltando':'estão faltando'}:\n\n${f.map(x=>'• *'+x+'*').join('\n')}\n\nVocê serve em: ${p.mins.join(', ')}.\n\nPode me ajudar a regularizar? Se você já entregou, me avisa que eu confiro com o RH. Qualquer dúvida, é só me chamar por aqui.\n\nQue bom ter você servindo!`}
+const DPC=()=>{try{return JSON.parse(localStorage.getItem('pv-docmsg')||'{}')||{}}catch(e){return {}}};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-docwa]');if(!b)return;const C=DPC();C[b.dataset.docwa]=hoje();try{localStorage.setItem('pv-docmsg',JSON.stringify(C))}catch(e){}b.classList.add('ja');const s=b.closest('.pr').querySelector('.dpc');if(s)s.textContent='Mensagem aberta em '+fmt(hoje())});
+function docPendAbrir(){if(!podePend())return;const L=docPend(),CH=DPC();
  $('#mbox').innerHTML=`<div style="padding:18px 20px"><div class="row"><h2 class="sp" style="margin:0">Falta documento</h2><button class="x" data-a="mFechar" aria-label="Fechar">×</button></div>
- <p class="small muted" style="margin:4px 0 12px">${L.length} pessoa${L.length==1?'':'s'}${PEND_TUDO()?'':' do seu quadrado'}. Converse com cada uma e avise o RH para resolver.</p>
- <div style="max-height:60vh;overflow-y:auto">${L.map(p=>`<div class="pr" style="flex-wrap:wrap;gap:6px"><span class="nm" style="flex:1 1 220px"><b>${esc(p.nome)}</b><small>${esc(p.falta.join(' · '))}<br>${esc(p.mins.join(', '))}</small></span><button type="button" class="btn sm" data-pvpedrh="${esc(p.id)}" data-nome="${esc(p.nome)}" data-texto="${esc('Documento pendente: '+p.falta.join(' e ')+' ('+p.mins.join(', ')+'). O líder vai ajudar a resolver.')}">Avisar o RH</button></div>`).join('')||'<p class="muted">Ninguém com documento pendente.</p>'}</div></div>`;
+ <p class="small muted" style="margin:4px 0 12px">${L.length} pessoa${L.length==1?'':'s'}${PEND_TUDO()?'':' do seu quadrado'}. Toque no botão verde para mandar mensagem no WhatsApp, e avise o RH quando resolver.</p>
+ <div style="max-height:60vh;overflow-y:auto">${L.map(p=>`<div class="pr" style="flex-wrap:wrap;gap:6px"><span class="nm" style="flex:1 1 220px"><b>${esc(p.nome)}</b><small>${esc(p.falta.join(' · '))}<br>${esc(p.mins.join(', '))}${p.hub?'<br>Hub: '+esc(p.hub):''}${p.cel?'':'<br>Sem telefone no Portal'}<br><span class="dpc" style="color:#14692f">${CH[p.id]?'Mensagem aberta em '+fmt(CH[p.id]):''}</span></small></span>${p.cel?`<a class="evw ${CH[p.id]?'ja':''}" href="${esc(wa(p.cel,docPendMsg(p)))}" target="_blank" rel="noopener" data-docwa="${esc(p.id)}" aria-label="Mandar mensagem para ${esc(p.nome)} no WhatsApp" title="Mandar no WhatsApp">${EV_WA}</a>`:''}<button type="button" class="btn sm" data-pvpedrh="${esc(p.id)}" data-nome="${esc(p.nome)}" data-texto="${esc('Documento pendente: '+p.falta.join(' e ')+' ('+p.mins.join(', ')+'). O líder vai ajudar a resolver.')}">Avisar o RH</button></div>`).join('')||'<p class="muted">Ninguém com documento pendente.</p>'}</div></div>`;
  $('#modal').hidden=false}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a="docPendAbrir"]');if(!b)return;ev.stopImmediatePropagation();docPendAbrir()},true);
 function pInicio(){
@@ -3380,7 +3390,7 @@ function pInicio(){
  if(min){const m=S.mins.find(m=>lids(m).some(l=>mesmaPessoa(l.nome,ME)));
   if(m){let at=0,sh=0,te=0;try{const I=lkIdx();for(const p of rhIdx().L){if(!(p.mins||[]).some(x=>(!x.s||x.s==='Ativo')&&norm(x.m)===norm(m.nome)))continue;at++;const mb=membroDe(p.nome);if(!(mb&&I.hC.has(mb.cod)))sh++;if(/falta/i.test(p.ass||''))te++}}catch(e){}
    cards.push(dbCard('ministerios','Meu ministério · '+esc(m.nome),dbLn('Voluntários ativos',at||(m.membros||[]).length)+dbLn('Sem Hub',sh)+dbLn('Termo pendente',te,1),'ministerios'))}}
- if(podePend()){{const rp=souRHi?((S.rhPend&&S.rhPend.itens)||[]).length:0;let ni=0;try{ni=contInterf()}catch(e){}const nd=docPend().length;if(rp||ni||nd)cards.push(dbCard('interf',PEND_TUDO()?'Atenção':'Atenção no seu quadrado',dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"')+dbLn('Falta documento',nd,1,' data-a="docPendAbrir" role="button" style="cursor:pointer"')+(souRHi?dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"'):'<p class="tiny muted" style="margin:6px 0 0">Toque para ver e ajudar o RH a resolver.</p>')))}}
+ if(podePend()){{const rp=souRHi?((S.rhPend&&S.rhPend.itens)||[]).length:0;let ni=0;try{ni=PEND_TUDO()||pendLid()?contInterf():0}catch(e){}const nd=docPend().length;if(rp||ni||nd)cards.push(dbCard('interf',PEND_TUDO()?'Atenção':'Atenção no seu quadrado',(PEND_TUDO()||pendLid()?dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"'):'')+dbLn('Falta documento',nd,1,' data-a="docPendAbrir" role="button" style="cursor:pointer"')+(souRHi?dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"'):'<p class="tiny muted" style="margin:6px 0 0">Toque para ver e ajudar o RH a resolver.</p>')))}}
  const vc=S.admin?`<label class="tiny muted" style="display:flex;gap:6px;align-items:center">Ver como<select class="inp" id="verComo" style="width:auto;min-height:32px;padding:2px 8px"><option value="">Meu perfil</option>${S.portal.perfis.filter(p=>!['membro','visitante','tesouraria','playeq'].includes(p.id)).map(p=>`<option value="${p.id}" ${S.verComo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`:'';
  const ok=k=>all||(S.portal.perfis.find(p=>p.id===pf)?.acc?.[k]||'n')!=='n';
  return window.pvTopo(ME?prim(ME):'',pf?perfNome(pf):S.admin?'Administrador':'','Verdade Araranguá · '+dt,vc)+(souPastor?hojeFaixa(pf,all):'')+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+confPendCard()+

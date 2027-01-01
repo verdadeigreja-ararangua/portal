@@ -1,6 +1,14 @@
 {
   "versoes": [
     {
+      "versao": "1.67",
+      "data": "2027-01-01",
+      "itens": [
+        "Falta documento: botão do WhatsApp para mandar mensagem ao voluntário, já escrita",
+        "Líder de Hub também vê quem do seu Hub está com documento pendente"
+      ]
+    },
+    {
       "versao": "1.66",
       "data": "2027-01-01",
       "itens": [
