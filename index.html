@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=65"></script>
+<script src="shim.js?v=66"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1829,7 +1829,7 @@ function pConf(bs){const nb=new Set(bs.map(b=>b.nome)),E=S.esc,d=E.dom,t=timeDe(
  <div class="tbl"><table class="stack ctab"><thead><tr><th>Pessoa</th><th>Onde serve</th><th>Mensagem</th><th>Resposta</th></tr></thead><tbody>
  ${L.map(o=>{const s=st(o),x=C[o.key]||{};return `<tr class="${s==='nao'?'cnao':s==='ok'?'cok':''}"><td><b>${o.mb?`<button class="nm lk" data-a="pMopen" data-id="${esc(o.mb.cod)}">${esc(o.nome)}</button>`:esc(o.nome)}</b>${o.mb?'':'<br><span class="tiny muted">fora da lista de membros</span>'}</td>
   <td class="small">${o.it.map(i=>`${esc(i.b)} · ${esc(i.f)} <span class="muted">(${PER[i.k].toLowerCase()})</span>`).join('<br>')}</td>
-  <td>${hoje()<'2027-01-01'?'<span class="tiny muted">envio pelo app a partir de 01/01/2027</span>':btnApp(o.nome,'Confirme a sua escala de domingo, '+fmt(d),msgConf(o,d),` data-tipo="conf" data-ce2="${esc(o.key)}" data-depois="pvConfEnv"`)}${x.env?'<br><span class="tiny muted">enviada '+fmtH(x.env)+'</span>':''}</td>
+  <td>${hoje()<'2027-01-01'?'<span class="tiny muted">envio pelo app a partir de 01/01/2027</span>':btnApp(o.nome,'Confirme a sua escala de domingo, '+fmt(d),msgConf(o,d),` data-tipo="conf" data-ce2="${esc(o.key)}" data-depois="pvConfEnv"`)+(o.cel?`<a class="btn sm wa" style="margin-top:6px" href="${esc(wa(o.cel,evMsg(o,d)))}" target="_blank" rel="noopener" data-ce="${esc(o.key)}">WhatsApp</a>`:'<br><span class="tiny muted">sem telefone no Portal</span>')}${x.env?'<br><span class="tiny muted">enviada '+fmtH(x.env)+'</span>':''}</td>
   <td><div class="row" style="gap:6px"><button class="btn sm ${s==='ok'?'dark':''}" data-a="pConf" data-k="${esc(o.key)}" data-v="${s==='ok'?'':'ok'}">Confirmou</button><button class="btn sm ${s==='nao'?'arm':''}" data-a="pConf" data-k="${esc(o.key)}" data-v="${s==='nao'?'':'nao'}">Não pode</button></div></td></tr>`}).join('')}
  </tbody></table></div>
  <textarea id="grpTxt" hidden>${esc(grp)}</textarea>`}
@@ -2346,22 +2346,11 @@ function pEscala(){
  const todos=[...S.escala].sort((a,b)=>(a.ordem||99)-(b.ordem||99)),F=E.modo==='pessoa'?{bs:todos,bar:''}:escFiltro(todos),bs=F.bs;
  let body='';
  if(E.modo==='dom'){const t=timeDe(E.dom);
-  const tu=E.tur||'',ks=tu?[tu]:['m','n'],sv=v=>{v=String(v||'').trim();return v&&v!=='X'};
+  const tu=E.tur||'',ks=tu?[tu]:['m','n'];
   const turnos=`<div class="chips" style="margin:0 0 14px">${[['','Manhã e noite'],['m','Só manhã'],['n','Só noite']].map(([k,n])=>`<button class="chip ${tu===k?'on':''}" data-a="pEsc" data-k="tur" data-v="${k}">${n}</button>`).join('')}</div>`;
-  const linhasDe=b=>(b.linhas||[]).map((l,li)=>({l,li})).filter(({l,li})=>!tu||sv(escV(b,li,tu,t,E.dom))||sv((l[tu]||[])[t-1])||((l[tu]||[])[t-1]||'')!=='X');
-  const vazio=ls=>tu&&(!ls.length||ls.every(({l})=>((l[tu]||[])[t-1]||'')==='X'));
-  const lidDe=b=>tu?(b.lider||{})[tu==='m'?'manha':'noite']:[...new Set([b.lider?.manha,b.lider?.noite].filter(Boolean))].join(' / ');
-  const rowsH=(b,ls)=>ls.map(({l,li})=>`<tr class="${ehLT(b,li)?'ltr':''}"><td>${fHtml(b,li,l)}</td>${ks.map(k=>`<td class="ecl" data-ec="${esc(b.id)}|${li}|${k}|${t}|${E.dom}">${celT(b,li,k,t,E.dom)}</td>`).join('')}</tr>`).join('');
-  const thead=`<thead><tr><th>Função</th>${ks.map(k=>`<th>${PER[k]}</th>`).join('')}</tr></thead>`;
-  const cards=escAgrupa(bs).map(x=>{
-   if(x.grupo){const parts=x.bs.map(b=>{const ls=linhasDe(b);if(vazio(ls))return '';const lid=lidDe(b);return `<tr class="egrp"><td colspan="${ks.length+1}" style="background:var(--soft,#f3f4f6);font-weight:700;padding-top:10px">${esc(b.nome)}${lid?` <small class="muted" style="font-weight:400">· Líder: ${esc(lid)}</small>`:''}</td></tr>`+rowsH(b,ls)}).join('');
-    if(!parts)return '';const fl=escPlayLid();
-    return `<section class="ecard" style="grid-column:1/-1"><header><h3>Play</h3>${fl?`<small>Liderança: ${esc(fl)}</small>`:''}</header><table class="etab">${thead}<tbody>${parts}</tbody></table></section>`}
-   const b=x,ls=linhasDe(b);if(vazio(ls))return '';const lid=lidDe(b);
-   return `<section class="ecard"><header><h3>${esc(b.nome)}</h3>${lid?`<small>Líder: ${esc(lid)}</small>`:''}</header>
-   <table class="etab">${thead}<tbody>${rowsH(b,ls)}</tbody></table></section>`}).join('');
+  const cards=evCards(bs,ks,t,E.dom);
   body=`<div class="row" style="margin:6px 0 10px"><select class="inp" data-esc="dom" style="width:auto">${domingos(26).map(d=>`<option value="${d}" ${d===E.dom?'selected':''}>${fmtA(d)} · Time ${timeDe(d)}${ceia(d)?' · Ceia':''}</option>`).join('')}</select><span class="small muted">Mostrando o <b>Time ${t}</b> ${tu==='m'?'de manhã':tu==='n'?'à noite':'de manhã e à noite'}. Toque num nome para trocar (só neste domingo ou de vez).</span></div>
-  ${indBox(E.dom)}${turnos}<div class="egrid">${cards}</div>`}
+  ${indBox(E.dom)}${turnos}<div class="evtb"><button type="button" class="btn pri" data-ev="abrir" data-v="vis">Compartilhar imagem ou PDF</button></div><div class="egrid">${cards}</div>`}
  else if(E.modo==='conf'){body=pConf(bs)}
  else if(E.modo==='min'){body=escPorMin(bs)}
  else if(E.modo==='time'){
@@ -2378,6 +2367,145 @@ function pEscala(){
     <p class="small" style="margin:10px 0 0"><b>Próximas datas:</b> ${datas.map(d=>fmt(d)+(ceia(d)?' (Ceia)':'')).join(', ')}</p><div class="row" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><input class="inp" name="novo" list="ecNomesP" placeholder="Quem entra no lugar" style="flex:1;min-width:180px"><button class="btn sm" data-et="troca">Trocar em tudo</button><button class="btn sm" data-et="sai" style="color:#b42318">Tirar da escala</button></div></div></section>`}).join(''):'<p class="muted">Ninguém com esse nome na escala.</p>'}`}
  return head+modos+F.bar+(body||'<p class="muted">Ninguém escalado com esse filtro.</p>');
 }
+
+/* ---------- Escala por culto (1.62): manhã e noite em blocos, WhatsApp de cada um, imagem e PDF ---------- */
+{const st=document.createElement('style');st.textContent=`.evcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:12px;align-items:start}
+.evc{border:2px solid var(--yel);border-radius:14px;overflow:hidden;background:var(--card)}.evc.n{border-color:#0b0b0c}
+.evh{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--yel);color:#0b0b0c}.evc.n .evh{background:#0b0b0c;color:#fff}
+.evh svg{flex:none}.evh b{font-size:18px;font-weight:700;display:block;line-height:1.2}.evh small{font-size:13px;display:block;line-height:1.3}.evh>span{flex:1;min-width:0}.evh>em{font-style:normal;font-size:14px;font-weight:600;white-space:nowrap}
+.evm{padding:10px 14px 6px;font-size:15px;font-weight:700;border-bottom:1px solid var(--line)}.evg{padding:7px 14px;background:var(--pan);font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px}.evg i{font-style:normal;font-weight:500;color:var(--mut)}
+.evp{display:flex;align-items:center;gap:8px;padding:0 8px 0 0;border-bottom:1px solid var(--line)}.evp:last-child{border-bottom:0}
+.evn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:9px 0 9px 14px;min-height:48px;font:inherit;color:inherit;cursor:pointer;overflow-wrap:anywhere}.evn b{font-size:16px;font-weight:600;line-height:1.3;display:block}.evn small{display:block;font-size:13px;color:var(--mut);line-height:1.35}.evn small.ok{color:#14692f;font-weight:600}.evn small.no{color:var(--red);font-weight:600}
+.evp.vg{background:#fff4f1}.evp.vg .evn b{color:#a82a16}.evp.vg>u{text-decoration:none;color:#a82a16;font-size:13px;font-weight:600;padding-right:8px;pointer-events:none}
+.evw{flex:none;width:44px;height:44px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;background:#14803c;color:#fff}.evw.ja{background:#e3f2e8;color:#14692f}.evsem{flex:none;font-size:12px;color:var(--mut);max-width:70px;text-align:right;line-height:1.2}
+.evtb{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.ecard header .evac{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.evd{width:min(460px,100%);max-height:92vh;overflow:auto;padding:20px;background:var(--card)}.evd h2{margin:0;font-size:21px}.evd h3{margin:18px 0 8px;font-size:15px}.evop{display:flex;gap:8px}.evop button{flex:1;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;font-size:14px;color:inherit;padding:4px 6px}.evop button.on{background:var(--yel);border-color:#0b0b0c;color:#0b0b0c}
+.evd .btn{width:100%;min-height:48px;font-size:16px}.evmsg{white-space:pre-wrap;background:#d6f5cd;color:#0b0b0c;border-radius:14px 14px 4px 14px;padding:12px 14px;font-size:14px;line-height:1.45;margin:12px 0}.evbar{height:8px;border-radius:9px;background:var(--pan);overflow:hidden;margin:10px 0 4px}.evbar i{display:block;height:100%;background:#14803c}`;document.head.appendChild(st)}
+const EV_SOL='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0b0b0c" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#0b0b0c"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800"/></svg>',
+ EV_LUA='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="#ffdd32"><path d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z"/></svg>',
+ EV_WA='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 20.500l1.300-4.200a8.500 8.500 0 1 1 3.100 3z"/><path d="M9 8.200c-.6.5-.8 1.400-.3 2.600.8 1.900 2.300 3.400 4.300 4.200 1 .4 2 .2 2.500-.5l.1-.8-1.900-1-.9.8c-1-.4-1.800-1.200-2.300-2.200l.8-.9-.9-1.900z" fill="currentColor" stroke="none"/></svg>';
+const evCulto=k=>k==='m'?'Culto da manhã':'Culto da noite';
+const evKey=x=>{const mb=membroDe(x);return mb?'m'+mb.cod:'n'+norm(x)};
+const evNome=x=>{const mb=membroDe(x);return mb?mb.nome:x};
+/* quem pode chamar no WhatsApp: administração, RH e quem lidera aquele ministério */
+function evPode(b){const e=window.PV_ESC;return !!(!e||S.admin||e.tudoEditar||e.rh||window.PV_MAIOR||escMeus().has(b.id))}
+/* vagas de um ministério num culto, juntas por função (sem as que não existem, marcadas com X) */
+function evGrupos(b,k,t,d){const G=new Map();(b.linhas||[]).forEach((l,li)=>{const v=String(escV(b,li,k,t,d)||'').trim();if(/^(x|-)$/i.test(v))return;
+  const f=ehLT(b,li)?'Líder do time':String(l.funcao||'').trim(),q=norm(f);if(!G.has(q))G.set(q,{f:q===norm(b.nome)?'':f,it:[]});G.get(q).it.push({li,v,ns:escNomes(v)})});
+ return [...G.values()]}
+const evN=gs=>gs.reduce((s,g)=>s+g.it.reduce((a,i)=>a+i.ns.length,0),0);
+const evJunta=gs=>gs.length>1&&gs.some(g=>g.it.reduce((a,i)=>a+Math.max(1,i.ns.length),0)>1);
+function evLinhas(b,k,t,d,P){const gs=evGrupos(b,k,t,d),jt=evJunta(gs),C=S.conf[d]||{},pode=evPode(b);
+ return gs.map(g=>(jt&&g.f?`<div class="evg"><span>${esc(g.f)}</span><i>${g.it.reduce((a,i)=>a+i.ns.length,0)}</i></div>`:'')+g.it.map(({li,v,ns})=>{
+  const ec=`data-ec="${esc(b.id)}|${li}|${k}|${t}|${d}"`,fn=jt||!g.f?'':`<small>${esc(g.f)}</small>`;
+  const o=S.esub[d]&&S.esub[d][escKey(b.id,li,k)],fx=((b.linhas[li]||{})[k]||[])[t-1]||'',sub=o==null?'':`<small><span class="badge" style="background:var(--yel);color:#0b0b0c">só ${fmt(d)}</span>${fx&&fx!=='X'?' no lugar de '+esc(fx):''}</small>`;
+  if(!ns.length)return v&&!/^falta$/i.test(v)?`<div class="evp"><button type="button" class="evn" ${ec}><b>${esc(v)}</b>${fn}${sub}</button></div>`:`<div class="evp vg"><button type="button" class="evn" ${ec}><b>Vaga em aberto</b>${fn||'<small>Ninguém escalado</small>'}${sub}</button><u>Escalar</u></div>`;
+  return ns.map(x=>{const key=evKey(x),c=C[key]||{},p=P.get(key),nao=c.s==='nao'||!!indDe(d,x);
+   const s=nao?'<small class="no">Não pode</small>':c.s==='ok'?'<small class="ok">✓ Confirmou</small>':c.env?'<small>Mensagem enviada</small>':pode&&!jt?'<small>Ainda não enviada</small>':'';
+   const w=!pode?'':p&&p.cel?`<a class="evw ${c.env?'ja':''}" href="${esc(wa(p.cel,evMsg(p,d)))}" target="_blank" rel="noopener" data-ce="${esc(key)}" aria-label="Mandar a escala de ${esc(x)} no WhatsApp" title="Mandar no WhatsApp">${EV_WA}</a>`:'<span class="evsem">sem telefone</span>';
+   return `<div class="evp"><button type="button" class="evn" ${ec}><b>${esc(x)}</b>${fn}${s}${sub}</button>${w}</div>`}).join('')}).join('')).join('')}
+function evBloco(bs,k,t,d,P){let n=0,h='';const um=bs.length===1;
+ for(const b of bs){const gs=evGrupos(b,k,t,d);if(!gs.length)continue;n+=evN(gs);const lid=(b.lider||{})[k==='m'?'manha':'noite'];
+  h+=(um?'':`<div class="evm">${esc(b.nome)}${lid?` <small class="muted" style="font-weight:400">· Líder: ${esc(lid)}</small>`:''}</div>`)+evLinhas(b,k,t,d,P)}
+ const lid=um?(bs[0].lider||{})[k==='m'?'manha':'noite']:'';
+ return `<div class="evc ${k}"><div class="evh">${k==='m'?EV_SOL:EV_LUA}<span><b>${evCulto(k)}</b>${lid?`<small>Líder: ${esc(lid)}</small>`:''}</span><em>${n} pessoa${n===1?'':'s'}</em></div>${h||`<p class="small muted" style="margin:0;padding:14px">Este ministério não serve no culto da ${k==='m'?'manhã':'noite'}.</p>`}</div>`}
+function evCards(bs,ks,t,d){const P=new Map(escDia(d).map(o=>[o.key,o]));
+ return escAgrupa(bs).map(x=>{const g=x.grupo?x.bs:[x],nome=x.grupo?'Play':x.nome;if(!g.some(b=>ks.some(k=>evGrupos(b,k,t,d).length)))return '';
+  const sub=x.grupo?escPlayLid():'',id=x.grupo?'play':x.id;
+  return `<section class="ecard"${x.grupo?' style="grid-column:1/-1"':''}><header><h3>${esc(nome)}</h3>${sub?`<small>Liderança: ${esc(sub)}</small>`:''}<span class="evac">${g.some(evPode)?`<button type="button" class="btn sm" data-ev="fila" data-v="${esc(id)}">Mandar para todos</button>`:''}<button type="button" class="btn sm" data-ev="abrir" data-v="${esc(id)}">Compartilhar</button></span></header><div class="evcs">${ks.map(k=>evBloco(g,k,t,d,P)).join('')}</div></section>`}).join('')}
+/* mensagem do voluntário */
+function evMsg(o,d){const t=timeDe(d),ks=['m','n'].filter(k=>o.it.some(i=>i.k===k));
+ const bl=ks.map(k=>{const it=o.it.filter(i=>i.k===k),L=new Map();it.forEach(i=>{if(!L.has(i.b))L.set(i.b,[]);if(norm(i.f)!==norm(i.b)&&!L.get(i.b).includes(i.f))L.get(i.b).push(i.f)});
+  return `*${evCulto(k).toUpperCase()}*\nDomingo, ${fmt(d)}${ceia(d)?' (Ceia)':''} · Time ${t}\n`+[...L].map(([b,f])=>b+(f.length?' · '+f.join(', '):'')).join('\n')}).join('\n\n');
+ let com='';if(ks.length===1){const ns=[];for(const nb of new Set(o.it.map(i=>i.b)))for(const b of S.escala.filter(x=>x.nome===nb))evGrupos(b,ks[0],t,d).forEach(g=>g.it.forEach(i=>i.ns.forEach(x=>{if(evKey(x)!==o.key&&((S.conf[d]||{})[evKey(x)]||{}).s!=='nao'&&!indDe(d,x)&&!ns.includes(prim(x)))ns.push(prim(x))})));
+  if(ns.length&&ns.length<=6)com=`\n\nVai servir com você: ${ns.length>1?ns.slice(0,-1).join(', ')+' e '+ns[ns.length-1]:ns[0]}.`}
+ return `Oi, ${prim(o.nome)}! Tudo bem?\n\nVocê está na escala deste domingo:\n\n${bl}${com}\n\nPode confirmar sua presença? Se não puder, me avise por aqui.\n\nQue bom ter você servindo!`}
+/* janela: compartilhar e mandar para todos */
+{const d=document.createElement('div');d.id='evDlg';d.className='dw';d.hidden=true;d.style.cssText='justify-content:center;align-items:center;padding:16px';document.body.appendChild(d)}
+let EV=null;
+const evTodos=()=>[...S.escala].sort((a,b)=>(a.ordem||99)-(b.ordem||99));
+const evSel=v=>{const T=evTodos();return v==='play'?{bs:T.filter(ehPlayB),nome:'Play'}:v==='vis'?(()=>{const bs=escFiltro(T).bs;return {bs,nome:bs.length===1?bs[0].nome:bs.length===T.length?'':'Meus ministérios'}})():{bs:T.filter(b=>b.id===v),nome:(T.find(b=>b.id===v)||{}).nome||''}};
+function evPinta(){const D=$('#evDlg');if(!EV){D.hidden=true;D.innerHTML='';return}const d=EV.d,sub=`<div class="small muted">Domingo, ${fmt(d)} · Time ${timeDe(d)}${ceia(d)?' · Ceia':''}</div>`,x='<button type="button" class="x" data-ev="fechar" aria-label="Fechar" style="margin-left:auto">×</button>';
+ if(EV.t==='comp'){const op=(k,ns)=>`<div class="evop">${ns.map(([v,n])=>`<button type="button" class="${EV[k]===v?'on':''}" aria-pressed="${EV[k]===v}" data-ev="op" data-k="${k}" data-v="${v}">${esc(n)}</button>`).join('')}</div>`;
+  const ids=new Set(evAlvo().map(b=>b.id)),C=S.conf[d]||{},nao=new Set();evAlvo().forEach(b=>['m','n'].forEach(k=>{if(EV.c&&EV.c!==k)return;evGrupos(b,k,timeDe(d),d).forEach(g=>g.it.forEach(i=>i.ns.forEach(n=>{if((C[evKey(n)]||{}).s==='nao'||indDe(d,n))nao.add(evNome(n))})))}));
+  D.innerHTML=`<div class="card evd" role="dialog" aria-modal="true" aria-label="Compartilhar escala"><div class="row"><h2>Compartilhar escala</h2>${x}</div>${sub}
+  ${EV.nome?`<h3>O que mandar</h3>${op('q',[['sel',EV.nome],['geral','Escala geral']])}`:''}<h3>Qual culto</h3>${op('c',[['','Os dois'],['m','Manhã'],['n','Noite']])}<h3>Formato</h3>${op('f',[['img','Imagem'],['pdf','PDF']])}
+  ${nao.size?`<p class="small" style="color:var(--red);margin:14px 0 0"><b>Atenção:</b> ${esc([...nao].join(', '))} avisou que não pode e ainda está na escala.</p>`:''}
+  <div style="display:grid;gap:8px;margin-top:20px"><button type="button" class="btn wa" data-ev="gerar" data-v="mandar">Mandar no WhatsApp</button><button type="button" class="btn" data-ev="gerar" data-v="salvar">Salvar no aparelho</button></div></div>`}
+ else{const C=S.conf[d]||{},nb=new Set(EV.bs.filter(evPode).map(b=>b.nome)),L=escDia(d).filter(o=>o.it.some(i=>nb.has(i.b)&&(!EV.c||i.k===EV.c))).sort((a,b)=>(a.it.some(i=>i.k==='m')?0:1)-(b.it.some(i=>i.k==='m')?0:1)),com=L.filter(o=>o.cel),sem=L.filter(o=>!o.cel);
+  const feito=o=>(C[o.key]||{}).env||(C[o.key]||{}).s||EV.env.has(o.key),env=com.filter(feito).length,o=com.find(o=>!feito(o)&&!EV.pula.has(o.key));
+  D.innerHTML=`<div class="card evd" role="dialog" aria-modal="true" aria-label="Mandar para todos"><div class="row"><h2>${esc(EV.nome||'Escala geral')}</h2>${x}</div>${sub}
+  <div class="evbar"><i style="width:${com.length?Math.round(env/com.length*100):0}%"></i></div><div class="small muted">${env} de ${com.length} já chamados</div>
+  ${o?`<h3>${esc(o.nome)}</h3><div class="evmsg">${esc(evMsg(o,d))}</div><div style="display:grid;gap:8px"><a class="btn wa" href="${esc(wa(o.cel,evMsg(o,d)))}" target="_blank" rel="noopener" data-ce="${esc(o.key)}" data-evenv="${esc(o.key)}">Abrir no WhatsApp</a><button type="button" class="btn" data-ev="pula" data-v="${esc(o.key)}">Pular</button></div><p class="tiny muted" style="margin:10px 0 0">A conversa abre com a mensagem pronta. Toque em enviar e volte aqui para o próximo.</p>`
+   :`<p style="margin:16px 0">${EV.pula.size?'Você chegou ao fim. '+EV.pula.size+' ficou para depois.':com.length?'Todos já foram chamados.':'Ninguém com telefone para chamar aqui.'}</p><button type="button" class="btn" data-ev="fechar">Fechar</button>`}
+  ${sem.length?`<p class="small" style="margin:14px 0 0"><b>Sem telefone no Portal:</b> ${esc(sem.map(s=>s.nome).join(', '))}</p>`:''}</div>`}
+ D.hidden=false}
+const evAlvo=()=>EV.q==='geral'?evTodos():EV.bs;
+document.addEventListener('click',async ev=>{const env=ev.target.closest('[data-evenv]');if(env&&EV){const k=env.dataset.evenv;setTimeout(()=>{if(EV&&EV.t==='fila'){EV.env.add(k);evPinta()}},600);return}
+ if(ev.target.id==='evDlg'){EV=null;evPinta();return}
+ const b=ev.target.closest('[data-ev]');if(!b)return;const a=b.dataset.ev,v=b.dataset.v;
+ if(a==='fechar'){EV=null;evPinta();return}
+ if(a==='abrir'||a==='fila'){const s=evSel(v);EV={t:a==='fila'?'fila':'comp',d:S.esc.dom,bs:s.bs,nome:s.nome,q:s.nome?'sel':'geral',c:S.esc.tur||'',f:'img',pula:new Set(),env:new Set()};evPinta();if(a==='abrir')pdfLib().catch(()=>{});return}
+ if(!EV)return;
+ if(a==='op'){EV[b.dataset.k]=v;evPinta();return}
+ if(a==='pula'){EV.pula.add(v);evPinta();return}
+ if(a==='gerar'){const t0=b.textContent;b.disabled=true;b.textContent='Preparando…';try{await evGerar(v==='mandar')}catch(e){console.warn('evGerar',e);toast('Não consegui gerar o arquivo agora. Tente de novo.')}finally{b.disabled=false;b.textContent=t0}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&EV){EV=null;evPinta()}});
+/* desenho das páginas: uma lista de traços que vira imagem ou PDF. Medidas numa folha de 1080 de largura */
+const evFonte=()=>getComputedStyle(document.body).fontFamily||'Arial, sans-serif';
+const evCx=document.createElement('canvas').getContext('2d');
+function evPaginas(bs,nome,ks,d,pdf){const W=1080,H=pdf?1527:1920,fam=pdf?'Helvetica, Arial, sans-serif':evFonte(),t=timeDe(d),pags=[];let p=null,y=0;
+ const lg=(s,z,w)=>{evCx.font=(w||400)+' '+z+'px '+fam;return evCx.measureText(s).width};
+ const R=(x,yy,w,h,c,r)=>p.ops.push({r:1,x,y:yy,w,h,c,rd:r||0}),T=(s,x,yy,z,w,c,al)=>p.ops.push({s,x,y:yy,z,w:w||400,c:c||'#0b0b0c',al:al||'left'});
+ const cabe=(s,z,w,mx)=>{while(z>16&&lg(s,z,w)>mx)z--;return z};
+ const icone=(k,x,yy,r)=>p.ops.push({i:k,x,y:yy,z:r});
+ const data=fmt(d),tm='Time '+t+(ceia(d)?' · Ceia':''),rod=()=>{T('Verdade Igreja Araranguá',64,0,24,400,'#5e5e66');p.rod=p.ops.length-1;T('Não pode servir? Avise seu líder.',W-64,0,24,400,'#5e5e66','right')};
+ const fim=()=>{if(!p)return;rod();const h=pdf?H:Math.min(H,Math.max(700,y+100));p.h=h;p.ops.slice(p.rod).forEach(o=>o.y=h-40);pags.push(p);p=null};
+ const itens=(b,k)=>{const gs=evGrupos(b,k,t,d),jt=evJunta(gs),L=[];gs.forEach(g=>{const ns=g.it.flatMap(i=>i.ns.length?i.ns.map(evNome):i.v&&!/^falta$/i.test(i.v)?[i.v]:[]);if(!ns.length)return;if(jt&&g.f)L.push({g:g.f});ns.forEach(n=>L.push({n,f:jt?'':g.f}))});return L};
+ if(bs.length===1){const b=bs[0],IT=ks.map(k=>[k,itens(b,k)]),tot=IT.reduce((s,x)=>s+x[1].length,0),z=tot<=12?42:tot<=24?36:31,lh=Math.round(z*1.55);
+  const nova=()=>{fim();p={ops:[]};R(0,0,W,H,'#ffffff');T('Escala de voluntários',64,92,30,500,'#5e5e66');T(nome,64,172,cabe(nome,78,700,W-128-260),700);T(data,W-64,122,62,700,0,'right');T(tm,W-64,172,28,400,0,'right');y=214};
+  nova();
+  for(const [k,L] of IT){const cor=k==='m'?'#ffdd32':'#0b0b0c';let i=0,cont=false;
+   if(!L.length){continue}
+   const alt=122+L.reduce((s,o)=>s+(o.g?lh*.82+12:lh),0)+20;if(y>214&&y+alt>H-90&&214+alt<=H-90)nova();
+   do{if(y+104+lh*2+40>H-90)nova();const y0=y;const at=p.ops.length;R(64,y0,W-128,10,cor,26);R(68,y0+50,W-136,10,'#ffffff',0);R(64,y0,W-128,104,cor,26);R(64,y0+60,W-128,44,cor);
+    icone(k,128,y0+52,24);T(evCulto(k)+(cont?' (continuação)':''),180,y0+68,46,700,k==='m'?'#0b0b0c':'#ffffff');y=y0+104+18;
+    while(i<L.length&&y+lh+(L[i].g?lh:0)<H-110){const o=L[i++];if(o.g){y+=8;R(68,y,W-136,lh*.82,'#f0f0f2');T(o.g,100,y+lh*.58,z*.74,700);y+=lh*.82+4}
+     else{const nz=cabe(o.n,z,500,W-210);T(o.n,100,y+lh*.68,nz,500);if(o.f){const nw=lg(o.n,nz,500),fw=lg(o.f,z*.68);if(100+nw+30+fw<W-96)T(o.f,W-96,y+lh*.68,z*.68,400,'#5e5e66','right');else{y+=lh*.62;T(o.f,100,y+lh*.62,cabe(o.f,z*.68,400,W-210),400,'#5e5e66')}}y+=lh}}
+    y+=14;const a=p.ops[at],c=p.ops[at+1];a.h=y-y0;c.h=y-y0-50-40;c.y=y0+50;p.ops.splice(at+2,0,{r:1,x:68,y:y-64,w:W-136,h:60,c:'#ffffff',rd:22});y+=36;cont=true}while(i<L.length)}
+  fim()}
+ else for(const k of ks){const z=pdf?24:30,lh=Math.round(z*1.5),cw=460,cor=k==='m'?'#ffdd32':'#0b0b0c',tx=k==='m'?'#0b0b0c':'#ffffff',BL=[];
+  const cab=()=>{fim();p={ops:[]};R(0,0,W,H,'#ffffff');R(0,0,W,176,cor);icone(k,104,88,30);T(nome||'Escala geral',170,68,26,500,tx);T(evCulto(k),170,124,56,700,tx);T(data,W-64,92,48,700,tx,'right');T(tm,W-64,132,26,400,tx,'right');y=216};
+  for(const b of bs){const L=itens(b,k);if(!L.length)continue;const ln=L.map(o=>{if(o.g)return {h:lh*.95,g:o.g};const nz=cabe(o.n,z,400,cw),l2=o.f&&lg(o.n,nz)+16+lg(o.f,z*.8)>cw;return {h:lh*(l2?1.7:1),n:o.n,nz,f:o.f,l2}});
+   let at=0;while(at<ln.length){const nova=at>0;let h=z*2.4,j=at;while(j<ln.length&&h+ln[j].h<H-420)h+=ln[j++].h;if(j===at)j++;BL.push({t:b.nome+(nova?' (continuação)':''),ln:ln.slice(at,j),h:h+30});at=j}}
+  const enche=(L,mx)=>{const c=[[],[]];let i=0;for(let q=0;q<2;q++){let s=0;while(i<L.length&&s+L[i].h<=mx){c[q].push(L[i]);s+=L[i++].h}}return {c,i}};
+  let L=BL;while(L.length){cab();const mx=H-y-80;let r=enche(L,mx);if(!r.i){r={c:[[L[0]],[]],i:1}}else if(r.i===L.length){for(let m=100;m<mx;m+=20){const q=enche(L,m);if(q.i===L.length){r=q;break}}}
+   const y0=y;let ym=y;r.c.forEach((c,q)=>{let yy=y0;const x=64+q*(cw+32);c.forEach(B=>{T(B.t,x,yy+z*1.15,cabe(B.t,z*1.18,700,cw),700);R(x,yy+z*1.55,cw,4,cor);let l=yy+z*1.55+10;
+     B.ln.forEach(o=>{if(o.g)T(o.g,x,l+lh*.72,cabe(o.g,z*.82,700,cw),700,'#5e5e66');else{T(o.n,x,l+lh*.72,o.nz);if(o.f){if(o.l2)T(o.f,x,l+lh*1.38,cabe(o.f,z*.8,400,cw),400,'#5e5e66');else T(o.f,x+lg(o.n,o.nz)+16,l+lh*.72,z*.8,400,'#5e5e66')}}l+=o.h});yy+=B.h});ym=Math.max(ym,yy)});
+   y=ym;L=L.slice(r.i)}
+  fim()}
+ return pags}
+async function evImagens(pags){try{await Promise.all([400,500,700].map(w=>document.fonts.load(w+' 30px '+evFonte())))}catch(e){}
+ const out=[];for(const p of pags){const cv=document.createElement('canvas');cv.width=1080;cv.height=Math.round(p.h);const c=cv.getContext('2d');
+  for(const o of p.ops){if(o.r){c.fillStyle=o.c;c.beginPath();if(o.rd&&c.roundRect)c.roundRect(o.x,o.y,o.w,o.h,Math.min(o.rd,o.h/2));else c.rect(o.x,o.y,o.w,o.h);c.fill()}
+   else if(o.i==='m'){c.fillStyle=c.strokeStyle='#0b0b0c';c.lineWidth=o.z*.2;c.lineCap='round';c.beginPath();c.arc(o.x,o.y,o.z*.46,0,7);c.fill();for(let a=0;a<8;a++){const q=a*Math.PI/4;c.beginPath();c.moveTo(o.x+Math.cos(q)*o.z*.76,o.y+Math.sin(q)*o.z*.76);c.lineTo(o.x+Math.cos(q)*o.z,o.y+Math.sin(q)*o.z);c.stroke()}}
+   else if(o.i){c.fillStyle='#ffdd32';c.beginPath();c.arc(o.x,o.y,o.z*.9,0,7);c.fill();c.fillStyle='#0b0b0c';c.beginPath();c.arc(o.x+o.z*.45,o.y-o.z*.35,o.z*.78,0,7);c.fill()}
+   else{c.fillStyle=o.c;c.font=o.w+' '+o.z+'px '+evFonte();c.textAlign=o.al;c.fillText(o.s,o.x,o.y)}}
+  out.push(await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('imagem')),'image/png')))}
+ return out}
+async function evPdf(pags){await pdfLib();const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),e=595.28/1080;
+ pags.forEach((p,i)=>{if(i)doc.addPage();for(const o of p.ops){if(o.r){doc.setFillColor(o.c);if(o.rd){const r=Math.min(o.rd,o.h/2)*e;doc.roundedRect(o.x*e,o.y*e,o.w*e,o.h*e,r,r,'F')}else doc.rect(o.x*e,o.y*e,o.w*e,o.h*e,'F')}
+   else if(o.i==='m'){doc.setFillColor('#0b0b0c');doc.setDrawColor('#0b0b0c');doc.setLineWidth(o.z*.2*e);doc.setLineCap('round');doc.circle(o.x*e,o.y*e,o.z*.46*e,'F');for(let a=0;a<8;a++){const q=a*Math.PI/4;doc.line((o.x+Math.cos(q)*o.z*.76)*e,(o.y+Math.sin(q)*o.z*.76)*e,(o.x+Math.cos(q)*o.z)*e,(o.y+Math.sin(q)*o.z)*e)}}
+   else if(o.i){doc.setFillColor('#ffdd32');doc.circle(o.x*e,o.y*e,o.z*.9*e,'F');doc.setFillColor('#0b0b0c');doc.circle((o.x+o.z*.45)*e,(o.y-o.z*.35)*e,o.z*.78*e,'F')}
+   else{doc.setFont('helvetica',o.w>=600?'bold':'normal');doc.setFontSize(o.z*e);doc.setTextColor(o.c);doc.text(String(o.s),o.x*e,o.y*e,{align:o.al})}}});
+ return doc.output('blob')}
+async function evGerar(mandar){const d=EV.d,bs=evAlvo(),ks=EV.c?[EV.c]:['m','n'],geral=EV.q==='geral',nome=geral?'':EV.nome,pdf=EV.f==='pdf',pags=evPaginas(bs,nome,ks,d,pdf);
+ if(!pags.length||!bs.some(b=>ks.some(k=>evN(evGrupos(b,k,timeDe(d),d))))){toast('Ninguém escalado nesse culto');return}
+ const base='escala-'+(norm(nome||'geral').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'ministerio')+'-'+fmt(d).replace('/','-')+(EV.c?EV.c==='m'?'-manha':'-noite':'');
+ const fs=pdf?[new File([await evPdf(pags)],base+'.pdf',{type:'application/pdf'})]:(await evImagens(pags)).map((b,i,a)=>new File([b],base+(a.length>1?'-'+(i+1):'')+'.png',{type:'image/png'}));
+ if(mandar&&navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs});return}catch(e){if(e&&e.name==='AbortError')return}}
+ for(const f of fs){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(fs.length>1)await new Promise(r=>setTimeout(r,350))}
+ toast((fs.length>1?fs.length+' imagens salvas':pdf?'PDF salvo':'Imagem salva')+(mandar?'. Agora é só anexar na conversa do WhatsApp':''))}
 
 /* ---------- Edição rápida da escala ---------- */
 (function(){const d=document.createElement('div');d.id='escDlg';d.className='dw';d.hidden=true;d.style.cssText='justify-content:center;align-items:center;padding:16px';document.body.appendChild(d)})();
