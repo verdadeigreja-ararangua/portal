@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shim.js?v=78"></script>
+<script src="shim.js?v=79"></script>
 <meta name="description" content="Portal da liderança de uma igreja: menu lateral preto com Início, agenda, cadastro de pessoas, redes pastoral e ministerial e Configurações com usuários e perfis de acesso. Painel com números, listas e fichas das pessoas.">
 <link rel="preconnect" href="https://ehpfbeexjupomuckbwna.supabase.co" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1333,7 +1333,7 @@ function grpEditor(col,id){
   S.open=null;S.grpOpen={col,id};
   const tiposH=[...new Set(['Casais','Mulheres','Homens','Meninas HYPE','Meninos HYPE','Meninas BRAVE','Meninos BRAVE','Meninas',...S.hubs.map(h=>h.tipo).filter(Boolean)])];
   const coords=[...new Set(S.hubs.map(h=>h.coord).filter(Boolean))].sort();
-  $('#sheet').innerHTML=`<div class="dhead"><div class="sp"><h2>${id?esc(g.nome):isH?'Novo Hub':'Novo ministério'}</h2><span class="small">${isH?'Líderes, coordenação e participantes':'Líderes e participantes'}</span></div><button class="x" data-a="fechar" aria-label="Fechar">×</button></div>
+  $('#sheet').innerHTML=`<div class="dhead"><div class="sp"><h2>${id?esc(g.nome):isH?'Novo Hub':'Novo ministério'}</h2><span class="small">${isH?'Líderes, coordenação e participantes':'Líderes e participantes'}</span></div><button class="x" data-a="fechar" aria-label="Fechar">×</button></div>${isH&&id?`<div style="padding:14px 20px 0"><button type="button" class="btn pri" data-accham="${esc(id)}">Chamada do Hub</button></div>`:''}
   <form id="fGrp" class="ficha" data-col="${col}" data-id="${esc(id||'')}">
    <div class="fb"><div class="fg">
     <label class="f full">Nome<input class="inp" name="nome" required value="${esc(g.nome)}" placeholder="${isH?'Hub de Casais - Nome e Nome':'Louvor'}"></label>
@@ -1724,11 +1724,12 @@ function mxTL(m,o,R){const E=[],A=[];const add=(d,t,txt)=>{if(/^\d{4}-\d{2}-\d{2
 function mDrawer(cod){const m=mIdx().cod.get(cod);if(!m)return '<div class="sec">Membro não encontrado.</div>';const R=ondeServe(m),cel=celMembro(m),id=m.nasc?Math.floor((pd(hoje())-pd(m.nasc))/31557600000):null,o=mxO(cod);
  const li=(arr,f)=>arr.length?`<ul class="plan">${arr.map(f).join('')}</ul>`:'<p class="none">Nada.</p>';
  const vk=vincK(m.tipo),lid=o.lidHub.size||o.lidMin.size||o.lidEq.size,cam=pmCam(m,o),prox=cam.find(x=>!x[1]),fa=pmFalta(m,o),pc=pmPct(m,o);
- const tab=['tl','dados','arrol','fam','serve','docs',...(window.PV_ESC&&window.PV_ESC.pastor?['atp']:[])].includes(S.mTab)?S.mTab:'tl';
- const tabs=[['tl','Linha do tempo'],['dados','Dados'],['arrol','Arrolamentos'],['fam','Família na igreja'],['serve','Onde serve'],['docs','Documentos <b class="dn">'+(m.docs||[]).length+'</b>'],...(window.PV_ESC&&window.PV_ESC.pastor?[['atp','Atendimento pastoral']]:[])];
+ const tab=['tl','cuid','dados','arrol','fam','serve','docs',...(window.PV_ESC&&window.PV_ESC.pastor?['atp']:[])].includes(S.mTab)?S.mTab:'tl';
+ const tabs=[['tl','Linha do tempo'],['cuid','Cuidado'],['dados','Dados'],['arrol','Arrolamentos'],['fam','Família na igreja'],['serve','Onde serve'],['docs','Documentos <b class="dn">'+(m.docs||[]).length+'</b>'],...(window.PV_ESC&&window.PV_ESC.pastor?[['atp','Atendimento pastoral']]:[])];
  const fam=m.fam||{},arrs=[...(m.arrol||[])].map((a,i)=>({...a,i})).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
  let body='';
  if(tab==='atp')body=window.pvAtendSec?window.pvAtendSec(m.cod):'';
+ else if(tab==='cuid')body=acSec(m.nome);
  else if(tab==='docs')body=mDocs(m);
  else if(tab==='tl')body=mxTL(m,o,R);
  else if(tab==='dados')body=`${window.pvPedidoForm?window.pvPedidoForm(m.cod,m.nome):''}<form id="fMx" class="mxf" data-cod="${esc(m.cod)}">
@@ -3388,11 +3389,11 @@ function cuMsg(g,p){const x={nome:p.nome,o:{cod:p.cod,hub:g.tipo==='hub'?g.nome:
  if(v.rel!=='pastor'&&g.meu){const mn=g.nome.split(' · ')[0],hn=g.nome.replace(/\s+-\s+.*$/,'').trim(),hb=/^hub/i.test(hn)?hn:'Hub '+hn;
   v={...v,...(g.tipo==='hub'?{rel:'hub',grupo:hb,cargo:'Líder do '+hb}:g.tipo==='time'?{rel:'time',grupo:mn,cargo:'Líder do '+((g.nome.match(/Time \d/)||['time'])[0])+' · '+mn}:{rel:'ministerio',grupo:mn,cargo:'Líder do ministério '+mn})}}
  else if(v.rel==='geral'&&cuEu().ministerio==='integra')v.cargo='Equipe do Integra';
- const o=aniQuem(p.nome,p.cod),sx=o&&o.sexo,m=cuMod();
+ cuMsg.v=acVinc(v);const o=aniQuem(p.nome,p.cod),sx=o&&o.sexo,m=cuMod();
  return fill(m?m.texto:CUI_PAD,{nome:p.nome},{ani:{...v,vinculo:cuFrase(v)}}).replace(/sozinho\(a\)/g,sx==='F'?'sozinha':sx==='M'?'sozinho':'sozinho(a)').replace(/\n{3,}/g,'\n\n').trim()}
 const CUE=()=>{try{const o=JSON.parse(localStorage.getItem('pv-cuimsg')||'{}')||{};return o.m===hoje().slice(0,7)?o.n||{}:{}}catch(e){return {}}};
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-cuwa]');if(!b)return;const g=cuGrupos().find(g=>g.id===b.dataset.g),p=g&&g.ps.find(p=>p.k===b.dataset.k);if(!p){ev.preventDefault();return}
- b.href=wa(cuCel(p),cuMsg(g,p));const n=CUE();n[g.id+'|'+p.k]=hoje();try{localStorage.setItem('pv-cuimsg',JSON.stringify({m:hoje().slice(0,7),n}))}catch(e){}
+ b.href=wa(cuCel(p),cuMsg(g,p));acReg(p.nome,'whatsapp',cuMsg.v,'cuidado');const n=CUE();n[g.id+'|'+p.k]=hoje();try{localStorage.setItem('pv-cuimsg',JSON.stringify({m:hoje().slice(0,7),n}))}catch(e){}
  b.classList.add('ja');const s=b.closest('.pr').querySelector('.cu-ms');if(s)s.textContent='Conversa aberta em '+fmt(hoje())},true);
 const cuCel=p=>dig(p.cel).length>=10?p.cel:celDe(p.nome);
 const aniMod=rel=>{const L=S.modelos.filter(m=>m.uso==='aniversario'&&m.texto).sort((a,b)=>(a.ordem||0)-(b.ordem||0));return L.find(m=>m.rel===rel)||L.find(m=>m.rel==='geral')||L[0]};
@@ -3445,7 +3446,7 @@ function pInicio(){
  if(podePend()){{const rp=souRHi?((S.rhPend&&S.rhPend.itens)||[]).length:0;let ni=0;try{ni=PEND_TUDO()||pendLid()?contInterf():0}catch(e){}const nd=docPend().length;if(rp||ni||nd)cards.push(dbCard('interf',PEND_TUDO()?'Atenção':'Atenção no seu quadrado',(PEND_TUDO()||pendLid()?dbLn('Interferências',ni,1,' data-a="nav" data-v="interf"'):'')+dbLn('Falta documento',nd,1,' data-a="docPendAbrir" role="button" style="cursor:pointer"')+(souRHi?dbLn('Pendências do RH',rp,1,' data-a="nav" data-v="rh"'):'<p class="tiny muted" style="margin:6px 0 0">Toque para ver e ajudar o RH a resolver.</p>')))}}
  const vc=S.admin?`<label class="tiny muted" style="display:flex;gap:6px;align-items:center">Ver como<select class="inp" id="verComo" style="width:auto;min-height:32px;padding:2px 8px"><option value="">Meu perfil</option>${S.portal.perfis.filter(p=>!['membro','visitante','tesouraria','playeq'].includes(p.id)).map(p=>`<option value="${p.id}" ${S.verComo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`:'';
  const ok=k=>all||(S.portal.perfis.find(p=>p.id===pf)?.acc?.[k]||'n')!=='n';
- return window.pvTopo(ME?prim(ME):'',pf?perfNome(pf):S.admin?'Administrador':'','Verdade Araranguá · '+dt,vc)+(souPastor?hojeFaixa(pf,all):'')+`<div style="margin:14px 0">${aniCard()}</div>`+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+confPendCard()+
+ return window.pvTopo(ME?prim(ME):'',pf?perfNome(pf):S.admin?'Administrador':'','Verdade Araranguá · '+dt,vc)+(souPastor?hojeFaixa(pf,all):'')+`<div style="margin:14px 0">${aniCard()}</div>`+acInicio(souPastor)+escPendCard()+rhPendCard()+(window.pvPedidosCard?window.pvPedidosCard():'')+(window.pvMsgCard?window.pvMsgCard():'')+confPendCard()+
  `<div class="dbg">${cards.join('')}</div>
  <h2 class="small muted" style="margin:22px 0 8px;font-weight:600">Atalhos</h2>
 
@@ -3776,7 +3777,7 @@ S.ig=S.ig||{t:'painel',et:'',s:'',q:'',lim:200};
 const IGK=['hub','servindo','integra'];
 const ehPastorP=p=>!!p&&(/\((pr|pra)\.?\s/i.test(String(p.nome||''))||/^pastor/i.test(String(p.vinculo||''))||/^pastor/i.test(String(p.tipo||'')));
 function igPessoas(){return S.pessoas.filter(p=>!p.arquivado&&!ehPastorP(p)&&IGK.includes(etapa(p)))}
-function igBar(){const t=S.ig.t||'painel';return `<div class="chips cxbar">${[['painel','Painel'],['pessoas','Pessoas'],['cuidado','Cuidado do mês']].map(([k,n])=>`<button class="chip ${k===t?'on':''}" data-ig="t" data-v="${k}">${n}</button>`).join('')}</div>`}
+function igBar(){const t=S.ig.t||'painel';return `<div class="chips cxbar">${[['painel','Painel'],['pessoas','Pessoas'],['cuidado','Cuidado do mês'],['acomp','Acompanhamento']].map(([k,n])=>`<button class="chip ${k===t?'on':''}" data-ig="t" data-v="${k}">${n}</button>`).join('')}</div>`}
 function igPainel(){
  const A=igPessoas(),c={hub:0,servindo:0,integra:0};for(const p of A)c[etapa(p)]++;
  const vol=A.filter(p=>etapa(p)==='integra'),h=vol.filter(p=>p.sexo==='M').length,m=vol.length-h;
@@ -3809,13 +3810,98 @@ function igLista(){const I=S.ig,q=norm(I.q||''),qd=dig(I.q||''),lim=I.lim||200;
  ${L.length?`<div class="tbl"><table class="stack"><thead><tr><th>Nome</th><th>Etapa</th><th>Onde está</th><th>Quem cuida</th><th>No Integra desde</th><th>Último contato</th><th>Escalada</th></tr></thead><tbody>${L.slice(0,lim).map(p=>{const u=ultC(p);return `<tr class="click" data-a="open" data-id="${esc(p.id)}"><td><b>${esc(tc(p.nome))}</b><br><span class="tiny muted">${esc([p.bairro,p.cidade].filter(Boolean).join(', '))}</span></td><td>${badge(etapa(p))}</td><td>${esc(onde(p))}</td><td>${esc(quemNome(p))}</td><td>${fmtA(p.integraDesde)}</td><td>${u?fmt(u):'—'}</td><td><div class="dots" title="${nPassos(p)} de 8">${PASSOS.map(([k])=>`<i class="${(p.escalada||{})[k]?'on':''}"></i>`).join('')}</div></td></tr>`}).join('')}</tbody></table></div>${L.length>lim?`<div class="row" style="justify-content:center;margin:12px 0"><button class="btn" data-ig="mais">Mostrar mais (${L.length-lim} restantes)</button></div>`:''}`:'<div class="empty">Ninguém encontrado.</div>'}`}
 function pIntegraTela(){if(S.ig.t==='grupos')S.ig.t='painel';const t=S.ig.t||'painel';
  if(t==='grupos'){let g='';try{g=pIntegraV()}catch(e){g='<div class="empty">Não consegui montar os grupos agora.</div>'}return igBar()+g}
- let body='';try{body=t==='pessoas'?igLista():t==='cuidado'?cuTela():igPainel()}catch(e){console.error(e);body='<div class="empty">Não consegui montar esta parte agora. Tente de novo em instantes.</div>'}
+ let body='';try{body=t==='pessoas'?igLista():t==='cuidado'?cuTela():t==='acomp'?acTela():igPainel()}catch(e){console.error(e);body='<div class="empty">Não consegui montar esta parte agora. Tente de novo em instantes.</div>'}
  return phead('Integra','Quem já entrou em Hub, serve num ministério ou concluiu a Classe Fundamento. Quem ainda está chegando fica na Conexão e Boas Vindas.')+igBar()+body}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ig]');if(!b||!b.closest('#app'))return;ev.preventDefault();ev.stopImmediatePropagation();const k=b.dataset.ig,I=S.ig;
  if(k==='t')I.t=b.dataset.v;else if(k==='et'){I.et=b.dataset.v;I.s=b.dataset.s||'';I.lim=200}else if(k==='ver'){I.t='pessoas';I.et=b.dataset.v;I.s=b.dataset.s||'';I.q='';I.lim=200}else if(k==='mais')I.lim=(I.lim||200)+200;
  render();if(k==='t'||k==='ver')window.scrollTo(0,0)},true);
 document.addEventListener('input',ev=>{if(ev.target.id==='igq'){S.ig.q=ev.target.value;S.ig.lim=200;render()}});
 document.addEventListener('change',ev=>{if(ev.target.id==='igS'){S.ig.s=ev.target.value;render()}},true);
+/* ---------- Acompanhamento do cuidado (1.75): aba Cuidado, chamada do Hub e painel dos pastores. As cores são calculadas no banco (cuidado_mapa) ---------- */
+const acRpc=(f,a)=>window.pvRpc?window.pvRpc(f,a):Promise.resolve({data:null,error:{message:'sem banco'}});
+const AC={d:null,em:0,lendo:false,cor:'',hub:'',q:'',lim:40,res:null,resEm:0};
+const ACC={verde:['Cuidada','teve conversa e foi ao Hub','#14803c'],amarelo:['Atenção','falta conversa ou presença','#b97a00'],vermelho:['Sem cuidado','sem conversa e sem presença','#b3261e'],cinza:['Sem responsável','sem Hub e sem ministério','#6b6b70']};
+const ACT={whatsapp:'WhatsApp',ligacao:'ligação',visita:'visita',presencial:'conversa pessoalmente'};
+const acVinc=v=>v.rel==='pastor'?(/^Pra/.test(v.eu)?'pastora':'pastor'):v.cargo==='Verdade Igreja'?'':v.cargo;
+const acDias=d=>{const n=dias(d);return n<=0?'hoje':n===1?'ontem':'há '+n+' dias'};
+const acBola=c=>`<i class="ac-b" style="background:${ACC[c]?ACC[c][2]:'#bbb'}" aria-hidden="true"></i>`;
+const acHub=id=>(S.hubs.find(h=>h.id===id)||{}).nome||'Hub';
+const acAntes=i=>i&&hoje()<i;
+function acReg(nome,tipo,vinc,orig){return acRpc('cuidado_registrar',{p_nome:nome,p_tipo:tipo,p_vinculo:vinc||null,p_origem:orig||null}).then(r=>{if(r&&!r.error){AC.em=0;AC.resEm=0}return r},()=>({error:1}))}
+const acCod=nome=>{const m=membroDe(nome);return m?m.cod:''};
+/* ---- uma pessoa ---- */
+function acAbrir(nome){const c=acCod(nome);if(c){S.mTab='cuid';openM(c);return}
+ $('#mbox').innerHTML=`<div style="padding:18px 20px"><div class="row"><h2 class="sp" style="margin:0">${esc(nome)}</h2><button class="x" data-a="mFechar" aria-label="Fechar">×</button></div>${acSec(nome)}</div>`;$('#modal').hidden=false}
+function acSec(nome){setTimeout(()=>acCarrega(nome),0);return `<div class="sec ac-p" data-acp="${esc(nome)}"><p class="small muted">Carregando…</p></div>`}
+async function acCarrega(nome){const r=await acRpc('cuidado_pessoa',{p_nome:nome});for(const el of document.querySelectorAll('[data-acp]'))if(el.dataset.acp===nome)el.innerHTML=r&&r.error?'<p class="small muted">Não consegui carregar agora. Feche e abra de novo.</p>':r&&r.data?acPessoaHtml(nome,r.data):'<p class="small muted">Você acompanha só as pessoas da sua liderança.</p>'}
+function acPessoaHtml(nome,d){const C=d.conversas||[],P=(d.presencas||[]).filter(x=>x.houve),u=C[0],cod=acCod(nome),o=aniQuem(nome,cod),M=[...aniMins(nome,o).values()],cel=(o&&o.cel)||celDe(nome),mo=d.motivos||[],pr=prim(nome);
+ const hub=(d.hubs||[]).length?(P.length?`${d.hubs.map(acHub).map(esc).join(', ')}<small>Foi em ${P.filter(x=>x.foi).length} de ${P.length} encontro${P.length===1?'':'s'}</small><span class="ac-d">${P.slice().reverse().map(x=>`<i class="${x.foi?'s':'n'}" title="${fmt(x.d)}: ${x.foi?'foi':'faltou'}">${x.foi?'✓':'×'}</i>`).join('')}</span>`:`${d.hubs.map(acHub).map(esc).join(', ')}<small>O Hub ainda não fez chamada</small>`):'Não está em nenhum Hub';
+ let esca='';if(cod){const k='m'+cod;for(const dt of Object.keys(S.conf||{}).sort().reverse()){const c=(S.conf[dt]||{})[k];if(c&&c.s){esca=(c.s==='ok'?'Confirmou a escala de ':'Avisou que não podia em ')+fmt(dt);break}}}
+ const app=!d.app?'Ainda não entrou no Portal':`${d.app.ultimo?'Último acesso '+acDias(d.app.ultimo):'Tem acesso; último acesso ainda não registrado'}<small>${d.app.push?'Notificações ligadas':'Notificações desligadas'}${d.app.avisos?` · leu ${d.app.lidos} de ${d.app.avisos} avisos dos últimos 30 dias`:''}</small>`;
+ const li=(t,v)=>`<div class="ac-l"><b>${t}</b><div>${v}</div></div>`;
+ return `<div class="ac-c" style="border-color:${ACC[d.cor]?ACC[d.cor][2]:'#bbb'}">${acBola(d.cor)}<div><b>${ACC[d.cor]?ACC[d.cor][0]:'Ainda fora do acompanhamento'}</b><small>${mo.length?esc(acMot(mo,u&&u.d)):'Tudo em dia nos últimos 30 dias'}</small></div></div>
+ ${acAntes(d.inicio)?`<p class="tiny muted" style="margin:0 0 10px">O Portal começou a registrar em 01/01/2027. As cores valem a partir de ${fmt(d.inicio)}.</p>`:''}
+ ${li('Hub',hub)}${li('Última conversa',u?`${esc(u.por||'Equipe')}${u.vinculo?', '+esc(u.vinculo):''}<small>${esc(ACT[u.tipo]||u.tipo)} · ${acDias(u.d)}</small>`:'Nenhuma registrada')}${li('Cuidado do mês',d.marca?`${d.marca==='ok'?'Está bem':'Não está bem'}<small>marcado por ${esc(d.marca_por||'líder')} em ${fmt(d.marca_em)}</small>`:'O líder ainda não respondeu')}${li('Serve em',(M.length?esc(M.join(', ')):'Nenhum ministério')+(esca?`<small>${esca}</small>`:''))}${li('App',app)}
+ <div class="ac-r"><b>Cuidar de ${esc(pr)}</b><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${dig(cel).length>=10?`<a class="btn sm wa" href="https://wa.me/" target="_blank" rel="noopener" data-acwa="${esc(nome)}">Chamar no WhatsApp</a>`:'<span class="small muted">Sem telefone no Portal</span>'}</div>
+ <p class="small muted" style="margin:12px 0 6px">Já cuidou de outro jeito? Registre:</p><div class="row" style="flex-wrap:wrap;gap:8px">${[['ligacao','Liguei'],['visita','Visitei'],['presencial','Conversei pessoalmente']].map(([k,n])=>`<button type="button" class="btn sm" data-acreg="${k}" data-n="${esc(nome)}">${n}</button>`).join('')}</div>
+ <p class="tiny muted" style="margin:10px 0 0">Fica registrado só quem cuidou, quando e como. O assunto da conversa não é guardado.</p></div>
+ ${C.length?`<h3 class="mxy" style="margin-top:16px">Cuidados recebidos</h3><ul class="tl mxtl">${C.map(c=>`<li class="mx-contato"><small>${isoBr(c.d)}</small><p>${esc(c.por||'Equipe')}${c.vinculo?', '+esc(c.vinculo):''} · ${esc(ACT[c.tipo]||c.tipo)}${c.origem==='aniversario'?' (aniversário)':c.origem==='cuidado'?' (cuidado do mês)':''}${c.meu?` <button type="button" class="lnk" data-acdes="${c.id}" data-n="${esc(nome)}">desfazer</button>`:''}</p></li>`).join('')}</ul>`:''}`}
+const acMot=(m,u)=>m.map(x=>({resp:'sem Hub e sem ministério',conv:u?'última conversa '+acDias(u):'nenhuma conversa registrada',hub:'não foi ao Hub em 30 dias',chamada:'Hub sem chamada',atencao:'o líder marcou que não está bem',app:'não entra no app há 30 dias'}[x]||'')).filter(Boolean).join(' · ');
+/* ---- painel ---- */
+async function acLe(){if(AC.lendo||(AC.d&&Date.now()-AC.em<120000))return;AC.lendo=true;const r=await acRpc('cuidado_painel');AC.lendo=false;AC.em=Date.now();if(r&&!r.error&&r.data)AC.d=r.data;else if(!AC.d)AC.d={erro:1};if(S.ig.t==='acomp')render()}
+function acTela(){acLe();const D=AC.d;if(!D)return '<div class="empty">Carregando…</div>';if(D.erro||!D.p)return '<div class="empty">Não consegui carregar agora. Abra de novo em instantes.</div>';
+ if(!D.p.length)return '<div class="empty">Você ainda não lidera um Hub, ministério ou time. Esta parte é dos pastores e dos líderes.</div>';
+ const lim7=addD(hoje(),-7),sub=p=>p.a&&p.a<=lim7,app=p=>(p.m||[]).includes('app'),N={};for(const p of D.p)N[p.c]=(N[p.c]||0)+1;
+ const q=norm(AC.q),L=D.p.filter(p=>(!AC.cor||(AC.cor==='pastor'?sub(p):AC.cor==='app'?app(p):p.c===AC.cor))&&(!AC.hub||(p.h||[]).includes(AC.hub))&&(!q||norm(p.n).includes(q)));
+ const OR={vermelho:0,amarelo:1,cinza:2,verde:3};L.sort((a,b)=>OR[a.c]-OR[b.c]||String(a.u||'').localeCompare(String(b.u||''))||norm(a.n).localeCompare(norm(b.n)));
+ const tile=c=>`<button class="dnt ac-t ${AC.cor===c?'on':''}" data-accor="${c}" aria-pressed="${AC.cor===c}"><b>${acBola(c)} ${N[c]||0}</b><span>${ACC[c][0]}</span><small>${ACC[c][1]}</small></button>`,nS=D.p.filter(sub).length,nA=D.p.filter(app).length;
+ const H=S.hubs.filter(h=>(h.membros||[]).length&&(D.todos||D.p.some(p=>(p.h||[]).includes(h.id)))).map(h=>{const g=D.p.filter(p=>(p.h||[]).includes(h.id)),n=c=>g.filter(p=>p.c===c).length;return {h,v:n('vermelho'),a:n('amarelo'),ok:n('verde'),ch:D.ch[h.id]||''}}).sort((x,y)=>y.v-x.v||norm(x.h.nome).localeCompare(norm(y.h.nome)));
+ return `${acAntes(D.inicio)?`<div class="banner" style="margin-bottom:12px"><b>Juntando informação.</b> O registro começou em 01/01/2027, por isso quase todos ainda aparecem em vermelho. As cores e os alertas valem a partir de <b>${fmt(D.inicio)}</b>.</div>`:''}
+ <p class="small muted" style="margin:4px 0 12px">Mostra os últimos 30 dias de ${D.todos?'toda a igreja':'quem você lidera'}. O alerta vai primeiro para o líder. Depois de 7 dias sem cuidado, sobe para os pastores.</p>
+ <div class="dnts ac-ts">${['vermelho','amarelo','verde','cinza'].map(tile).join('')}</div>
+ <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0"><input class="inp" id="acQ" placeholder="Buscar pessoa" aria-label="Buscar pessoa" value="${esc(AC.q)}" style="flex:1 1 200px;width:auto"><select class="inp" id="acH" aria-label="Hub" style="flex:1 1 200px;width:auto"><option value="">Todos os Hubs</option>${[...S.hubs].sort((a,b)=>norm(a.nome).localeCompare(norm(b.nome))).filter(h=>D.todos||H.some(x=>x.h===h)).map(h=>`<option value="${esc(h.id)}" ${AC.hub===h.id?'selected':''}>${esc(h.nome)}</option>`).join('')}</select>
+ ${nS?`<button class="chip ${AC.cor==='pastor'?'on':''}" data-accor="pastor">Subiram para os pastores (${nS})</button>`:''}${nA?`<button class="chip ${AC.cor==='app'?'on':''}" data-accor="app">Não entram no app há 30 dias (${nA})</button>`:''}</div>
+ <section class="card cu-card" style="margin-top:0"><header><h3>${AC.cor==='pastor'?'Subiram para os pastores':AC.cor==='app'?'Não entram no app':AC.cor?ACC[AC.cor][0]:'Pessoas'}</h3><span class="count">${L.length}</span></header><div class="body">${L.slice(0,AC.lim).map(p=>{const cel=celDe(p.n);return `<div class="pr cu-pr"><span class="nm">${acBola(p.c)} <button class="lnk ac-n" data-acver="${esc(p.n)}">${esc(p.n)}</button><small>${esc((p.m||[]).length?acMot(p.m,p.u):p.u?'última conversa '+acDias(p.u)+(p.up?', com '+p.up:''):'tudo em dia')}${p.r?` · foi em ${p.r} de ${p.e} no Hub`:''}</small><small>${esc((p.h||[]).map(acHub).concat(p.s||[]).join(' · '))}</small></span>${cel?`<a class="evw" href="https://wa.me/" target="_blank" rel="noopener" data-acwa="${esc(p.n)}" aria-label="Chamar ${esc(p.n)} no WhatsApp" title="Chamar no WhatsApp">${EV_WA}</a>`:''}<button class="btn sm" data-acver="${esc(p.n)}">Ver cuidados</button></div>`}).join('')||'<div class="empty">Ninguém nesta lista.</div>'}${L.length>AC.lim?`<button class="btn sm" data-acmais="1" style="margin-top:10px">Mostrar mais (${L.length-AC.lim})</button>`:''}</div></section>
+ ${H.length?`<section class="card cu-card"><header><h3>Hubs</h3><span class="count">${H.length}</span></header><div class="body">${H.map(x=>`<div class="pr cu-pr"><span class="nm"><b>${esc(x.h.nome)}</b><small>${esc(lids(x.h).map(l=>l.nome).join(' e ')||'líder a definir')}</small><small>${acBola('vermelho')} ${x.v} &nbsp;${acBola('amarelo')} ${x.a} &nbsp;${acBola('verde')} ${x.ok} · ${x.ch?'última chamada '+acDias(x.ch):'nenhuma chamada ainda'}</small></span><span class="cu-bt"><button class="btn sm" data-achub="${esc(x.h.id)}">Ver pessoas</button><button class="btn sm" data-accham="${esc(x.h.id)}">Chamada</button></span></div>`).join('')}</div></section>`:''}`}
+/* ---- chamada do Hub ---- */
+let ACH=null;
+async function acChamada(id,data){const h=S.hubs.find(x=>x.id===id);if(!h)return;ACH={id,d:data||hoje(),sel:new Set(),l:null,pode:false};acChamH();$('#modal').hidden=false;const r=await acRpc('hub_chamadas',{p_hub:id});if(!ACH||ACH.id!==id)return;
+ if(!r||r.error||!r.data){ACH.l=[];ACH.erro=1}else{ACH.l=r.data.l||[];ACH.pode=r.data.pode}acDia(ACH.d)}
+const acK=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/\s+-\s+.*$/,'').replace(/^\s*(pr|pra|pastor|pastora|dr|dra)\.?\s+/,'').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+function acDia(d){ACH.d=d;const x=(ACH.l||[]).find(y=>y.d===d);ACH.sel=new Set(x&&x.houve?x.p:[]);ACH.ja=x||null;acChamH()}
+function acChamH(){const h=S.hubs.find(x=>x.id===ACH.id),P=[...new Map((h.membros||[]).filter(m=>acK(m.nome)).map(m=>[acK(m.nome),m.nome])).entries()].sort((a,b)=>norm(a[1]).localeCompare(norm(b[1])));
+ $('#mbox').innerHTML=`<div style="padding:18px 20px"><div class="row"><h2 class="sp" style="margin:0">Chamada do Hub</h2><button class="x" data-a="mFechar" aria-label="Fechar">×</button></div><p class="small muted" style="margin:4px 0 12px">${esc(h.nome)}</p>
+ ${!ACH.l?'<p class="small muted">Carregando…</p>':ACH.erro?'<p class="small muted">Só quem lidera este Hub, os pastores e a administração veem a chamada.</p>':`<label class="f">Dia do encontro<input class="inp" type="date" id="acD" value="${ACH.d}" max="${hoje()}" min="${addD(hoje(),-60)}"></label>
+ ${ACH.ja?`<p class="small" style="margin:10px 0 0;color:#14692f">${ACH.ja.houve?'Chamada já feita':'Marcado que não teve encontro'}${ACH.ja.por?' por '+esc(ACH.ja.por):''}.${ACH.pode?' Você pode corrigir.':''}</p>`:''}
+ <div class="row" style="margin:12px 0 6px"><b class="sp">Quem foi? <span id="acN">${ACH.sel.size} de ${P.length}</span></b>${ACH.pode?'<button type="button" class="btn sm" data-actodos="1">Marcar todos</button>':''}</div>
+ <div class="ac-ch">${P.map(([k,n])=>`<label><input type="checkbox" value="${esc(k)}" ${ACH.sel.has(k)?'checked':''} ${ACH.pode?'':'disabled'}><span>${esc(tc(n))}</span></label>`).join('')}</div>
+ ${ACH.pode?'<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" class="btn pri" data-acsalva="1">Salvar chamada</button><button type="button" class="btn" data-acsalva="0">Não teve encontro</button></div>':'<p class="small muted" style="margin:12px 0 0">Só quem lidera este Hub faz a chamada.</p>'}
+ ${ACH.l.length?`<p class="small muted" style="margin:16px 0 6px">Últimas chamadas</p><div class="row" style="flex-wrap:wrap;gap:6px">${ACH.l.map(x=>`<button type="button" class="chip ${x.d===ACH.d?'on':''}" data-acdia="${x.d}">${fmt(x.d)} · ${x.houve?x.p.length+' de '+x.t:'não teve'}</button>`).join('')}</div>`:''}`}</div>`}
+/* ---- Início ---- */
+function acInicio(souP){const meus=S.hubs.filter(h=>(h.membros||[]).length&&lids(h).some(l=>cuSou(l.nome))),vejo=souP||meus.length||(window.PV_ESC&&(window.PV_ESC.lider||window.PV_ESC.tudoVer));if(!vejo||!window.pvRpc)return '';
+ if(Date.now()-AC.resEm>120000){AC.resEm=Date.now();acRpc('cuidado_resumo').then(r=>{if(r&&r.data){const a=JSON.stringify(AC.res);AC.res=r.data;if(a!==JSON.stringify(r.data)&&S.view==='inicio')render()}},()=>{})}
+ const R=AC.res,li=[];for(const h of meus)li.push(`<div class="pr"><span class="nm">Chamada do Hub<small>${esc(h.nome)}: marque quem foi ao encontro da semana</small></span><button class="btn sm pri" data-accham="${esc(h.id)}">Fazer</button></div>`);
+ if(R&&(R.verde+R.amarelo+R.vermelho+R.cinza)){const an=acAntes(R.inicio);li.push(`<div class="pr"><span class="nm">${an?'Acompanhamento':R.todos?'Cuidado da igreja':'Cuidado das suas pessoas'}<small>${an?'Juntando informação. As cores e os alertas valem a partir de '+fmt(R.inicio):`${acBola('vermelho')} ${R.vermelho} &nbsp;${acBola('amarelo')} ${R.amarelo} &nbsp;${acBola('verde')} ${R.verde} &nbsp;${acBola('cinza')} ${R.cinza}${souP&&R.pastor?`<br>${R.pastor} já passaram pelo líder e ainda estão sem cuidado`:''}`}</small></span><button class="btn sm" data-acir="1">Abrir</button></div>`)}
+ return li.length?`<section class="card" style="margin:0 0 14px"><header><h3>Acompanhamento do cuidado</h3></header><div class="body">${li.join('')}</div></section>`:''}
+{const st=document.createElement('style');st.textContent='.ac-b{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;vertical-align:-1px}@media(max-width:620px){.ac-ts{grid-template-columns:1fr 1fr}}.ac-t{cursor:pointer;font:inherit;color:inherit}.ac-t.on{outline:2px solid var(--ink);outline-offset:1px}.ac-n{font-weight:600;text-align:left}.ac-c{display:flex;gap:12px;align-items:center;border:2px solid;border-radius:16px;padding:12px 14px;margin:0 0 12px}.ac-c .ac-b{width:20px;height:20px}.ac-c b{display:block;font-size:17px}.ac-c small,.ac-l small{display:block;color:var(--mut)}.ac-l{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ac-d{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}.ac-d i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}.ac-d .s{background:#e3f2e8;color:#14692f}.ac-d .n{background:#fdecea;color:#b3261e}.ac-r{margin-top:16px;padding:14px;border-radius:16px;background:var(--pan)}.ac-ch{max-height:44vh;overflow-y:auto;border:1px solid var(--line);border-radius:14px}.ac-ch label{display:flex;gap:12px;align-items:center;min-height:48px;padding:4px 14px;border-bottom:1px solid var(--line);cursor:pointer}.ac-ch label:last-child{border-bottom:0}.ac-ch input{width:22px;height:22px;flex:none;margin:0;accent-color:#14803c}@media(max-width:520px){.ac-l{grid-template-columns:1fr;gap:2px}}';document.head.appendChild(st)}
+document.addEventListener('click',async ev=>{const t=s=>ev.target.closest(s);let b;
+ if(b=t('[data-acwa]')){const n=b.dataset.acwa,cod=acCod(n),g={tipo:'x',nome:'',meu:false};b.href=wa(celDe(n)||(aniQuem(n,cod)||{}).cel||'',cuMsg(g,{nome:n,cod}));acReg(n,'whatsapp',cuMsg.v,'painel').then(()=>{if(document.querySelector('[data-acp]'))acCarrega(n)});return}
+ if(b=t('[data-aniwa]')){const x=aniHoje().find(y=>y.nome===b.dataset.aniwa);if(x)acReg(x.nome,'whatsapp',acVinc(aniVinc(x)),'aniversario');return}
+ if(b=t('[data-acreg]')){ev.stopImmediatePropagation();b.disabled=true;const r=await acReg(b.dataset.n,b.dataset.acreg,acVinc(aniVinc({nome:b.dataset.n,o:{cod:acCod(b.dataset.n)}})),'manual');toast(r&&!r.error?(r.data==='ja'?'Já estava registrado hoje':r.data==='eu'?'Este é o seu próprio cadastro':'Cuidado registrado'):'Não consegui registrar agora');acCarrega(b.dataset.n);return}
+ if(b=t('[data-acdes]')){ev.stopImmediatePropagation();b.disabled=true;const r=await acRpc('cuidado_desfazer',{p_id:+b.dataset.acdes});AC.em=0;toast(r&&r.data?'Registro desfeito':'Não consegui desfazer');acCarrega(b.dataset.n);return}
+ if(b=t('[data-acver]')){ev.stopImmediatePropagation();acAbrir(b.dataset.acver);return}
+ if(b=t('[data-accham]')){ev.preventDefault();ev.stopImmediatePropagation();acChamada(b.dataset.accham);return}
+ if(b=t('[data-acir]')){ev.stopImmediatePropagation();S.ig.t='acomp';go('integra');return}
+ if(b=t('[data-accor]')){ev.stopImmediatePropagation();AC.cor=AC.cor===b.dataset.accor?'':b.dataset.accor;AC.lim=40;render();return}
+ if(b=t('[data-achub]')){ev.stopImmediatePropagation();AC.hub=b.dataset.achub;AC.cor='';AC.lim=40;render();window.scrollTo(0,0);return}
+ if(t('[data-acmais]')){ev.stopImmediatePropagation();AC.lim+=60;render();return}
+ if(b=t('[data-acdia]')){ev.stopImmediatePropagation();acDia(b.dataset.acdia);return}
+ if(t('[data-actodos]')){ev.stopImmediatePropagation();document.querySelectorAll('.ac-ch input').forEach(i=>{i.checked=true;ACH.sel.add(i.value)});$('#acN').textContent=ACH.sel.size+' de '+ACH.sel.size;return}
+ if(b=t('[data-acsalva]')){ev.stopImmediatePropagation();const houve=b.dataset.acsalva==='1';if(houve&&!ACH.sel.size){toast('Marque quem foi, ou toque em Não teve encontro');return}b.disabled=true;
+  const r=await acRpc('hub_chamada',{p_hub:ACH.id,p_data:ACH.d,p_houve:houve,p_presentes:[...ACH.sel]});if(!r||r.error){b.disabled=false;toast('Não consegui salvar agora');return}AC.em=0;AC.resEm=0;toast(houve?'Chamada salva: '+ACH.sel.size+' presente'+(ACH.sel.size===1?'':'s'):'Marcado: não teve encontro');$('#modal').hidden=true;ACH=null;if(S.view!=='inicio')render();return}
+},true);
+document.addEventListener('change',ev=>{const e=ev.target;if(e.id==='acH'){AC.hub=e.value;AC.lim=40;render()}else if(e.id==='acD'&&ACH){if(e.value)acDia(e.value)}else if(ACH&&e.closest('.ac-ch')){e.checked?ACH.sel.add(e.value):ACH.sel.delete(e.value);$('#acN').textContent=ACH.sel.size+' de '+document.querySelectorAll('.ac-ch input').length}},true);
+document.addEventListener('input',ev=>{if(ev.target.id==='acQ'){AC.q=ev.target.value;AC.lim=40;render()}});
 /* Integra: lista de quem serve sem Hub em cada ministério, com PDF */
 function pdfLista(tit,sub,L){const W=595,Hh=842,por=44,lat=s=>String(s??'').replace(/[—–]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x20-\xff]/g,'').replace(/[\\()]/g,m=>'\\'+m);
  const pags=[];for(let i=0;i<Math.max(1,L.length);i+=por)pags.push(L.slice(i,i+por));

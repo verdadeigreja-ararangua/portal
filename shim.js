@@ -1163,7 +1163,7 @@
   function privInfo() { return sb.rpc('priv_info', { p_igreja: CFG.igreja }).then(function (r) { PRIV = (r && !r.error && r.data) || null; return PRIV; }, function () { return null; }); }
   function privMenor(nasc) { var m = String(nasc || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return false; var d = new Date(); d.setFullYear(d.getFullYear() - 18); return new Date(+m[1], +m[2] - 1, +m[3]) > d; }
   function privMais(volta) {
-    var it = [['O que guardamos', 'Contato, nascimento, família e a sua caminhada na igreja. De quem serve, também os documentos.'], ['Quem vê', 'Você, e cada líder só na área dele. Documentos, só o RH e a administração.'], ['Com quem dividimos', 'Só com os serviços que fazem o Portal funcionar: Supabase, Google e GitHub.'],
+    var it = [['O que guardamos', 'Contato, nascimento, família e a sua caminhada na igreja. De quem serve, também os documentos. Para ninguém ficar sem cuidado, também a presença no Hub, o último acesso ao Portal e quando um líder conversou com você, nunca o assunto.'], ['Quem vê', 'Você, e cada líder só na área dele. Documentos, só o RH e a administração.'], ['Com quem dividimos', 'Só com os serviços que fazem o Portal funcionar: Supabase, Google e GitHub.'],
       ['Até quando', 'Enquanto você estiver na igreja e por ' + PRIV.guarda + ' depois.'], ['Você decide', 'Corrija, peça uma cópia, peça para apagar ou retire a autorização em Meus dados.']];
     var d = privTela('<h1>Como cuidamos dos seus dados</h1>' + it.map(function (x) { return '<p><b>' + x[0] + '</b><br>' + escT(x[1]) + '</p>'; }).join('') +
       '<p><b>Fale com a gente</b><br>' + escT(PRIV.responsavel) + ': <a href="https://wa.me/55' + escT(String(PRIV.contato).replace(/\D/g, '')) + '" target="_blank" rel="noopener" style="color:#0b0b0c;font-weight:600">WhatsApp</a></p>' +
@@ -1196,7 +1196,9 @@
     um();
   }
   function privSalva(x) { return sb.rpc('priv_aceitar', Object.assign({ p_igreja: CFG.igreja }, x)).then(function (r) { return !r.error && (r.data === 'ok' || r.data === 'desligado'); }, function () { return false; }); }
-  function privConfere() { if (privConfere.feito) return; privConfere.feito = true; privInfo().then(function (i) { if (!i) { privConfere.feito = false; return; } privBotao(); if (i.precisa) privAceite(i.menor, function (x) { return privSalva(x).then(function (ok) { if (ok) { privFecha(); privInfo().then(privBotao); } return ok; }); }, function () { user.sair(); }); }); }
+  function acessoMarca() { var t = Date.now(); if (t - (acessoMarca.em || 0) < 216e5) return; acessoMarca.em = t; sb.rpc('acesso_marcar', { p_igreja: CFG.igreja }).then(function () {}, function () {}); }
+  document.addEventListener('visibilitychange', function () { if (acessoMarca.em && document.visibilityState === 'visible') acessoMarca(); });
+  function privConfere() { if (privConfere.feito) return; privConfere.feito = true; acessoMarca(); privInfo().then(function (i) { if (!i) { privConfere.feito = false; return; } privBotao(); if (i.precisa) privAceite(i.menor, function (x) { return privSalva(x).then(function (ok) { if (ok) { privFecha(); privInfo().then(privBotao); } return ok; }); }, function () { user.sair(); }); }); }
   /* cadastro novo: o aviso vem antes de gravar qualquer dado */
   function privAntes(nasc) {
     return privInfo().then(function (i) { if (!i || !i.ligado) return null; return new Promise(function (ok, no) { privAceite(privMenor(nasc), function (x) { privFecha(); ok(x); return true; }, function () { privFecha(); no('sair'); }); }); });
@@ -1243,7 +1245,7 @@
     var N = { nome: 'Nome', celular: 'Celular', email: 'E-mail', nasc: 'Nascimento', sexo: 'Sexo', estadoCivil: 'Estado civil', profissao: 'Profissão', bairro: 'Bairro', cidade: 'Cidade', dataVisita: 'Primeira visita', evento: 'Evento', batismo: 'Batismo', escalada: 'Cursos', cpf: 'CPF', rg: 'RG', rgOrgao: 'Órgão do RG', cep: 'CEP', rua: 'Rua', numero: 'Número', compl: 'Complemento', uf: 'Estado', ass: 'Termo de voluntário', ant: 'Antecedentes criminais', mins: 'Ministérios', tel: 'Telefone', m: 'Ministério', b: 'Base', f: 'Função', em: 'Data', tipo: 'Tipo', fundamento: 'Fundamento' };
     var v = function (x) { if (x == null || x === '') return ''; if (x === true) return 'sim'; if (x === false) return 'não'; if (Array.isArray(x)) return x.map(v).filter(Boolean).join('; '); if (typeof x === 'object') return Object.keys(x).map(function (k) { var t = v(x[k]); return t ? (N[k] || k) + ': ' + t : ''; }).filter(Boolean).join(', '); var m = String(x).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(x); };
     var bloco = function (t, o) { var L = Object.keys(o || {}).map(function (k) { var x = v(o[k]); return x ? '- ' + (N[k] || k) + ': ' + x : ''; }).filter(Boolean); return L.length ? t + '\r\n' + L.join('\r\n') + '\r\n\r\n' : ''; };
-    return 'Dados de ' + c.nome + '\r\n' + CFG.nome + ', ' + new Date().toLocaleDateString('pt-BR') + '\r\n\r\n' + bloco('CADASTRO', c.cadastro) + bloco('DOCUMENTOS E ENDEREÇO', c.documentos) + ((c.hubs || []).length ? 'HUB\r\n- ' + c.hubs.join('\r\n- ') + '\r\n\r\n' : '') + (c.voluntariado || []).map(function (x) { return bloco('VOLUNTARIADO', x); }).join('') + ((c.familia || []).length ? 'FAMÍLIA INFORMADA\r\n- ' + c.familia.map(v).join('\r\n- ') + '\r\n\r\n' : '') + ((c.autorizacoes || []).length ? 'AUTORIZAÇÕES\r\n- ' + c.autorizacoes.map(v).join('\r\n- ') + '\r\n' : '');
+    return 'Dados de ' + c.nome + '\r\n' + CFG.nome + ', ' + new Date().toLocaleDateString('pt-BR') + '\r\n\r\n' + bloco('CADASTRO', c.cadastro) + bloco('DOCUMENTOS E ENDEREÇO', c.documentos) + ((c.hubs || []).length ? 'HUB\r\n- ' + c.hubs.join('\r\n- ') + '\r\n\r\n' : '') + (c.voluntariado || []).map(function (x) { return bloco('VOLUNTARIADO', x); }).join('') + ((c.familia || []).length ? 'FAMÍLIA INFORMADA\r\n- ' + c.familia.map(v).join('\r\n- ') + '\r\n\r\n' : '') + bloco('CUIDADO', c.cuidado) + ((c.autorizacoes || []).length ? 'AUTORIZAÇÕES\r\n- ' + c.autorizacoes.map(v).join('\r\n- ') + '\r\n' : '');
   }
   /* Início do RH e do administrador maior: pedidos das pessoas sobre os dados */
   function privPedCard() { var e = window.PV_ESC; if (!(souMaior || (e && e.rh))) return ''; setTimeout(privPedCarrega, 0); return '<section class="card" id="pvPDad" style="margin:0 0 14px;display:none"></section>'; }
@@ -1418,7 +1420,7 @@
   function alertaPv(t) { if (typeof window.toast === 'function') window.toast(t); else { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0b0c;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:14px system-ui'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); } }
 
   /* ---------- app instalável ---------- */
-  var PV_VERSAO = '1.74';
+  var PV_VERSAO = '1.75';
   window.PV_VERSAO = PV_VERSAO;
   var novs = null;
   function pegaNovidades() { return fetch('novidades.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { novs = j; return j; }).catch(function () { return novs; }); }

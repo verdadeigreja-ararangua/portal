@@ -1,6 +1,16 @@
 {
   "versoes": [
     {
+      "versao": "1.75",
+      "data": "2027-01-01",
+      "itens": [
+        "Cadastro: aba Cuidado, com Hub, conversas, app e botão para registrar ligação, visita ou conversa",
+        "Chamada do Hub: o líder marca quem foi ao encontro da semana",
+        "Integra › Acompanhamento: quem está sendo cuidado e quem precisa de atenção, para pastores e líderes",
+        "Alertas a partir de 01/02: primeiro para o líder, depois de 7 dias para os pastores"
+      ]
+    },
+    {
       "versao": "1.74",
       "data": "2027-01-01",
       "itens": [
